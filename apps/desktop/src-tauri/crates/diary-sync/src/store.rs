@@ -987,8 +987,7 @@ impl Store<'_> {
             .into_iter()
             .filter(|e| !seen.contains(&e.id))
             .collect();
-        missing
-            .sort_by(|a, b| (a.recorded_at.clone() + &a.id).cmp(&(b.recorded_at.clone() + &b.id)));
+        missing.sort_by_key(|a| a.recorded_at.clone() + &a.id);
         for entry in &missing {
             // One full create replaces the entry's pending edits; their effect is already in the local row.
             for row in self.outbox_for(&entry.id)? {

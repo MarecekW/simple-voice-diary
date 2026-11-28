@@ -1,0 +1,6 @@
+# One Rust for every machine and CI: rustup installs this version for the repository by itself.
+# scripts/desktop-linux/Dockerfile builds on the same version's image.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

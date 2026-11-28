@@ -1,7 +1,8 @@
 # The Linux build of the desktop app's Rust workspace, for `scripts/check-desktop-linux.sh`:
 # Debian's GStreamer (with FFmpeg's AAC encoder from gst-libav) and WebKitGTK, as the .deb
 # depends on them. The same set as .github/actions/linux-desktop-deps installs on Ubuntu.
-FROM rust:1.92-slim-trixie
+# The version rust-toolchain.toml pins: change both together.
+FROM rust:1.100.0-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
       pkg-config ffmpeg xvfb xauth \
       libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \

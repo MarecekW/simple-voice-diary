@@ -167,7 +167,7 @@ More in [`docs/`](docs): [what the app does](docs/product.md), [how it is built 
 
 <br/>
 
-You need Node 24 with npm 11, Docker, `ffmpeg` (`brew install ffmpeg` on a Mac), Rust (stable, 1.92 or later), and Xcode for the iOS app. On Linux the desktop app needs the libraries its CI job installs (`.github/actions/linux-desktop-deps/action.yml`).
+You need Node 24 with npm 11, Docker, `ffmpeg` (`brew install ffmpeg` on a Mac), Rust through rustup (the repository pins its version in `rust-toolchain.toml`, which rustup installs by itself), and Xcode for the iOS app. On Linux the desktop app needs the libraries its CI job installs (`.github/actions/linux-desktop-deps/action.yml`).
 
 ```sh
 git clone https://github.com/MarecekW/simple-voice-diary.git
