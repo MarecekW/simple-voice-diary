@@ -1,0 +1,441 @@
+name: Build & release
+
+# Every push to main: the server image for amd64 and arm64, tagged `edge` and
+# `sha-<commit>`, and the desktop app for macOS, Windows and Linux with the third-party notices
+# (kept as the run's artifacts). When main carries a version that no tag covers yet, also the release: the APK
+# and the unsigned iOS .ipa are built from this commit, a GitHub release `v<version>` is
+# published with them and the desktop app's packages, and this commit's image is promoted to
+# <version>, <major>.<minor> and latest.
+#
+# A VERSION BUMP IS THE RELEASE (`node scripts/version.mjs bump`). A push that changes no
+# version builds the image and the desktop app and stops. The test is "does the tag exist",
+# not "did the version change in this commit", so a re-run is harmless and a bump split over
+# commits still releases.
+#
+# The checks are not run here: `check.yml` runs `npm run check` on every pull request, and
+# the pre-push hook before a branch is pushed.
+#
+# Promotion is not deployment: a running server moves when its operator changes the image tag.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false # never cut a release short half-way
+
+permissions:
+  contents: read
+
+# Build tools phone home by default: Turborepo and Expo's telemetry, npm's update check;
+# DO_NOT_TRACK covers any other tool that honours the convention.
+env:
+  DO_NOT_TRACK: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  EXPO_NO_TELEMETRY: "1"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=edge,enable={{is_default_branch}}
+            type=sha,prefix=sha-,format=long
+
+      # Emulation runs only the arm64 runtime stage (apk add, mkdir): the Dockerfile builds
+      # on the runner's own platform and copies the result, which works on both.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # THIRD_PARTY_NOTICES.md, never committed: packed into every desktop build and attached to
+  # the release. Written once here, where the whole workspace is installed, because the desktop
+  # legs install only the desktop app's packages and the file lists the phone's and server's too.
+  notices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The generator only reads the packages' files; their install scripts build nothing it needs.
+      - run: npm ci --ignore-scripts
+
+      # Runs `cargo metadata`, which fetches the crates' sources for their license files.
+      - run: npm run notices:generate
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: notices
+          path: THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
+
+  # The desktop app on every push, so a break on Windows or Linux shows at once, not at the
+  # next release. Unsigned (ad hoc on macOS): the project has no Developer ID.
+  desktop:
+    needs: notices
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            runs-on: macos-15
+            args: --target universal-apple-darwin --bundles app
+          - system: windows
+            runs-on: windows-2025
+            args: --bundles nsis
+          # The oldest glibc the Linux packages support (Ubuntu 22.04's 2.35): a binary built
+          # against a newer glibc does not start on an older one.
+          - system: linux
+            runs-on: ubuntu-22.04
+            args: --bundles deb,rpm
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # A cache key of its own: this job installs only the desktop app's packages, and an
+      # entry saved here must not stand in for the full install of the phone jobs.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/desktop/package.json
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          if [ "${{ matrix.system }}" = macos ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+
+      - name: Linux packages
+        if: matrix.system == 'linux'
+        uses: ./.github/actions/linux-desktop-deps
+        with:
+          extra: rpm
+
+      # Caches the compiled dependencies only, not our crates: a smaller entry than the whole
+      # target folder, and a changed Cargo.lock starts from the previous entry.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+          key: ${{ matrix.system }}
+
+      # Only the desktop app's packages: the whole workspace with the phone app's is three
+      # times the size, and its install alone took minutes on Windows.
+      - run: npm ci --workspace desktop
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: notices
+
+      - name: Build
+        shell: bash
+        working-directory: apps/desktop
+        env:
+          # Ad-hoc signed on macOS: the hardened runtime and the microphone entitlement need a
+          # signature, and there is no Developer ID.
+          APPLE_SIGNING_IDENTITY: "-"
+        run: npx tauri build ${{ matrix.args }} --config src-tauri/tauri.bundle.conf.json
+
+      - name: Collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          bundle=apps/desktop/src-tauri/target
+          case "${{ matrix.system }}" in
+            macos)
+              app="$bundle/universal-apple-darwin/release/bundle/macos/Simple Voice Diary.app"
+              codesign --verify --deep --strict "$app"
+              lipo "$app/Contents/MacOS/simple-voice-diary" -verify_arch arm64 x86_64
+              codesign -d --entitlements - "$app" 2>/dev/null | grep -q device.audio-input || {
+                echo "::error::The app has no microphone entitlement."
+                exit 1
+              }
+              ditto -c -k --keepParent "$app" "out/Simple.Voice.Diary.app.zip" ;;
+            windows) cp "$bundle"/release/bundle/nsis/*.exe out/ ;;
+            linux) cp "$bundle"/release/bundle/deb/*.deb "$bundle"/release/bundle/rpm/*.rpm out/ ;;
+          esac
+          ls -l out
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: desktop-${{ matrix.system }}
+          path: out/*
+          if-no-files-found: error
+
+  # ── A version no tag covers yet → release it ────────────────────────────────
+  detect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.scan.outputs.version }}
+      pending: ${{ steps.scan.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Is this version released?
+        id: scan
+        run: |
+          set -euo pipefail
+          node scripts/version.mjs check
+          manifest=$(node scripts/version.mjs manifest)
+          version=$(jq -r .version <<< "$manifest")
+          tag=$(jq -r .tag <<< "$manifest")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+            echo "$tag is already released; nothing to release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing $tag." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  apk:
+    needs: detect
+    if: needs.detect.outputs.pending == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
+      # Gradle's build cache and ccache carry the work of the last release over to this one:
+      # the native code (CMake, for each library) and the Gradle plugins are most of the
+      # build, and they change only when a dependency does. Neither cache can change the APK,
+      # only skip work.
+      - name: Install ccache
+        run: sudo apt-get update -q && sudo apt-get install -y -q ccache
+
+      # Keyed on the installed packages alone, without the workspaces' own versions, so a
+      # release that changes no dependency reuses the entry instead of saving another.
+      - name: Dependency key
+        id: deps
+        run: echo "hash=$(jq -c '.packages | with_entries(select(.key | contains("node_modules/")))' package-lock.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/ccache
+          key: apk-${{ runner.os }}-${{ steps.deps.outputs.hash }}
+          restore-keys: apk-${{ runner.os }}-
+
+      # The user-level file, because prebuild rewrites android/gradle.properties.
+      - name: Gradle build cache
+        run: mkdir -p ~/.gradle && echo "org.gradle.caching=true" >> ~/.gradle/gradle.properties
+
+      - name: Build the APK
+        env:
+          # React Native's app CMake uses ccache when it finds it; the libraries' own CMake
+          # projects only through these.
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_MAXSIZE: 1G
+        run: |
+          set -euo pipefail
+          ccache --zero-stats
+          npm run build:android -w mobile
+          ccache --show-stats
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk
+          path: apps/mobile/SimpleVoiceDiary.apk
+          if-no-files-found: error
+
+  # The iPhone and iPad app, unsigned (`dev.simplevoicediary.sideload`): there is no paid Apple
+  # membership, so whoever installs it signs it with their own Apple ID in Sideloadly or
+  # AltStore. The same build as `npm run build:ios -w mobile`.
+  ipa:
+    needs: detect
+    if: needs.detect.outputs.pending == 'true' && github.ref == 'refs/heads/main'
+    # The Xcode the app is developed with. These runners can be slow to take a job; `macos-26`
+    # is the fallback.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Expo's prebuild installs the pods; GitHub's macOS images carry CocoaPods, a runner
+      # without it gets it here.
+      - name: CocoaPods
+        run: pod --version || brew install cocoapods
+
+      - name: Toolchain
+        run: xcodebuild -version
+
+      - name: Build the .ipa
+        run: npm run build:ios -w mobile
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ipa
+          path: apps/mobile/SimpleVoiceDiary.ipa
+          if-no-files-found: error
+
+  # `image` among the needs: promotion re-tags this commit's `sha-<commit>` image, which must
+  # have been pushed first. The release is created before the image is promoted, so `latest`
+  # never names a version without a release; a run cut off in between leaves the release with
+  # its image unpromoted, which re-running the failed jobs (not all jobs: a fresh `detect` finds
+  # the tag and skips the release) or promote.yml repairs.
+  release:
+    needs: [image, detect, apk, ipa, desktop, notices]
+    if: needs.detect.outputs.pending == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # the tag and the release
+      packages: write # the image tags
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags and history: the notes are a commit range
+          persist-credentials: false
+
+      # By name: the run also holds the image job's Docker build record, which
+      # download-artifact cannot extract.
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: ipa
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: notices
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: desktop-*
+          path: dist
+          merge-multiple: true
+
+      - name: Release notes
+        env:
+          TAG: v${{ needs.detect.outputs.version }}
+        run: |
+          set -euo pipefail
+          prev=$(git tag --list 'v*' --sort=-v:refname | grep -vxF "$TAG" | head -1 || true)
+          {
+            if [ -n "$prev" ]; then
+              echo "## Changes since $prev"
+              echo
+              git log --pretty='- %s (%h)' "$prev..$GITHUB_SHA"
+              count=$(git diff --name-only "$prev..$GITHUB_SHA" -- apps/server/drizzle/ | grep -c '\.sql$' || true)
+              echo
+              if [ "$count" -gt 0 ]; then
+                echo "**Database:** $count new migration(s). The server snapshots the database before it migrates; back up \`/data\` first all the same."
+              else
+                echo "**Database:** no migrations."
+              fi
+              echo
+              echo "**Full diff:** https://github.com/$GITHUB_REPOSITORY/compare/$prev...$TAG"
+            else
+              echo "The first release."
+            fi
+            echo
+            echo "**Server:** \`ghcr.io/${GITHUB_REPOSITORY,,}:${TAG#v}\`"
+            echo
+            echo "Installing: see the [README](https://github.com/$GITHUB_REPOSITORY#-installing-the-apps)."
+          } > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::notice::v$VERSION exists already: this is a re-run; its files are replaced and the image promoted."
+            gh release upload "v$VERSION" dist/* --clobber
+            # A run cut off while uploading leaves the release a draft.
+            gh release edit "v$VERSION" --draft=false
+          else
+            gh release create "v$VERSION" dist/* \
+              --target "$GITHUB_SHA" --title "Simple Voice Diary $VERSION" --notes-file notes.md
+          fi
+
+      - uses: ./.github/actions/promote-image
+        with:
+          version: ${{ needs.detect.outputs.version }}
+          sha: ${{ github.sha }}

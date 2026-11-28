@@ -1,0 +1,17 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "~/*": ["./src/*"]
+    },
+    "jsx": "react-native",
+    "resolveJsonModule": true,
+    "noUncheckedSideEffectImports": false
+  },
+  "include": ["src", "modules", "*.ts", "*.js", "nativewind-env.d.ts"],
+  "exclude": ["node_modules", "android", "ios"]
+}

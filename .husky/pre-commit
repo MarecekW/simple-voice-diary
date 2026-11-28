@@ -1,0 +1,26 @@
+#!/bin/sh
+# Refuse the commit if a staged file is not formatted. The staged copy is what gets
+# committed, so that, not the copy on disk, is what is checked. Prettier runs once over
+# the files whose disk copy is the staged one, and per file only for the rest.
+# Symbolic links are skipped: Prettier refuses them, and their targets are checked on their own.
+PRETTIER=node_modules/prettier/bin/prettier.cjs
+staged=$(git diff --cached --name-only --diff-filter=ACMR -z |
+  tr '\0' '\n' | grep -E '\.(ts|tsx|js|mjs|json|md|yml|yaml)$' |
+  while IFS= read -r f; do [ -L "$f" ] || printf '%s\n' "$f"; done)
+[ -z "$staged" ] && exit 0
+
+unformatted=$(
+  printf '%s\n' "$staged" | while IFS= read -r f; do
+    if git diff --quiet -- "$f"; then printf '%s\0' "$f"; fi
+  done | xargs -0 node "$PRETTIER" --list-different 2>/dev/null
+  printf '%s\n' "$staged" | while IFS= read -r f; do
+    git diff --quiet -- "$f" && continue
+    git show ":$f" | node "$PRETTIER" --check --stdin-filepath "$f" >/dev/null 2>&1 || printf '%s\n' "$f"
+  done
+)
+if [ -n "$unformatted" ]; then
+  echo "Unformatted staged files:"
+  printf '%s\n' "$unformatted" | sed 's/^/  /'
+  echo "Run: npm run format, then stage them again."
+  exit 1
+fi

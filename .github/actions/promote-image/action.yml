@@ -1,0 +1,61 @@
+name: Promote image
+description: Point a version's image tags at a commit's already-built image. Never builds.
+
+inputs:
+  version:
+    description: Bare semver, e.g. 0.1.0.
+    required: true
+  sha:
+    description: The commit whose `sha-<...>` image is promoted.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Image name
+      id: img
+      shell: bash
+      env:
+        REPO: ${{ github.repository }}
+      run: echo "ref=ghcr.io/$(echo "$REPO" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+    # `latest=true`, not `auto`: auto keys off the triggering ref being a tag, which it is not
+    # in the release lane. scripts/version.mjs cannot write a prerelease, so `latest` is safe.
+    - name: Release tags
+      id: meta
+      uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      with:
+        images: ${{ steps.img.outputs.ref }}
+        flavor: latest=true
+        tags: |
+          type=semver,pattern={{version}},value=${{ inputs.version }}
+          type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }}
+
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+
+    - name: Re-tag the commit's image
+      shell: bash
+      env:
+        SOURCE: ${{ steps.img.outputs.ref }}:sha-${{ inputs.sha }}
+        TAGS: ${{ steps.meta.outputs.tags }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        args=()
+        while IFS= read -r t; do
+          [ -n "$t" ] && args+=(-t "$t")
+        done <<< "$TAGS"
+        # metadata-action only warns when it cannot read `value=`, leaving no tags at all.
+        if [ "${#args[@]}" -eq 0 ]; then
+          echo "::error::No tags for '$VERSION': is it x.y.z?"
+          exit 1
+        fi
+        echo "Promoting $SOURCE -> ${args[*]}"
+        docker buildx imagetools create "${args[@]}" "$SOURCE"
+        echo "Image $SOURCE is now: ${args[*]}" >> "$GITHUB_STEP_SUMMARY"

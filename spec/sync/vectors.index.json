@@ -1,0 +1,30 @@
+{
+  "description": "Every sync conformance vector. Both runners assert that the folder holds exactly these.",
+  "vectors": [
+    "audio-exists-is-a-conflict",
+    "audio-upload-order",
+    "client-outdated-still-records",
+    "delete-restore-vs-edit",
+    "entry-deleted-never-removes-local-data",
+    "failed-page-keeps-cursor",
+    "parked-item-does-not-block-others",
+    "password-change-required",
+    "pending-delete-survives-pull",
+    "proxy-error-is-retried",
+    "pull-pages-until-done",
+    "pull-while-pending",
+    "purge-removes-entry-outbox-and-audio",
+    "resend-refused",
+    "resync-after-epoch-change",
+    "resync-keeps-unsent-changes",
+    "resync-uploads-missing-audio",
+    "retry-after-lost-response",
+    "revoked-token-keeps-unsynced-data",
+    "sign-in-as-different-user",
+    "sync-cycle-order",
+    "tag-deltas",
+    "two-devices-same-field",
+    "unknown-tag-in-a-page",
+    "unsent-delete-and-restore-cancel"
+  ]
+}

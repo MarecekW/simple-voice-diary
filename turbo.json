@@ -1,0 +1,70 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalPassThroughEnv": ["DO_NOT_TRACK", "EXPO_NO_TELEMETRY"],
+  // A new Node can change what a test does (native modules are rebuilt for it).
+  "globalDependencies": [".nvmrc"],
+  // A cached task is replayed whenever its inputs are unchanged, so every file a task reads
+  // outside its own package and its dependencies must be listed here, or a stale pass is replayed.
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    // Tests read the shared cases in spec/ and the colour tokens by path.
+    "test:unit": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/spec/**",
+        "$TURBO_ROOT$/packages/tokens/tokens.json"
+      ]
+    },
+    // The desktop app imports the phone app's strings and sounds.
+    "desktop#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/mobile/src/lib/i18n/**",
+        "$TURBO_ROOT$/apps/mobile/assets/sounds/**"
+      ]
+    },
+    "desktop#lint": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/mobile/src/lib/i18n/**",
+        "$TURBO_ROOT$/apps/mobile/assets/sounds/**"
+      ]
+    },
+    "desktop#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/mobile/src/lib/i18n/**",
+        "$TURBO_ROOT$/apps/mobile/assets/sounds/**"
+      ]
+    },
+    "desktop#test:unit": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/mobile/src/lib/i18n/**",
+        "$TURBO_ROOT$/apps/mobile/assets/sounds/**",
+        "$TURBO_ROOT$/spec/**",
+        "$TURBO_ROOT$/packages/tokens/tokens.json"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

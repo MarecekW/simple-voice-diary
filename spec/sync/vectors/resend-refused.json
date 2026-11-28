@@ -1,0 +1,144 @@
+{
+  "name": "resend-refused",
+  "description": "What the server refused stays on the device, parked. When the user asks, it is sent again as it was (the same mutation id) and goes through if the server now takes it.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "A"
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 400,
+            "body": {
+              "code": "request.invalid",
+              "message": "request.invalid"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "parked": true,
+            "fields": {
+              "title": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "resendRefused",
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "A",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "A",
+            "version": 4
+          }
+        ]
+      }
+    }
+  ]
+}

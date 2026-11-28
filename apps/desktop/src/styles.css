@@ -1,0 +1,109 @@
+@import "@repo/tokens/tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The system's own font on each system. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+body {
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-ink));
+  font-size: 15px;
+}
+
+.font-mono,
+code {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+
+/* A raised key sinks two of its three points of wall when pressed. */
+.key-raised {
+  padding-bottom: 3px;
+}
+.key-raised .key-face {
+  transition-duration: 180ms, 180ms, 180ms, 70ms, 180ms;
+}
+.key-raised:active:not(:disabled) .key-face {
+  transform: translateY(2px);
+}
+
+/* Two columns when there is room for two (300 each and the gap), else one. */
+.columns-host {
+  container-type: inline-size;
+}
+@container (max-width: 619px) {
+  .columns-place {
+    flex-direction: column;
+    max-width: 560px;
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+input,
+textarea {
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* The panel's window is see-through: only its plate shows. */
+html.beside,
+html.beside body,
+html.beside #root {
+  background: transparent;
+  overflow: visible;
+}
+
+/* The scroll bar in the display window's colours: a plate like the display, on no track.
+   It does not change under the pointer: a scroll bar's colours cannot be animated. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-sunken));
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 4px;
+}

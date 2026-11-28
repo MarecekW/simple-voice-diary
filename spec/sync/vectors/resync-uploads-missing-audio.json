@@ -1,0 +1,183 @@
+{
+  "name": "resync-uploads-missing-audio",
+  "description": "After a restore, an entry the server has but without its audio is not pushed again; only the audio is uploaded again.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 40,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Morning",
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "aa11",
+        "durationMs": 5000,
+        "state": "uploaded"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 409,
+            "body": {
+              "code": "sync.resync",
+              "message": "sync.resync",
+              "details": {
+                "epoch": "ep-2"
+              }
+            }
+          }
+        },
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-2",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 5,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": "Morning",
+                    "note": null,
+                    "tags": [],
+                    "deletedAt": null,
+                    "audioStatus": "awaiting_upload",
+                    "version": 1
+                  }
+                }
+              ],
+              "nextSince": 5,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "40",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        },
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "0",
+            "limit": "500",
+            "epoch": "ep-2"
+          }
+        }
+      ],
+      "before": [[0, 1]],
+      "expect": {
+        "cursor": {
+          "since": 5,
+          "epoch": "ep-2"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "version": 1,
+            "audioStatus": "awaiting_upload"
+          }
+        ],
+        "outbox": [],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Morning",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "processing",
+                "version": 2
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "5000"
+          }
+        }
+      ],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "uploaded"
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "version": 2,
+            "audioStatus": "processing"
+          }
+        ]
+      }
+    }
+  ]
+}

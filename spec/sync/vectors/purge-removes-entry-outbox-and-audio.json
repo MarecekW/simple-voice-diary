@@ -1,0 +1,93 @@
+{
+  "name": "purge-removes-entry-outbox-and-audio",
+  "description": "A purge arriving by pull removes the entry, its pending changes and its local audio record. It is the only thing that removes local audio.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Edited",
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [
+      {
+        "mutationId": "m-1",
+        "op": "put",
+        "entryId": "e1",
+        "sent": false,
+        "fields": {
+          "title": "Edited"
+        }
+      }
+    ],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "aa11",
+        "durationMs": 5000,
+        "state": "uploaded"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "entry.delete",
+                  "seq": 40,
+                  "id": "e1"
+                }
+              ],
+              "nextSince": 40,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "10",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        }
+      ],
+      "expect": {
+        "entries": [],
+        "outbox": [],
+        "audio": [],
+        "cursor": {
+          "since": 40,
+          "epoch": "ep-1"
+        }
+      }
+    }
+  ]
+}

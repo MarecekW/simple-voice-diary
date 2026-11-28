@@ -1,0 +1,137 @@
+{
+  "name": "sign-in-as-different-user",
+  "description": "Local data belongs to one user. When someone else signs in on the device, the previous user's entries, outbox and audio are neither shown nor sent; they are still there when that user signs in again.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedOut",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Edited",
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [
+      {
+        "mutationId": "m-1",
+        "op": "put",
+        "entryId": "e1",
+        "sent": true,
+        "fields": {
+          "title": "Edited"
+        }
+      }
+    ],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "dd44",
+        "durationMs": 4000,
+        "state": "pending"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "signIn",
+      "user": "u2",
+      "expect": {
+        "auth": "signedIn",
+        "cursor": {
+          "since": 0,
+          "epoch": null
+        },
+        "entries": [],
+        "tags": [],
+        "outbox": [],
+        "audio": []
+      }
+    },
+    {
+      "action": "sync",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [],
+              "nextSince": 0,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "0",
+            "limit": "500"
+          }
+        }
+      ],
+      "expect": {
+        "entries": [],
+        "outbox": [],
+        "audio": [],
+        "cursor": {
+          "since": 0,
+          "epoch": "ep-1"
+        }
+      }
+    },
+    {
+      "action": "signIn",
+      "user": "u1",
+      "expect": {
+        "auth": "signedIn",
+        "cursor": {
+          "since": 10,
+          "epoch": "ep-1"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "title": "Edited"
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "fields": {
+              "title": "Edited"
+            }
+          }
+        ],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "dd44",
+            "durationMs": 4000,
+            "state": "pending"
+          }
+        ]
+      }
+    }
+  ]
+}

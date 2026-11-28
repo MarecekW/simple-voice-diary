@@ -1,0 +1,13 @@
+# Only what the server image is built from: turbo prune reads the root manifests and the
+# workspaces the server depends on. Anything else would only enlarge the build context.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!turbo.json
+!apps/server
+!packages
+**/node_modules
+**/dist
+**/.turbo
+**/.env*

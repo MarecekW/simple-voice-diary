@@ -1,0 +1,92 @@
+[
+  {
+    "type": "index",
+    "name": "outbox_entry",
+    "tbl_name": "outbox",
+    "sql": "CREATE INDEX outbox_entry on outbox (entry_id, seq)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_audio_1",
+    "tbl_name": "audio",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_entries_1",
+    "tbl_name": "entries",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_entry_tags_1",
+    "tbl_name": "entry_tags",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_kv_1",
+    "tbl_name": "kv",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_outbox_1",
+    "tbl_name": "outbox",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_tags_1",
+    "tbl_name": "tags",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "audio",
+    "tbl_name": "audio",
+    "sql": "CREATE TABLE audio (entry_id text primary key, sha256 text not null, duration_ms integer not null, state text not null)"
+  },
+  {
+    "type": "table",
+    "name": "entries",
+    "tbl_name": "entries",
+    "sql": "CREATE TABLE entries (\n     id text primary key,\n     pinned_at text not null, pinned_tz text not null,\n     recorded_at text not null, recorded_tz text not null,\n     title text, note text, deleted_at text,\n     audio_status text not null, version integer not null,\n     extra text not null default '{}',\n     capture text not null default 'saved'\n   )"
+  },
+  {
+    "type": "table",
+    "name": "entry_tags",
+    "tbl_name": "entry_tags",
+    "sql": "CREATE TABLE entry_tags (entry_id text not null, name text not null, primary key (entry_id, name))"
+  },
+  {
+    "type": "table",
+    "name": "kv",
+    "tbl_name": "kv",
+    "sql": "CREATE TABLE kv (key text primary key, value text not null)"
+  },
+  {
+    "type": "table",
+    "name": "outbox",
+    "tbl_name": "outbox",
+    "sql": "CREATE TABLE outbox (\n     seq integer primary key autoincrement,\n     mutation_id text not null unique,\n     op text not null, entry_id text not null,\n     fields text, tags_add text, tags_remove text,\n     sent integer not null default 0, parked integer not null default 0,\n     deleted_at text\n   )"
+  },
+  {
+    "type": "table",
+    "name": "schema_version",
+    "tbl_name": "schema_version",
+    "sql": "CREATE TABLE schema_version (version integer not null)"
+  },
+  {
+    "type": "table",
+    "name": "sqlite_sequence",
+    "tbl_name": "sqlite_sequence",
+    "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+  },
+  {
+    "type": "table",
+    "name": "tags",
+    "tbl_name": "tags",
+    "sql": "CREATE TABLE tags (name text primary key, display_name text not null, color text)"
+  }
+]

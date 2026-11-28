@@ -1,0 +1,148 @@
+{
+  "name": "two-devices-same-field",
+  "description": "Last write wins per field. This device's edit is accepted; a later write from another device then replaces it, with no conflict copy.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Old",
+        "note": "Keep",
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "A"
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "A",
+                "note": "Keep",
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "A",
+            "version": 4
+          }
+        ]
+      }
+    },
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 12,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": "B",
+                    "note": "Keep",
+                    "tags": [],
+                    "deletedAt": null,
+                    "audioStatus": "ready",
+                    "version": 5
+                  }
+                }
+              ],
+              "nextSince": 12,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "10",
+            "epoch": "ep-1",
+            "limit": "500"
+          }
+        }
+      ],
+      "expect": {
+        "cursor": {
+          "since": 12,
+          "epoch": "ep-1"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "title": "B",
+            "note": "Keep",
+            "version": 5
+          }
+        ],
+        "outbox": []
+      }
+    }
+  ]
+}

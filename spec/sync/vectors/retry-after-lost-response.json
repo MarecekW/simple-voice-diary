@@ -1,0 +1,223 @@
+{
+  "name": "retry-after-lost-response",
+  "description": "The server applies a push but the response is lost. The item is retried with the same mutationId, and a later edit becomes a new item instead of changing the sent one.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1", "m-2"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Old",
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "First"
+      },
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "title": "First"
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "First"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "fail": "network",
+          "serverApplied": true
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "First"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "fields": {
+              "title": "First"
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "First",
+            "version": 3
+          }
+        ],
+        "cursor": {
+          "since": 10,
+          "epoch": "ep-1"
+        }
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "Second",
+        "note": "N"
+      },
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "title": "Second",
+            "note": "N"
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "fields": {
+              "title": "First"
+            }
+          },
+          {
+            "mutationId": "m-2",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "Second",
+              "note": "N"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "First",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        },
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Second",
+                "note": "N",
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 5
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "First"
+            }
+          }
+        },
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-2",
+            "fields": {
+              "title": "Second",
+              "note": "N"
+            }
+          }
+        }
+      ],
+      "before": [[0, 1]],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "Second",
+            "note": "N",
+            "version": 5
+          }
+        ]
+      }
+    }
+  ]
+}

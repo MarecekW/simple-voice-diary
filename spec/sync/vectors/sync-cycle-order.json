@@ -1,0 +1,189 @@
+{
+  "name": "sync-cycle-order",
+  "description": "One sync cycle pushes entities, then pulls, then uploads audio. The entry push precedes its audio upload.",
+  "clock": "2026-11-10T08:00:05.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Morning",
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "awaiting_upload",
+        "version": 0
+      }
+    ],
+    "tags": [],
+    "outbox": [
+      {
+        "mutationId": "m-1",
+        "op": "put",
+        "entryId": "e1",
+        "sent": false,
+        "fields": {
+          "pinnedAt": "2026-11-10T08:00:00.000Z",
+          "pinnedTz": "Europe/Bratislava",
+          "recordedAt": "2026-11-10T08:00:00.000Z",
+          "recordedTz": "Europe/Bratislava",
+          "title": "Morning"
+        }
+      }
+    ],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "aa11",
+        "durationMs": 61234,
+        "state": "pending"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "sync",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Morning",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "awaiting_upload",
+                "version": 1
+              }
+            }
+          }
+        },
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 11,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": "Morning",
+                    "note": null,
+                    "tags": [],
+                    "deletedAt": null,
+                    "audioStatus": "awaiting_upload",
+                    "version": 1
+                  }
+                }
+              ],
+              "nextSince": 11,
+              "hasMore": false
+            }
+          }
+        },
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Morning",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "processing",
+                "version": 2
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava",
+              "title": "Morning"
+            }
+          }
+        },
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "10",
+            "epoch": "ep-1",
+            "limit": "500"
+          }
+        },
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "61234"
+          }
+        }
+      ],
+      "before": [
+        [0, 1],
+        [1, 2]
+      ],
+      "expect": {
+        "outbox": [],
+        "cursor": {
+          "since": 11,
+          "epoch": "ep-1"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "version": 2,
+            "audioStatus": "processing"
+          }
+        ],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "uploaded"
+          }
+        ]
+      }
+    }
+  ]
+}

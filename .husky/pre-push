@@ -1,0 +1,36 @@
+#!/bin/sh
+# The one full gate: CI only builds and releases.
+# The check reads the working tree, so what it tests is HEAD: every branch pushed must be
+# HEAD, and the tree must be clean. A tag on a commit already in the remote's main adds no
+# code, so a push of only such tags (or of deletions) skips the check.
+
+remote="$1"
+head=$(git rev-parse HEAD)
+zero=0000000000000000000000000000000000000000
+check=no
+while read -r local_ref local_sha _; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "${local_ref#refs/tags/}" != "$local_ref" ]; then
+    commit=$(git rev-parse "$local_sha^{commit}")
+    git merge-base --is-ancestor "$commit" "refs/remotes/$remote/main" 2>/dev/null && continue
+    [ "$commit" = "$head" ] || {
+      echo "pre-push: $local_ref is on a commit that is neither HEAD nor in $remote/main, so the check cannot test it."
+      exit 1
+    }
+  elif [ "$local_sha" != "$head" ]; then
+    echo "pre-push: $local_ref is not HEAD, so the check would not test what is pushed. Check it out first."
+    exit 1
+  fi
+  check=yes
+done
+if [ "$check" = no ]; then
+  echo "pre-push: only tags already in $remote/main or deletions, so the check is skipped."
+  exit 0
+fi
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: the working tree has uncommitted changes, so the check would not test what is pushed."
+  echo "Commit or stash them first."
+  exit 1
+fi
+npm run check

@@ -1,0 +1,210 @@
+{
+  "name": "parked-item-does-not-block-others",
+  "description": "A request the server refuses as invalid is parked and reported. Other entries keep syncing; later changes to the same entry wait behind it.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1", "m-2", "m-3"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      },
+      {
+        "id": "e2",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "A"
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e2",
+      "fields": {
+        "title": "B"
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 400,
+            "body": {
+              "code": "request.invalid",
+              "message": "request.invalid"
+            }
+          }
+        },
+        {
+          "on": "PUT /api/v1/entries/e2",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e2",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "B",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        },
+        {
+          "request": "PUT /api/v1/entries/e2",
+          "body": {
+            "mutationId": "m-2",
+            "fields": {
+              "title": "B"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "parked": true,
+            "fields": {
+              "title": "A"
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "A",
+            "version": 3
+          },
+          {
+            "id": "e2",
+            "title": "B",
+            "version": 4
+          }
+        ]
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "C"
+      },
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "parked": true,
+            "fields": {
+              "title": "A"
+            }
+          },
+          {
+            "mutationId": "m-3",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "C"
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "C"
+          },
+          {
+            "id": "e2"
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [],
+      "requests": [],
+      "expect": {
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "parked": true,
+            "fields": {
+              "title": "A"
+            }
+          },
+          {
+            "mutationId": "m-3",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "C"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "name": "resync-keeps-unsent-changes",
+  "description": "A resync never overwrites local changes that have not been sent: the server's older copy is applied and the pending change is re-applied on top.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 40,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Local edit",
+        "note": "keep",
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [
+      {
+        "mutationId": "m-1",
+        "op": "put",
+        "entryId": "e1",
+        "sent": false,
+        "fields": {
+          "title": "Local edit"
+        }
+      }
+    ],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 409,
+            "body": {
+              "code": "sync.resync",
+              "message": "sync.resync",
+              "details": {
+                "epoch": "ep-2"
+              }
+            }
+          }
+        },
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-2",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 5,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": "From the backup",
+                    "note": "older note",
+                    "tags": [],
+                    "deletedAt": null,
+                    "audioStatus": "ready",
+                    "version": 2
+                  }
+                }
+              ],
+              "nextSince": 5,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "40",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        },
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "0",
+            "limit": "500",
+            "epoch": "ep-2"
+          }
+        }
+      ],
+      "before": [[0, 1]],
+      "expect": {
+        "cursor": {
+          "since": 5,
+          "epoch": "ep-2"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "title": "Local edit",
+            "note": "older note",
+            "version": 2
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "title": "Local edit"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "beside",
+  "description": "What the menu-bar panel may do with its window and the system's pages: its size, being dragged, and the microphone's settings page. The app's own commands are not limited by capabilities.",
+  "windows": ["panel"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-size",
+    "core:window:allow-start-dragging",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "x-apple.systempreferences:*"
+        },
+        {
+          "url": "ms-settings:privacy-microphone"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+//! The system's encoder writes ADTS that ffmpeg (as the server runs it) decodes without an error,
+//! at the right pitch and length, and a file cut mid-frame still decodes to the cut. Needs `ffmpeg`
+//! on PATH, as the server's tests do.
+
+use std::path::Path;
+use std::process::Command;
+
+use diary_audio::{FILE_RATE, sink};
+
+fn sine(seconds: f32, hz: f32) -> Vec<f32> {
+    let n = (seconds * FILE_RATE as f32) as usize;
+    (0..n)
+        .map(|i| 0.5 * (2.0 * std::f32::consts::PI * hz * i as f32 / FILE_RATE as f32).sin())
+        .collect()
+}
+
+/// Decodes with the server's flags; returns the samples and ffmpeg's error output.
+fn decode(path: &Path) -> (Vec<f32>, String) {
+    let out = Command::new("ffmpeg")
+        .args(["-v", "error", "-fflags", "+discardcorrupt", "-i"])
+        .arg(path)
+        .args(["-f", "f32le", "-ac", "1", "-ar", "48000", "-"])
+        .output()
+        .expect("ffmpeg runs");
+    let samples = out
+        .stdout
+        .chunks_exact(4)
+        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .collect();
+    (samples, String::from_utf8_lossy(&out.stderr).into_owned())
+}
+
+fn pitch(samples: &[f32]) -> f32 {
+    // Rising zero crossings in the middle second, away from the encoder's priming.
+    let mid = &samples[FILE_RATE as usize / 2..FILE_RATE as usize * 3 / 2];
+    let rising = mid.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count();
+    rising as f32
+}
+
+fn write(path: &Path, samples: &[f32]) {
+    let mut out = sink::open(path).expect("the encoder opens");
+    // In the pieces a capture delivers, not all at once.
+    for piece in samples.chunks(4096) {
+        out.write(piece).expect("it encodes");
+    }
+    out.close().expect("it closes");
+}
+
+#[test]
+fn encodes_adts_the_server_can_read() {
+    let dir = std::env::temp_dir().join(format!("diary-audio-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("tone.aac");
+    write(&path, &sine(3.0, 1000.0));
+
+    let head = std::fs::read(&path).unwrap();
+    assert_eq!(head[0], 0xFF, "starts with an ADTS sync word");
+    assert_eq!(head[1] & 0xF0, 0xF0);
+    // 64 kbps on macOS and Linux, 96 on Windows (its encoder's lowest rate).
+    let kbps = head.len() as f32 * 8.0 / 3.0 / 1000.0;
+    assert!((56.0..=104.0).contains(&kbps), "bit rate {kbps} kbps");
+
+    let (samples, errors) = decode(&path);
+    assert!(errors.is_empty(), "decodes without errors: {errors}");
+    let seconds = samples.len() as f32 / FILE_RATE as f32;
+    assert!((seconds - 3.0).abs() < 0.1, "length {seconds}");
+    assert!(
+        (pitch(&samples) - 1000.0).abs() <= 2.0,
+        "pitch {}",
+        pitch(&samples)
+    );
+
+    let probe = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_name,sample_rate,channels,bit_rate",
+        ])
+        .args(["-of", "csv=p=0"])
+        .arg(&path)
+        .output()
+        .unwrap();
+    let fields = String::from_utf8_lossy(&probe.stdout).trim().to_owned();
+    assert!(fields.starts_with("aac,48000,1"), "stream {fields}");
+
+    // Cut mid-frame, as a crash leaves it: everything before the cut decodes cleanly.
+    let cut = dir.join("cut.aac");
+    std::fs::write(&cut, &head[..head.len() * 2 / 3 + 5]).unwrap();
+    let (kept, errors) = decode(&cut);
+    assert!(
+        errors.is_empty(),
+        "a cut file decodes without errors: {errors}"
+    );
+    assert!(kept.len() as f32 / FILE_RATE as f32 > 1.8);
+
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The app dying mid-recording: the encoder is never closed. What it had written by then
+/// decodes cleanly. The last moments may be lost (the encoder holds a frame or two, the
+/// system its own buffer): up to about a second, as measured on the Mac.
+#[test]
+fn a_recording_never_closed_keeps_what_was_written() {
+    let dir = std::env::temp_dir().join(format!("diary-audio-crash-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("crash.aac");
+    let mut out = sink::open(&path).expect("the encoder opens");
+    for piece in sine(5.0, 1000.0).chunks(4096) {
+        out.write(piece).expect("it encodes");
+    }
+    std::mem::forget(out);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let (samples, errors) = decode(&path);
+    assert!(errors.is_empty(), "decodes without errors: {errors}");
+    let seconds = samples.len() as f32 / FILE_RATE as f32;
+    assert!(seconds > 3.9, "kept {seconds} s of 5");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

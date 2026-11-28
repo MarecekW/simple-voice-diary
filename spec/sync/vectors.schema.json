@@ -1,0 +1,559 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simplevoicediary.dev/spec/sync/vectors.schema.json",
+  "title": "Sync conformance vector",
+  "description": "One scripted scenario for a client sync engine. Both the TypeScript and the Rust engine must pass every vector in spec/sync/vectors/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "clock", "mutationIds", "initial", "steps"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Equals the file name without .json."
+    },
+    "description": {
+      "type": "string"
+    },
+    "clock": {
+      "type": "string",
+      "format": "date-time",
+      "description": "The fixed time the engine's clock returns."
+    },
+    "mutationIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs the engine must use, in order, each time it creates a new outbox item."
+    },
+    "initial": {
+      "$ref": "#/$defs/state"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "$defs": {
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user", "auth", "cursor", "entries", "tags", "outbox", "audio"],
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "The user this local state belongs to. An engine keeps one such state per user and exposes the signed-in (or last signed-in) one."
+        },
+        "auth": {
+          "enum": ["signedIn", "signedOut", "passwordChangeRequired", "outdated"],
+          "description": "signedOut: a 401, keep everything. passwordChangeRequired: a 403 until the temporary password is changed. outdated: a 426; local recording still works."
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          }
+        },
+        "outbox": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outboxItem"
+          }
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audioFile"
+          }
+        }
+      }
+    },
+    "cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["since", "epoch"],
+      "properties": {
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "epoch": {
+          "type": ["string", "null"],
+          "description": "null before the first successful pull."
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pinnedAt",
+        "pinnedTz",
+        "recordedAt",
+        "recordedTz",
+        "title",
+        "note",
+        "tags",
+        "deletedAt",
+        "audioStatus",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "pinnedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pinnedTz": {
+          "type": "string"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "recordedTz": {
+          "type": "string"
+        },
+        "title": {
+          "type": ["string", "null"]
+        },
+        "note": {
+          "type": ["string", "null"]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Normalized names. Compared as a set."
+        },
+        "deletedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "audioStatus": {
+          "enum": ["awaiting_upload", "processing", "ready", "failed"]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0 = the server has never confirmed this entry."
+        }
+      }
+    },
+    "partialEntry": {
+      "type": "object",
+      "required": ["id"],
+      "description": "An entry with only the fields the step cares about. Listed fields must match exactly.",
+      "propertyNames": {
+        "enum": [
+          "id",
+          "pinnedAt",
+          "pinnedTz",
+          "recordedAt",
+          "recordedTz",
+          "title",
+          "note",
+          "tags",
+          "deletedAt",
+          "audioStatus",
+          "version"
+        ]
+      }
+    },
+    "tag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "displayName", "color"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Normalized name: the tag's identity."
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "color": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "outboxItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mutationId", "op", "entryId", "sent"],
+      "properties": {
+        "mutationId": {
+          "type": "string"
+        },
+        "op": {
+          "enum": ["put", "delete", "restore"]
+        },
+        "entryId": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "description": "Changed client-owned fields. Absent when none."
+        },
+        "tagsAdd": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "As typed (trimmed). Compared as a set. Absent when empty."
+        },
+        "tagsRemove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Normalized. Compared as a set. Absent when empty."
+        },
+        "sent": {
+          "type": "boolean",
+          "description": "true once the item has been sent at least once; it is then never changed, only retried."
+        },
+        "parked": {
+          "type": "boolean",
+          "description": "true when the server refused the item as invalid. It is kept and reported, never retried by itself; later items for the same entry wait behind it. Absent means false."
+        }
+      }
+    },
+    "audioFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entryId", "sha256", "durationMs", "state"],
+      "properties": {
+        "entryId": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": ["pending", "uploaded", "conflict"],
+          "description": "A record means the local file exists. conflict: the server refused this recording (it has a different one, or the entry is gone); the file is kept for good and never sent again."
+        }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Checked after the step. Only the listed parts are checked.",
+      "properties": {
+        "auth": {
+          "enum": ["signedIn", "signedOut", "passwordChangeRequired", "outdated"]
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/partialEntry"
+          },
+          "description": "The set of entry ids must match exactly."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          },
+          "description": "Exact, compared as a set by name."
+        },
+        "outbox": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outboxItem"
+          },
+          "description": "Exact and ordered."
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audioFile"
+          },
+          "description": "Exact, compared as a set by entryId."
+        }
+      }
+    },
+    "requestLine": {
+      "type": "string",
+      "pattern": "^(GET|PUT|POST|DELETE|PATCH) /api/v1/",
+      "description": "Method, a space, and the path without query."
+    },
+    "serverRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["on"],
+      "description": "How the scripted server answers the next request with this method and path. Each rule is used once; rules for the same request line are used in order.",
+      "oneOf": [
+        {
+          "required": ["reply"]
+        },
+        {
+          "required": ["fail"]
+        }
+      ],
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/requestLine"
+        },
+        "reply": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "type": "integer"
+            },
+            "body": {}
+          }
+        },
+        "fail": {
+          "const": "network",
+          "description": "The request fails without a response."
+        },
+        "serverApplied": {
+          "type": "boolean",
+          "description": "With fail: whether the server applied the request before the connection dropped. Documentation for the reader; the engine cannot see it."
+        }
+      }
+    },
+    "expectedRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request"],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/requestLine"
+        },
+        "query": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Exact."
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Must be present with these values; other headers are ignored."
+        },
+        "body": {
+          "description": "Exact JSON body. Absent means the request must have no JSON body."
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["action"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["entry"],
+          "properties": {
+            "action": {
+              "const": "createEntry"
+            },
+            "entry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "pinnedAt", "pinnedTz", "recordedAt", "recordedTz"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "pinnedAt": {
+                  "type": "string"
+                },
+                "pinnedTz": {
+                  "type": "string"
+                },
+                "recordedAt": {
+                  "type": "string"
+                },
+                "recordedTz": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["id"],
+          "properties": {
+            "action": {
+              "const": "editEntry"
+            },
+            "id": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object"
+            },
+            "tagsAdd": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "tagsRemove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["id"],
+          "properties": {
+            "action": {
+              "enum": ["deleteEntry", "restoreEntry"]
+            },
+            "id": {
+              "type": "string"
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["entryId", "sha256", "durationMs"],
+          "properties": {
+            "action": {
+              "const": "audioRecorded"
+            },
+            "entryId": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "durationMs": {
+              "type": "integer"
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "description": "The user asks for what the server refused (parked changes, recordings marked as a conflict) to be sent again.",
+          "properties": {
+            "action": {
+              "const": "resendRefused"
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "const": "signIn"
+            },
+            "user": {
+              "type": "string"
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          },
+          "required": ["user"]
+        },
+        {
+          "additionalProperties": false,
+          "required": ["server", "requests"],
+          "description": "A network operation. `sync` is push, then pull, then uploadAudio; a failed request ends the operation.",
+          "properties": {
+            "action": {
+              "enum": ["push", "pull", "uploadAudio", "sync"]
+            },
+            "server": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/serverRule"
+              }
+            },
+            "requests": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expectedRequest"
+              },
+              "description": "Exactly the requests the engine must send, in any order unless `before` says otherwise."
+            },
+            "before": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "description": "Pairs of indexes into `requests`: the first must be sent before the second."
+            },
+            "expect": {
+              "$ref": "#/$defs/expect"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "name": "audio-exists-is-a-conflict",
+  "description": "When the server already has a different recording for the entry, the local file is kept for good and flagged. It is never marked uploaded and never sent again.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "aa11",
+        "durationMs": 5000,
+        "state": "pending"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "uploadAudio",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 409,
+            "body": {
+              "code": "audio.exists",
+              "message": "audio.exists"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "5000"
+          }
+        }
+      ],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "conflict"
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "version": 3
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [],
+      "requests": [],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "conflict"
+          }
+        ]
+      }
+    }
+  ]
+}

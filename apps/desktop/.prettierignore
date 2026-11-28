@@ -1,0 +1,5 @@
+# Prettier run from this folder reads this file, not the root one.
+src/generated
+dist
+src-tauri/target
+src-tauri/gen

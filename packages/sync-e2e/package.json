@@ -1,0 +1,19 @@
+{
+  "name": "@repo/sync-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "@repo/core": "*",
+    "@repo/eslint-config": "*",
+    "@repo/tsconfig": "*",
+    "server": "*",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.0"
+  }
+}

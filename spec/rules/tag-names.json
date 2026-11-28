@@ -1,0 +1,25 @@
+{
+  "description": "Tag name normalization. A tag's identity is its normalized name: NFC, Unicode lower case, trimmed, inner whitespace collapsed to one space. Diacritics are kept. The display form is the same without lower-casing. Whitespace is what JavaScript's \\s and trim() match: tab, line feed, vertical tab, form feed, carriage return, every space separator (Zs), U+2028, U+2029 and U+FEFF. U+0085 is not whitespace. The server and both clients must pass every case.",
+  "cases": [
+    { "input": "Walk", "normalized": "walk", "display": "Walk" },
+    { "input": "  Ľubo ", "normalized": "ľubo", "display": "Ľubo" },
+    { "input": "Lubo", "normalized": "lubo", "display": "Lubo" },
+    { "input": "ĽUBO", "normalized": "ľubo", "display": "ĽUBO" },
+    { "input": "Ľubo", "normalized": "ľubo", "display": "Ľubo" },
+    { "input": "work   trip", "normalized": "work trip", "display": "work trip" },
+    { "input": "Work\tTrip\n", "normalized": "work trip", "display": "Work Trip" },
+    { "input": "ÉCOLE", "normalized": "école", "display": "ÉCOLE" },
+    { "input": "Straße", "normalized": "straße", "display": "Straße" },
+    { "input": "İstanbul", "normalized": "i̇stanbul", "display": "İstanbul" },
+    { "input": "2026", "normalized": "2026", "display": "2026" },
+    { "input": "a/b", "normalized": "a/b", "display": "a/b" },
+    { "input": "\uFEFFWork\uFEFFTrip\uFEFF", "normalized": "work trip", "display": "Work Trip" },
+    { "input": "Walk\u0085", "normalized": "walk\u0085", "display": "Walk\u0085" },
+    { "input": "a\u0085b", "normalized": "a\u0085b", "display": "a\u0085b" },
+    { "input": "\uFEFFWalk\uFEFF", "normalized": "walk", "display": "Walk" },
+    { "input": "work\uFEFFtrip", "normalized": "work trip", "display": "work trip" },
+    { "input": "Work\u0085Trip", "normalized": "work\u0085trip", "display": "Work\u0085Trip" },
+    { "input": "\u0085Walk", "normalized": "\u0085walk", "display": "\u0085Walk" }
+  ],
+  "invalid": ["", "   ", "\t\n", "\uFEFF"]
+}

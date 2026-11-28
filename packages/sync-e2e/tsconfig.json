@@ -1,0 +1,10 @@
+{
+  "extends": "@repo/tsconfig/app.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "verbatimModuleSyntax": false
+  },
+  "include": ["test", "vitest.config.ts"]
+}

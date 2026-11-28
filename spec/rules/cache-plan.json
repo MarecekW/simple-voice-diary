@@ -1,0 +1,199 @@
+{
+  "description": "Which audio a device keeps (the server's stored copies of the last N days) and which capture files it may remove. An entry gives only what matters: pinnedTz and recordedTz are UTC, recordedAt is pinnedAt, title, note and tags are empty, version is 2, audioStatus is ready and deletedAt is null unless given. `cached` maps an entry id to when its copy was last fetched or played. `windowDays` absent means the default (60); null means every entry. In `expected`, `download` is compared in order (newest entry first), `dropCached` and `dropCapture` sorted. Every client passes every case.",
+  "now": "2026-11-11T12:00:00.000Z",
+  "plans": [
+    {
+      "name": "fetches the stored copies of recent entries, newest first, and nothing else",
+      "entries": [
+        {
+          "id": "old",
+          "pinnedAt": "2026-08-13T12:00:00.000Z"
+        },
+        {
+          "id": "a",
+          "pinnedAt": "2026-11-08T12:00:00.000Z"
+        },
+        {
+          "id": "b",
+          "pinnedAt": "2026-11-10T12:00:00.000Z"
+        },
+        {
+          "id": "have",
+          "pinnedAt": "2026-11-09T12:00:00.000Z"
+        },
+        {
+          "id": "processing",
+          "pinnedAt": "2026-11-10T12:00:00.000Z",
+          "audioStatus": "processing"
+        },
+        {
+          "id": "deleted",
+          "pinnedAt": "2026-11-10T12:00:00.000Z",
+          "deletedAt": "2026-11-11T12:00:00.000Z"
+        }
+      ],
+      "cached": {
+        "have": "2026-11-11T12:00:00.000Z"
+      },
+      "expected": {
+        "download": ["b", "a"]
+      }
+    },
+    {
+      "name": "drops a cached copy when its entry is gone, or is old and was not played lately",
+      "entries": [
+        {
+          "id": "old-played",
+          "pinnedAt": "2026-04-25T12:00:00.000Z"
+        },
+        {
+          "id": "old-idle",
+          "pinnedAt": "2026-04-25T12:00:00.000Z"
+        },
+        {
+          "id": "new",
+          "pinnedAt": "2026-11-06T12:00:00.000Z"
+        }
+      ],
+      "cached": {
+        "old-played": "2026-11-10T12:00:00.000Z",
+        "old-idle": "2026-08-03T12:00:00.000Z",
+        "new": "2026-08-03T12:00:00.000Z",
+        "purged": "2026-11-11T12:00:00.000Z"
+      },
+      "expected": {
+        "dropCached": ["old-idle", "purged"]
+      }
+    },
+    {
+      "name": "removes a capture file only when the server has it ready and the entry is old",
+      "entries": [
+        {
+          "id": "old-safe",
+          "pinnedAt": "2026-08-13T12:00:00.000Z"
+        },
+        {
+          "id": "old-pending",
+          "pinnedAt": "2026-08-13T12:00:00.000Z"
+        },
+        {
+          "id": "old-conflict",
+          "pinnedAt": "2026-08-13T12:00:00.000Z"
+        },
+        {
+          "id": "old-processing",
+          "pinnedAt": "2026-08-13T12:00:00.000Z",
+          "audioStatus": "processing"
+        },
+        {
+          "id": "recent",
+          "pinnedAt": "2026-11-06T12:00:00.000Z"
+        }
+      ],
+      "audio": [
+        {
+          "entryId": "old-safe",
+          "state": "uploaded"
+        },
+        {
+          "entryId": "old-pending",
+          "state": "pending"
+        },
+        {
+          "entryId": "old-conflict",
+          "state": "conflict"
+        },
+        {
+          "entryId": "old-processing",
+          "state": "uploaded"
+        },
+        {
+          "entryId": "recent",
+          "state": "uploaded"
+        }
+      ],
+      "captures": ["old-safe", "old-pending", "old-conflict", "old-processing", "recent", "orphan"],
+      "expected": {
+        "dropCapture": ["old-safe"]
+      }
+    },
+    {
+      "name": "keeps everything when told to, however old",
+      "entries": [
+        {
+          "id": "old",
+          "pinnedAt": "2024-01-01T09:00:00.000Z"
+        }
+      ],
+      "windowDays": null,
+      "expected": {
+        "download": ["old"]
+      }
+    },
+    {
+      "name": "keeps only its window when given one",
+      "entries": [
+        {
+          "id": "old",
+          "pinnedAt": "2024-01-01T09:00:00.000Z"
+        }
+      ],
+      "windowDays": 30,
+      "expected": {
+        "download": []
+      }
+    }
+  ],
+  "windowBytes": [
+    {
+      "name": "adds up the server's sizes of the entries a 30-day window covers, ready and not deleted",
+      "entries": [
+        {
+          "id": "new",
+          "pinnedAt": "2026-11-10T09:00:00.000Z"
+        },
+        {
+          "id": "old",
+          "pinnedAt": "2026-01-01T09:00:00.000Z"
+        },
+        {
+          "id": "gone",
+          "pinnedAt": "2026-11-09T09:00:00.000Z",
+          "deletedAt": "2026-11-10T09:00:00.000Z"
+        }
+      ],
+      "sizes": {
+        "new": 1000,
+        "old": 5000,
+        "gone": 7000
+      },
+      "windowDays": 30,
+      "bytes": 1000
+    },
+    {
+      "name": "adds up every entry when the window is everything",
+      "entries": [
+        {
+          "id": "new",
+          "pinnedAt": "2026-11-10T09:00:00.000Z"
+        },
+        {
+          "id": "old",
+          "pinnedAt": "2026-01-01T09:00:00.000Z"
+        },
+        {
+          "id": "gone",
+          "pinnedAt": "2026-11-09T09:00:00.000Z",
+          "deletedAt": "2026-11-10T09:00:00.000Z"
+        }
+      ],
+      "sizes": {
+        "new": 1000,
+        "old": 5000,
+        "gone": 7000
+      },
+      "windowDays": null,
+      "bytes": 6000
+    }
+  ]
+}

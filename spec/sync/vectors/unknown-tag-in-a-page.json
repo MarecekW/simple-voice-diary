@@ -1,0 +1,125 @@
+{
+  "name": "unknown-tag-in-a-page",
+  "description": "An entry can name a tag before the tag itself arrives (it may be on a later page). The entry keeps the name; the tag table only lists what the server has sent.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 11,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": null,
+                    "note": null,
+                    "tags": ["garden"],
+                    "deletedAt": null,
+                    "audioStatus": "ready",
+                    "version": 3
+                  }
+                },
+                {
+                  "kind": "settings.upsert",
+                  "seq": 12,
+                  "data": {
+                    "displayName": "Alex",
+                    "settings": {
+                      "theme": "dark"
+                    }
+                  }
+                }
+              ],
+              "nextSince": 12,
+              "hasMore": true
+            }
+          }
+        },
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "tag.upsert",
+                  "seq": 13,
+                  "data": {
+                    "name": "garden",
+                    "displayName": "Garden",
+                    "color": "sage"
+                  }
+                }
+              ],
+              "nextSince": 13,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "10",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        },
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "12",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        }
+      ],
+      "before": [[0, 1]],
+      "expect": {
+        "cursor": {
+          "since": 13,
+          "epoch": "ep-1"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["garden"]
+          }
+        ],
+        "tags": [
+          {
+            "name": "garden",
+            "displayName": "Garden",
+            "color": "sage"
+          }
+        ]
+      }
+    }
+  ]
+}

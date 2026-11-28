@@ -1,0 +1,160 @@
+{
+  "description": "What a client does at launch with the capture files an interruption left behind. Audio is never deleted unless the file is empty, and a recording goes only to the account its marker names. The signed-in account is `me`; omitted lists are empty. Steps are compared in order. Every client passes every case.",
+  "owner": "me",
+  "cases": [
+    {
+      "name": "adopts a recording cut short by a crash, with its real start time",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 80000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "never takes in another account's recording, nor one whose owner is unknown",
+      "files": [
+        {
+          "entryId": "theirs",
+          "size": 80000
+        },
+        {
+          "entryId": "unknown",
+          "size": 80000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "theirs",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "someone-else"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "finishes an entry whose audio record was not written",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 8000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "entryIds": ["a"],
+      "expected": [
+        {
+          "kind": "finishAudio",
+          "entryId": "a",
+          "estimatedMs": 1000
+        },
+        {
+          "kind": "forgetMarker",
+          "entryId": "a"
+        }
+      ]
+    },
+    {
+      "name": "leaves a finished recording alone",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 8000
+        }
+      ],
+      "entryIds": ["a"],
+      "audioIds": ["a"],
+      "expected": []
+    },
+    {
+      "name": "removes only empty files, and never one that is in use",
+      "files": [
+        {
+          "entryId": "empty",
+          "size": 0
+        },
+        {
+          "entryId": "prepared",
+          "size": 0
+        },
+        {
+          "entryId": "recording",
+          "size": 4000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "recording",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "busy": ["prepared", "recording"],
+      "expected": [
+        {
+          "kind": "removeEmpty",
+          "entryId": "empty"
+        }
+      ]
+    },
+    {
+      "name": "forgets a marker whose file is gone, but not the one of a live recording or another account",
+      "markers": [
+        {
+          "entryId": "gone",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        },
+        {
+          "entryId": "live",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        },
+        {
+          "entryId": "theirs",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "someone-else"
+        }
+      ],
+      "busy": ["live"],
+      "expected": [
+        {
+          "kind": "forgetMarker",
+          "entryId": "gone"
+        }
+      ]
+    }
+  ]
+}

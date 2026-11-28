@@ -1,0 +1,42 @@
+# dependencies and build output
+node_modules/
+dist/
+.turbo/
+.cache/
+*.tsbuildinfo
+coverage/
+
+# env and local data
+.env
+.env.*
+!.env.example
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Expo / React Native
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.apk
+*.ipa
+*.aab
+
+# OS and editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Python bytecode from the helper scripts
+__pycache__/
+
+# Claude Code's git worktrees
+.claude/worktrees/
+
+# A scratchpad of the maintainer's, never committed.
+/temp.md
+
+# Written by `npm run notices:generate`: at release in CI, and before a local desktop bundle.
+/THIRD_PARTY_NOTICES.md

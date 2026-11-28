@@ -1,0 +1,168 @@
+{
+  "name": "proxy-error-is-retried",
+  "description": "An answer without the server's own error code (a reverse proxy's 413 or 403, a captive portal's page, a basic-auth 401) is not the server refusing: the item stays and is sent again; the device is not signed out. Only an answer that carries a code is a refusal.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "fields": {
+        "title": "A"
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 413
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "auth": "signedIn",
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "fields": {
+              "title": "A"
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "A",
+            "version": 3
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 401,
+            "body": "<html>Authorization Required</html>"
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "auth": "signedIn",
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "fields": {
+              "title": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "A",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "title": "A"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "title": "A",
+            "version": 4
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "simple-voice-diary",
+  "description": "A self-hosted voice journal: a server in one Docker image, a phone app (Android, iOS) and a desktop app (macOS, Windows, Linux).",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MarecekW/simple-voice-diary.git"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.18"
+  },
+  "packageManager": "npm@11.16.0",
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test:unit": "turbo run test:unit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "licenses": "node scripts/license-check.mjs",
+    "notices:generate": "node scripts/notices.mjs",
+    "knip": "knip",
+    "check": "npm run check:ts && npm run check:desktop",
+    "check:ts": "npm run format:check && node scripts/version.mjs check && node scripts/no-pointers.mjs && turbo run lint typecheck test:unit && npm run config:check -w mobile && npm run licenses && npm run openapi:check && npm run tokens:check && npm run knip && node scripts/audit-gate.mjs",
+    "release:version": "node scripts/version.mjs",
+    "prepare": "husky || true",
+    "check:image": "sh scripts/check-image.sh",
+    "check:ios": "sh apps/mobile/scripts/ios.sh check",
+    "openapi:generate": "npm run -s openapi:generate -w server && npm run -s generate -w @repo/api-client",
+    "openapi:check": "sh scripts/drift-check.sh OpenAPI \"npm run -s openapi:generate\" spec/api/openapi.json packages/api-client/src/generated packages/api-client/test/contract-shapes/generated",
+    "tokens:generate": "npm run -s generate -w @repo/tokens",
+    "tokens:check": "sh scripts/drift-check.sh Tokens \"npm run -s tokens:generate\" packages/tokens/src/generated",
+    "check:desktop": "sh scripts/check-desktop.sh"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "husky": "^9.1.7",
+    "knip": "6.44.2",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.10",
+    "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "@swc/core@1.16.21": true,
+    "better-sqlite3@13.0.3": true,
+    "@scarf/scarf": false,
+    "fsevents": false
+  }
+}

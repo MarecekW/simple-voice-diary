@@ -1,0 +1,79 @@
+/* Generated from packages/tokens/tokens.json by scripts/generate.mjs. Do not edit. */
+@layer base {
+  :root {
+    --color-surface: 243 244 240;
+    --color-card: 255 255 255;
+    --color-sunken: 237 238 232;
+    --color-ink: 28 25 23;
+    --color-muted: 110 97 90;
+    --color-border: 213 215 205;
+    --color-accent: 235 157 41;
+    --color-accent-edge: 142 90 3;
+    --color-wall: 217 211 204;
+    --color-wall-edge: 191 181 169;
+    --color-on-accent: 26 16 0;
+    --color-record: 220 38 38;
+    --color-record-edge: 127 29 29;
+    --color-on-record: 255 255 255;
+    --color-brand: 157 101 55;
+    --color-danger: 220 38 38;
+    --color-ok: 22 163 74;
+    --color-info: 29 78 216;
+    --color-info-soft: 219 234 254;
+    --color-share: 109 40 217;
+    --color-share-soft: 237 233 254;
+    --color-save: 194 65 12;
+    --color-save-soft: 255 237 213;
+    --color-tag-sage: 220 229 211;
+    --color-tag-sky: 213 227 236;
+    --color-tag-lavender: 225 219 236;
+    --color-tag-peach: 243 220 205;
+    --color-tag-sand: 235 225 204;
+    --color-tag-forest: 47 107 58;
+    --color-tag-ocean: 31 94 140;
+    --color-tag-violet: 91 70 153;
+    --color-tag-rust: 168 69 42;
+    --color-tag-gold: 138 100 16;
+    --color-on-tag-strong: 255 255 255;
+    --color-scrim: 0 0 0;
+    --color-scrim-strong: 0 0 0;
+  }
+  .dark:root {
+    --color-surface: 28 25 23;
+    --color-card: 40 35 31;
+    --color-sunken: 53 47 42;
+    --color-ink: 236 233 228;
+    --color-muted: 171 158 145;
+    --color-border: 58 53 48;
+    --color-accent: 235 157 41;
+    --color-accent-edge: 142 90 3;
+    --color-wall: 77 68 64;
+    --color-wall-edge: 110 97 90;
+    --color-on-accent: 26 16 0;
+    --color-record: 220 38 38;
+    --color-record-edge: 127 29 29;
+    --color-on-record: 255 255 255;
+    --color-brand: 226 148 82;
+    --color-danger: 239 68 68;
+    --color-ok: 34 197 94;
+    --color-info: 138 180 248;
+    --color-info-soft: 30 50 80;
+    --color-share: 196 181 253;
+    --color-share-soft: 46 37 80;
+    --color-save: 253 186 116;
+    --color-save-soft: 61 42 26;
+    --color-tag-sage: 59 70 54;
+    --color-tag-sky: 51 66 77;
+    --color-tag-lavender: 64 58 79;
+    --color-tag-peach: 82 60 49;
+    --color-tag-sand: 74 66 51;
+    --color-tag-forest: 47 107 58;
+    --color-tag-ocean: 31 94 140;
+    --color-tag-violet: 91 70 153;
+    --color-tag-rust: 168 69 42;
+    --color-tag-gold: 138 100 16;
+    --color-on-tag-strong: 255 255 255;
+    --color-scrim: 0 0 0;
+    --color-scrim-strong: 0 0 0;
+  }
+}

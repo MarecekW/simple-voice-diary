@@ -1,0 +1,298 @@
+{
+  "name": "audio-upload-order",
+  "description": "A new entry is pushed before its audio: uploadAudio skips an entry the server has not confirmed (version 0). A hash mismatch leaves the audio pending and it is retried. The local audio record is kept after upload.",
+  "clock": "2026-11-10T08:00:05.000Z",
+  "mutationIds": ["m-1"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 0,
+      "epoch": null
+    },
+    "entries": [],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "createEntry",
+      "entry": {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": "Morning"
+      },
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "pinnedAt": "2026-11-10T08:00:00.000Z",
+            "pinnedTz": "Europe/Bratislava",
+            "recordedAt": "2026-11-10T08:00:00.000Z",
+            "recordedTz": "Europe/Bratislava",
+            "title": "Morning",
+            "note": null,
+            "tags": [],
+            "deletedAt": null,
+            "audioStatus": "awaiting_upload",
+            "version": 0
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava",
+              "title": "Morning"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "audioRecorded",
+      "entryId": "e1",
+      "sha256": "aa11",
+      "durationMs": 61234,
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [],
+      "requests": [],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Morning",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "awaiting_upload",
+                "version": 1
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava",
+              "title": "Morning"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "version": 1,
+            "audioStatus": "awaiting_upload"
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 422,
+            "body": {
+              "code": "audio.hash_mismatch",
+              "message": "audio.hash_mismatch"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "61234"
+          }
+        }
+      ],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": "Morning",
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "processing",
+                "version": 2
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "61234"
+          }
+        }
+      ],
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "uploaded"
+          }
+        ],
+        "entries": [
+          {
+            "id": "e1",
+            "version": 2,
+            "audioStatus": "processing"
+          }
+        ]
+      }
+    },
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 200,
+            "body": {
+              "epoch": "ep-1",
+              "changes": [
+                {
+                  "kind": "entry.upsert",
+                  "seq": 3,
+                  "data": {
+                    "id": "e1",
+                    "pinnedAt": "2026-11-10T08:00:00.000Z",
+                    "pinnedTz": "Europe/Bratislava",
+                    "recordedAt": "2026-11-10T08:00:00.000Z",
+                    "recordedTz": "Europe/Bratislava",
+                    "title": "Morning",
+                    "note": null,
+                    "tags": [],
+                    "deletedAt": null,
+                    "audioStatus": "ready",
+                    "version": 3
+                  }
+                }
+              ],
+              "nextSince": 3,
+              "hasMore": false
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "0",
+            "limit": "500"
+          }
+        }
+      ],
+      "expect": {
+        "cursor": {
+          "since": 3,
+          "epoch": "ep-1"
+        },
+        "entries": [
+          {
+            "id": "e1",
+            "version": 3,
+            "audioStatus": "ready"
+          }
+        ],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 61234,
+            "state": "uploaded"
+          }
+        ]
+      }
+    }
+  ]
+}

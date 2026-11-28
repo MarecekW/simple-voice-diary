@@ -1,0 +1,284 @@
+{
+  "admin": {
+    "temporaryNote": "Give this to {username}. It is shown only once; they choose their own at first sign-in.",
+    "diskFree": "Disk free",
+    "jobsFailedShort": "Jobs failed",
+    "jobsQueuedShort": "Jobs waiting",
+    "jobsRunningShort": "Jobs running",
+    "storage": "Storage"
+  },
+  "connect": {
+    "signedOutMac": "The server signed this Mac out: the password was changed, or the Mac was removed from the account. Everything that was only on this Mac is kept and sent after you sign in again.",
+    "sessionKeptMac": "The sign-in could not be removed from this Mac's disk, so it may be signed in again at the next launch. Sign out once more then.",
+    "notEncrypted": "Not encrypted: fine on your own network or a VPN."
+  },
+  "day": {
+    "empty": "Nothing here yet. Press the red key and say how it's going."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "refresh": "Refresh"
+  },
+  "console": {
+    "back15": "−15 s",
+    "chosen": "In use",
+    "forward15": "+15 s",
+    "fetching": "{percent, number}%",
+    "missed": {
+      "failed": "Could not fetch it. Try again in a moment.",
+      "offline": "Not on this Mac. Plays when online."
+    },
+    "notSeekable": "Recorded here: no skipping until it is synced.",
+    "recordingSince": "Recording since {time}",
+    "seek": "Place in the entry"
+  },
+  "deck": {
+    "discard": "Discard",
+    "name": "Name it",
+    "rate": "{rate}×",
+    "speed": "Speed"
+  },
+  "devices": {
+    "platformHeading": "Kind",
+    "seen": "Last seen"
+  },
+  "entry": {
+    "tagsFullMac": "{count, number} tags is the most an entry can have.",
+    "notOnMac": "Not on this Mac: plays when online",
+    "shareMac": "Share…",
+    "saveAudioMac": "Save Audio…",
+    "audioNotOnMac": "Its audio is not on this Mac",
+    "actions": "Actions for this entry",
+    "deleted": "Deleted",
+    "noColor": "No colour",
+    "pale": "Pale",
+    "removeTag": "Remove the tag",
+    "status": {
+      "awaiting_upload": "Waiting to upload",
+      "failed": "Audio failed",
+      "processing": "Processing",
+      "ready": "Ready"
+    },
+    "strong": "Strong",
+    "time": "Time"
+  },
+  "menu": {
+    "kept": {
+      "days": "{count, number} days",
+      "extraMac": "{count, number} older recordings are kept because you played them lately ({size}).",
+      "fetchingValue": "{done, number} of {of, number}",
+      "noteMac": "Recordings of these days are kept on this Mac, so they play at once and without a connection. Older ones are fetched when you play them.",
+      "nowValue": "{count, number} recordings · {size}",
+      "removeConfirmMac": "Click again to remove them",
+      "titleMac": "Kept on this Mac",
+      "waiting": {
+        "spaceMac": "Paused: this Mac is low on space"
+      }
+    },
+    "sessionMac": "This Mac",
+    "signOutConfirm": "Click again to sign out",
+    "appPlace": "The app on this Mac",
+    "closeNote": {
+      "dock": "Closing the diary window keeps the app running; open it again from the Dock.",
+      "menuBar": "Closing the diary window keeps the app running in the menu bar."
+    },
+    "gapValue": "{seconds} s",
+    "loginNote": {
+      "failed": "The system did not take it. Try again, or add it in System Settings › General › Login Items.",
+      "notInApplications": "Move the app into Applications to open it at login."
+    },
+    "openAtLogin": "Open at login",
+    "showInDock": "Show in Dock",
+    "showInMenuBar": "Show in menu bar",
+    "hotkey": "Record from anywhere",
+    "hotkeyClear": "Clear",
+    "hotkeyNote": "Off until you choose a key. Held, it records until you let go; pressed briefly, the recording stays on until the next press.",
+    "microphone": "Microphone",
+    "microphoneMissing": "Not connected now: the system's microphone records until it is.",
+    "microphoneNote": "Used from the next recording on.",
+    "microphoneSystem": "System default",
+    "microphoneSystemNote": "Whatever System Settings has chosen; now {name}.",
+    "microphoneUsed": "Record with",
+    "hotkeyRecord": "Shortcut",
+    "quit": "Quit",
+    "version": "Version {version}",
+    "update": {
+      "title": "Version {version} is here",
+      "bodyNeeded": "The server now needs a newer app. Your recordings are safe on this Mac and go up once it is updated.",
+      "current": "You have {version}.",
+      "get": "Get version {version}"
+    },
+    "microphoneAllowed": "Allowed",
+    "microphoneNotAllowed": "Not allowed",
+    "microphonePermission": "Permission",
+    "microphoneSettings": "Settings"
+  },
+  "menus": {
+    "back15": "Back 15 Seconds  ←",
+    "devices": "Devices",
+    "diary": "Diary",
+    "discard": "Discard the Recording",
+    "editEntry": "Edit the Selected Entry",
+    "forward15": "Forward 15 Seconds  →",
+    "go": "Go",
+    "next": "Next Entry  ⌘→",
+    "playPause": "Play or Pause  Space",
+    "playback": "Playback",
+    "previous": "Previous Entry  ⌘←",
+    "record": "Record",
+    "saveAndName": "Stop, Save and Name",
+    "server": "Server and Users",
+    "settings": "Settings…",
+    "stop": "Stop",
+    "sync": "Sync",
+    "trash": "Recently Deleted",
+    "edit": "Edit",
+    "window": "Window"
+  },
+  "password": {
+    "saved": "Password changed."
+  },
+  "rail": {
+    "devices": "Devices",
+    "diary": "Diary",
+    "server": "Server",
+    "settings": "Settings",
+    "sync": {
+      "error": "Error",
+      "full": "Full",
+      "noServer": "No server",
+      "offline": "Offline",
+      "outdated": "Update",
+      "serverTooOld": "Old",
+      "synced": "Synced",
+      "syncing": "Syncing"
+    },
+    "trash": "Deleted"
+  },
+  "intro": {
+    "body": "A private voice journal. Press a key, say how it's going, and listen back to your days like a tape. Everything stays on your own server.",
+    "footer": "Version {version} · Made by @MarecekW"
+  },
+  "sync": {
+    "updateHere": "{version} is here",
+    "answered": "{time} · {ms, number} ms",
+    "serverTooOldNote": "The server needs an update: it runs version {server}, and this app needs {min} or later. Recording still works on this Mac, and everything is sent once the server is updated.",
+    "serverFullNoteMac": "The server is out of space. What you record is kept on this Mac and sent when it has room again.",
+    "problem": {
+      "fullMac": "The server is out of space. Recordings wait on this Mac until it has room.",
+      "notServerMac": "Something between the Mac and the server answered instead of it: a proxy, a login page or a public Wi-Fi's sign-in. It tries again by itself.",
+      "offlineMac": "This Mac had no connection. It tries again when the network changes, and by itself.",
+      "refusedMac": "The server refused a change. The code above says why; the change waits on this Mac."
+    },
+    "nothingWaiting": "Nothing. Everything on this Mac is on the server.",
+    "reach": {
+      "offline": "This Mac is offline"
+    },
+    "reachNote": {
+      "offline": "This Mac has no connection. Everything you record is kept here and sent when it is back.",
+      "unreachable": "This Mac is online but the server does not answer: it may be down, or the VPN that leads to it may be off. Everything you record is kept here and sent when it answers."
+    },
+    "took": "{seconds} s",
+    "waitingCount": "Waiting to upload · {count, number}"
+  },
+  "menubar": {
+    "open": "Open the diary",
+    "quitConfirm": "Click again",
+    "signedOut": "Not signed in. Open the diary to sign in.",
+    "record": "Record",
+    "stop": "Stop and save"
+  },
+  "permissions": {
+    "microphoneWhy": "To record your notes. Only while a recording is running.",
+    "title": "One thing to allow"
+  },
+  "record": {
+    "allowedPressAgain": "Microphone allowed. Press again to record.",
+    "permissionDeniedMac": "Microphone not allowed. Click here for System Settings.",
+    "signInFirst": "Nobody is signed in. Open the diary to sign in.",
+    "saved": "Saved.",
+    "tooShortClick": "Too short. Nothing was saved.",
+    "microphoneSilent": "Nothing is coming from the microphone. Windows' privacy settings may be blocking it."
+  },
+  "hotkey": {
+    "placeholder": "Record Shortcut",
+    "listening": "Press the keys…",
+    "taken": "Another app holds that shortcut. Choose another.",
+    "held": "Another app holds this shortcut, so it records nothing for now. Quit that app and open Settings again, or choose another.",
+    "wayland": "Wayland lets no app hear a key pressed in another app, so recording from anywhere is not available here."
+  },
+  "toast": {
+    "close": "Close",
+    "notKeptMac": "Not saved on this Mac",
+    "notKeptNoteMac": "This Mac's disk did not take the change. It holds until the app quits.",
+    "sessionKept": "Not fully signed out",
+    "audio": "Audio not available",
+    "hotkey": "Shortcut not set",
+    "openAtLogin": "Open at login not changed"
+  },
+  "pc": {
+    "connect": {
+      "signedOutMac": "The server signed this computer out: the password was changed, or the computer was removed from the account. Everything that was only on this computer is kept and sent after you sign in again.",
+      "sessionKeptMac": "The sign-in could not be removed from this computer's disk, so it may be signed in again at the next launch. Sign out once more then."
+    },
+    "console": {
+      "missed": {
+        "offline": "Not on this computer. Plays when online."
+      }
+    },
+    "entry": {
+      "notOnMac": "Not on this computer: plays when online",
+      "audioNotOnMac": "Its audio is not on this computer"
+    },
+    "menu": {
+      "kept": {
+        "noteMac": "Recordings of these days are kept on this computer, so they play at once and without a connection. Older ones are fetched when you play them.",
+        "titleMac": "Kept on this computer",
+        "waiting": {
+          "spaceMac": "Paused: this computer is low on space"
+        }
+      },
+      "sessionMac": "This computer",
+      "appPlace": "The app on this computer",
+      "closeNote": {
+        "menuBar": "Closing the diary window keeps the app running in the tray."
+      },
+      "loginNote": {
+        "failed": "The system did not take it. Try again."
+      },
+      "microphoneSystemNote": "Whatever the system has chosen; now {name}.",
+      "update": {
+        "bodyNeeded": "The server now needs a newer app. Your recordings are safe on this computer and go up once it is updated."
+      }
+    },
+    "menus": {
+      "next": "Next Entry  Ctrl+→",
+      "previous": "Previous Entry  Ctrl+←"
+    },
+    "sync": {
+      "serverTooOldNote": "The server needs an update: it runs version {server}, and this app needs {min} or later. Recording still works on this computer, and everything is sent once the server is updated.",
+      "serverFullNoteMac": "The server is out of space. What you record is kept on this computer and sent when it has room again.",
+      "problem": {
+        "fullMac": "The server is out of space. Recordings wait on this computer until it has room.",
+        "notServerMac": "Something between the computer and the server answered instead of it: a proxy, a login page or a public Wi-Fi's sign-in. It tries again by itself.",
+        "offlineMac": "This computer had no connection. It tries again when the network changes, and by itself.",
+        "refusedMac": "The server refused a change. The code above says why; the change waits on this computer."
+      },
+      "nothingWaiting": "Nothing. Everything on this computer is on the server.",
+      "reach": {
+        "offline": "This computer is offline"
+      },
+      "reachNote": {
+        "offline": "This computer has no connection. Everything you record is kept here and sent when it is back.",
+        "unreachable": "This computer is online but the server does not answer: it may be down, or the VPN that leads to it may be off. Everything you record is kept here and sent when it answers."
+      }
+    },
+    "record": {
+      "permissionDeniedMac": "Microphone not allowed. Allow it in the system's privacy settings."
+    },
+    "toast": {
+      "notKeptMac": "Not saved on this computer",
+      "notKeptNoteMac": "This computer's disk did not take the change. It holds until the app quits."
+    }
+  }
+}

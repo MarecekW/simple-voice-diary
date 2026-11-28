@@ -1,0 +1,134 @@
+{
+  "name": "entry-deleted-never-removes-local-data",
+  "description": "`entry.deleted` only drops the change that was refused. The local entry and its audio stay; an upload refused the same way keeps its file, flagged.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": [],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": "late edit",
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "awaiting_upload",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [
+      {
+        "mutationId": "m-1",
+        "op": "put",
+        "entryId": "e1",
+        "sent": false,
+        "fields": {
+          "note": "late edit"
+        }
+      }
+    ],
+    "audio": [
+      {
+        "entryId": "e1",
+        "sha256": "aa11",
+        "durationMs": 5000,
+        "state": "pending"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 409,
+            "body": {
+              "code": "entry.deleted",
+              "message": "entry.deleted"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "note": "late edit"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1",
+            "note": "late edit"
+          }
+        ],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "uploadAudio",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1/audio",
+          "reply": {
+            "status": 409,
+            "body": {
+              "code": "entry.deleted",
+              "message": "entry.deleted"
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1/audio",
+          "headers": {
+            "Content-Type": "audio/aac",
+            "X-Content-SHA256": "aa11",
+            "X-Duration-Ms": "5000"
+          }
+        }
+      ],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1"
+          }
+        ],
+        "audio": [
+          {
+            "entryId": "e1",
+            "sha256": "aa11",
+            "durationMs": 5000,
+            "state": "conflict"
+          }
+        ]
+      }
+    }
+  ]
+}

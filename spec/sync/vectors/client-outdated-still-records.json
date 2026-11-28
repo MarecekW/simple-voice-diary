@@ -1,0 +1,222 @@
+{
+  "name": "client-outdated-still-records",
+  "description": "A client the server calls too old stops syncing and asks for an update, but keeps recording locally. \"Too old\" is the server's answer to this version, not a state of the account: every sync asks again, so an updated app (or a server taken back) syncs at once, with nothing lost.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": [],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "pull",
+      "server": [
+        {
+          "on": "GET /api/v1/sync/changes",
+          "reply": {
+            "status": 426,
+            "body": {
+              "code": "client.outdated",
+              "message": "client.outdated",
+              "details": {
+                "minClientVersion": "2.0.0"
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "GET /api/v1/sync/changes",
+          "query": {
+            "since": "10",
+            "limit": "500",
+            "epoch": "ep-1"
+          }
+        }
+      ],
+      "expect": {
+        "auth": "outdated",
+        "cursor": {
+          "since": 10,
+          "epoch": "ep-1"
+        }
+      }
+    },
+    {
+      "action": "createEntry",
+      "entry": {
+        "id": "e2",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava"
+      },
+      "expect": {
+        "entries": [
+          {
+            "id": "e1"
+          },
+          {
+            "id": "e2",
+            "version": 0
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e2",
+            "sent": false,
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "audioRecorded",
+      "entryId": "e2",
+      "sha256": "bb22",
+      "durationMs": 4000,
+      "expect": {
+        "audio": [
+          {
+            "entryId": "e2",
+            "sha256": "bb22",
+            "durationMs": 4000,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "action": "sync",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e2",
+          "reply": {
+            "status": 426,
+            "body": {
+              "code": "client.outdated",
+              "message": "client.outdated",
+              "details": {
+                "minClientVersion": "2.0.0"
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e2",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "auth": "outdated",
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e2",
+            "sent": true,
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e2",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e2",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": null,
+                "note": null,
+                "tags": [],
+                "deletedAt": null,
+                "audioStatus": "awaiting_upload",
+                "version": 1
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e2",
+          "body": {
+            "mutationId": "m-1",
+            "fields": {
+              "pinnedAt": "2026-11-10T08:00:00.000Z",
+              "pinnedTz": "Europe/Bratislava",
+              "recordedAt": "2026-11-10T08:00:00.000Z",
+              "recordedTz": "Europe/Bratislava"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "auth": "signedIn",
+        "outbox": [],
+        "entries": [
+          {
+            "id": "e1"
+          },
+          {
+            "id": "e2",
+            "version": 1
+          }
+        ]
+      }
+    }
+  ]
+}

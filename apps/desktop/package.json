@@ -1,0 +1,50 @@
+{
+  "name": "desktop",
+  "version": "0.1.5",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "app": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "icons": "tauri icon ../mobile/assets/icon.png",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "app:debug": "npm run -s notices:generate --prefix ../.. && tauri build --debug --bundles app --config src-tauri/tauri.dev.conf.json --config src-tauri/tauri.bundle.conf.json",
+    "self-test": "sh scripts/self-test.sh"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "^0.1.0",
+    "@repo/tsconfig": "^0.1.0",
+    "@tauri-apps/cli": "^2.12.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-i18next": "^6.1.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^14.0.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@repo/api-client": "^0.1.0",
+    "@repo/core": "^0.1.0",
+    "@repo/tokens": "^0.1.0",
+    "@tanstack/react-query": "^5.108.2",
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "clsx": "^2.1.1",
+    "i18next": "^26.7.1",
+    "i18next-icu": "^2.7.1",
+    "lucide-react": "^1.77.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^17.1.12"
+  }
+}

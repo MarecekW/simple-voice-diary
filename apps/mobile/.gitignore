@@ -1,0 +1,9 @@
+.expo/
+dist/
+/android/
+/ios/
+.kotlin/
+expo-env.d.ts
+*.apk
+*.aab
+.metro-health-check*

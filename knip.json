@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["**/generated/**"],
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  },
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/desktop-self-test.mjs"]
+    },
+    "apps/server": {
+      "entry": ["src/main.ts", "src/cli.ts", "src/openapi-generate.ts"],
+      "ignoreBinaries": ["ffmpeg", "ffprobe"]
+    },
+    "apps/mobile": {
+      "entry": ["metro.config.js"],
+      "metro": false,
+      "ignoreDependencies": [
+        "@expo-google-fonts/geist-mono",
+        "@expo-google-fonts/inter",
+        "expo-splash-screen"
+      ]
+    },
+    "packages/sync-e2e": {
+      "ignoreDependencies": ["server"]
+    },
+    "apps/desktop": {
+      "entry": ["scripts/dev-server.mjs"],
+      "ignoreBinaries": ["ffmpeg"]
+    }
+  }
+}

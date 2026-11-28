@@ -1,0 +1,322 @@
+{
+  "components": {
+    "schemas": {
+      "EntryDeleteChangeDto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "entry.delete"
+            ],
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "id"
+        ],
+        "type": "object"
+      },
+      "EntryUpsertChangeDto": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ShapeEntryDto"
+          },
+          "kind": {
+            "enum": [
+              "entry.upsert"
+            ],
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ErrorDto": {
+        "properties": {
+          "code": {
+            "description": "Stable machine code.",
+            "example": "entry.deleted",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "description": "Extra data for this code, e.g. `{ epoch }` with `sync.resync`.",
+            "type": "object"
+          },
+          "message": {
+            "description": "English text for logs. Not shown to users.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "ShapeAudioDto": {
+        "properties": {
+          "durationMs": {
+            "example": 61234,
+            "type": "integer"
+          },
+          "loudnessLufs": {
+            "example": -18.4,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "durationMs",
+          "loudnessLufs"
+        ],
+        "type": "object"
+      },
+      "ShapeChangesDto": {
+        "properties": {
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "entry.delete": "#/components/schemas/EntryDeleteChangeDto",
+                  "entry.upsert": "#/components/schemas/EntryUpsertChangeDto",
+                  "tag.delete": "#/components/schemas/TagDeleteChangeDto"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EntryUpsertChangeDto"
+                },
+                {
+                  "$ref": "#/components/schemas/EntryDeleteChangeDto"
+                },
+                {
+                  "$ref": "#/components/schemas/TagDeleteChangeDto"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "epoch": {
+            "type": "string"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextSince": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "epoch",
+          "changes",
+          "nextSince",
+          "hasMore"
+        ],
+        "type": "object"
+      },
+      "ShapeEntryDto": {
+        "properties": {
+          "audio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShapeAudioDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "audio",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "TagDeleteChangeDto": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "tag.delete"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Normalized tag name.",
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "name"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "deviceToken": {
+        "bearerFormat": "opaque",
+        "description": "Device token",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "Every request should carry `X-Client-Version: x.y.z`. Authenticated requests must: a missing one is answered 400 `client.version_required`, one older than the server accepts 426 `client.outdated`. Errors are `{ code, message, details? }`; act on `code`.",
+    "title": "Simple Voice Diary API",
+    "version": "0.1.5"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/shapes/changes": {
+      "get": {
+        "operationId": "getShapeChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShapeChangesDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Shapes"
+        ]
+      }
+    },
+    "/shapes/{id}/audio": {
+      "put": {
+        "operationId": "putShapeAudio",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Duration-Ms",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Content-SHA256",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/aac": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShapeEntryDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Shapes"
+        ]
+      }
+    }
+  },
+  "servers": [],
+  "tags": []
+}

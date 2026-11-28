@@ -1,0 +1,45 @@
+{
+  "description": "How long a client waits before it asks an unreachable server again by itself, after this many failed tries in a row (0: nothing has failed). Quick at first, then patient; after a dozen tries that changed nothing, half an hour. Every client passes every case.",
+  "cases": [
+    {
+      "failures": 0,
+      "waitMs": 0
+    },
+    {
+      "failures": 1,
+      "waitMs": 15000
+    },
+    {
+      "failures": 2,
+      "waitMs": 30000
+    },
+    {
+      "failures": 3,
+      "waitMs": 60000
+    },
+    {
+      "failures": 4,
+      "waitMs": 120000
+    },
+    {
+      "failures": 5,
+      "waitMs": 300000
+    },
+    {
+      "failures": 6,
+      "waitMs": 300000
+    },
+    {
+      "failures": 12,
+      "waitMs": 300000
+    },
+    {
+      "failures": 13,
+      "waitMs": 1800000
+    },
+    {
+      "failures": 40,
+      "waitMs": 1800000
+    }
+  ]
+}

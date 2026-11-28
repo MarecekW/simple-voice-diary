@@ -1,0 +1,16 @@
+{
+  "caniuse-lite": "CC-BY-4.0 browser-support data used by Expo's Metro config at build time (via browserslist). Not shipped in the app.",
+  "lightningcss": "MPL-2.0 CSS compiler used at build time by Expo's Metro config and NativeWind. Not shipped in the app; used unmodified.",
+  "lightningcss-darwin-arm64": "Platform binary of lightningcss (see above).",
+  "lightningcss-linux-arm64-gnu": "Platform binary of lightningcss (see above).",
+  "lightningcss-linux-arm64-musl": "Platform binary of lightningcss (see above).",
+  "lightningcss-linux-x64-gnu": "Platform binary of lightningcss (see above).",
+  "lightningcss-linux-x64-musl": "Platform binary of lightningcss (see above).",
+  "lightningcss-darwin-x64": "Platform binary of lightningcss (see above).",
+  "crate:cssparser": "MPL-2.0 (file-level copyleft), part of Tauri itself: wry and tauri-utils parse the app's HTML and CSS with it. Used unmodified; its source is the published crate.",
+  "crate:cssparser-macros": "MPL-2.0 (file-level copyleft), part of Tauri itself: the macros of cssparser (see above). Used unmodified; its source is the published crate.",
+  "crate:selectors": "MPL-2.0 (file-level copyleft), part of Tauri itself: wry and tauri-utils match CSS selectors with it. Used unmodified; its source is the published crate.",
+  "crate:dtoa-short": "MPL-2.0 (file-level copyleft), part of Tauri itself: cssparser formats numbers with it. Used unmodified; its source is the published crate.",
+  "crate:option-ext": "MPL-2.0 (file-level copyleft), part of Tauri itself: tauri finds the system's folders through dirs, which uses it. Used unmodified; its source is the published crate.",
+  "crate:version-ranges": "MPL-2.0, used at build time only: typify (which generates the desktop app's API types from spec/api/openapi.json) depends on it. Not linked into the app."
+}

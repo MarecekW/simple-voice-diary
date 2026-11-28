@@ -1,0 +1,79 @@
+[package]
+name = "simple-voice-diary"
+description = "Simple Voice Diary for macOS, Windows and Linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+diary-audio = { path = "crates/diary-audio" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
+tower-http = { version = "0.7", features = ["fs"] }
+tokio = { version = "1", features = ["net", "rt"] }
+getrandom = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+iana-time-zone = "0.1"
+uuid = { version = "1", features = ["v7"] }
+sha2 = "0.11"
+whoami = "2"
+if-addrs = "0.15"
+keepawake = "0.6"
+fs4 = { version = "1", features = ["sync"] }
+diary-sync = { path = "crates/diary-sync" }
+diary-api = { path = "crates/diary-api" }
+ts-rs = { version = "12", features = ["serde-json-impl"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+
+[dev-dependencies]
+# Already in the build through diary-sync: tests write a database as an older version left it.
+rusqlite = "0.43"
+diary-sync = { path = "crates/diary-sync", features = ["test-support"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSSharingService", "NSView", "NSResponder", "NSEvent", "NSWindow", "NSGraphicsContext", "block2", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSNotification", "NSOperation", "NSArray", "NSURL", "NSString", "NSGeometry", "block2"] }
+objc2 = "0.6"
+block2 = "0.6"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Power", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+
+[lints]
+workspace = true
+
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.5"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+# Thin LTO: the release build optimises in parallel. Fat LTO in one codegen unit would make
+# the binary about a quarter smaller at four times the link time on every build.
+[profile.release]
+lto = "thin"
+strip = true

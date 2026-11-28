@@ -1,0 +1,28 @@
+name: Desktop app's Linux packages
+description: >-
+  What the desktop app's Rust workspace needs on Ubuntu to build and to run its tests:
+  WebKitGTK, GStreamer with FFmpeg's AAC encoder (gst-libav), PulseAudio's and ALSA's
+  libraries. scripts/desktop-linux/Dockerfile installs the same set on Debian.
+
+inputs:
+  extra:
+    description: More packages for this job, space-separated (e.g. `rpm`, `ffmpeg`).
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EXTRA: ${{ inputs.extra }}
+      run: |
+        sudo apt-get update -q
+        # libunwind-dev named outright: the runner's preinstalled libunwind-14-dev blocks
+        # GStreamer's headers, and apt replaces it only when asked for libunwind-dev itself.
+        # The plugins are what the encoder opens at run time; the -dev packages carry none.
+        # shellcheck disable=SC2086
+        sudo apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+          librsvg2-dev libssl-dev libunwind-dev libgstreamer1.0-dev \
+          libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+          gstreamer1.0-plugins-bad gstreamer1.0-libav libasound2-dev libpulse-dev $EXTRA

@@ -1,0 +1,50 @@
+name: Promote image
+
+# Point a released version's image tags (<version>, <major>.<minor>, latest) at the image of
+# the commit its tag names, by hand. The repair path for a release whose promotion was cut
+# short, or to move `latest` back to an older version. It never builds.
+#
+# Cutting a NEW release is build-and-release.yml's job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A released version, e.g. 0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags
+          persist-credentials: false
+
+      - name: The commit of the version's tag
+        id: rel
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not x.y.z."
+            exit 1
+          fi
+          sha=$(git rev-parse -q --verify "refs/tags/v${VERSION}^{commit}") || {
+            echo "::error::Tag v${VERSION} does not exist."
+            exit 1
+          }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/promote-image
+        with:
+          version: ${{ inputs.version }}
+          sha: ${{ steps.rel.outputs.sha }}
