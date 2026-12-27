@@ -268,11 +268,6 @@ pub fn open_diary(app: tauri::AppHandle) {
     crate::show_main(&app);
 }
 
-#[tauri::command]
-pub fn quit(app: tauri::AppHandle) {
-    app.exit(0);
-}
-
 /// "Share…" (the Mac): the entry's audio under `name`, in the system's share picker at
 /// `(x, y)` in the diary window. Says whether the picker was shown.
 #[tauri::command]

@@ -51,7 +51,6 @@ export const core = {
   shareAudio: (entryId: string, name: string, x: number, y: number) =>
     invoke<boolean>("share_audio", { entryId, name, x, y }),
   openDiary: () => invoke<undefined>("open_diary"),
-  quit: () => invoke<undefined>("quit"),
   panelDrawn: () => invoke<undefined>("panel_drawn"),
 };
 

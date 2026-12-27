@@ -11,7 +11,6 @@ mod self_test;
 mod share;
 mod system;
 mod windows;
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 mod words;
 
 use std::sync::Arc;
@@ -210,7 +209,6 @@ pub fn run() {
             commands::set_hotkey,
             commands::take_hotkey,
             commands::open_diary,
-            commands::quit,
             commands::panel_drawn,
             commands::share_audio,
             system::show_in_dock,
