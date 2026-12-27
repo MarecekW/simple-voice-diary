@@ -1,4 +1,5 @@
 // The console's keys for playing, in two rows: the transport, and the speeds with MORE.
+import { foundQueue } from "@repo/core";
 import { clsx } from "clsx";
 import {
   Ellipsis,
@@ -17,7 +18,9 @@ import { useTranslation } from "react-i18next";
 
 import { useAppState, useDiary } from "../lib/app-state";
 import { chromeActions } from "../lib/chrome";
+import { useNow } from "../lib/dates";
 import { formatRate } from "../lib/format";
+import { useFound } from "../lib/search";
 import { useStore } from "../lib/store";
 import { playback, player } from "../player/state";
 import { menuHeight } from "../ui/chrome";
@@ -47,7 +50,10 @@ export function Transport() {
   }));
   const isPlaying = status !== "idle";
   const canSeek = isPlaying && seekable;
-  const listedForPlay = entries.some((e) => e.deletedAt === null);
+  const found = useFound();
+  const now = useNow();
+  const listedForPlay =
+    found === null ? entries.some((e) => e.deletedAt === null) : foundQueue(found, now).length > 0;
   return (
     <div className="flex h-[60px] shrink-0 items-start justify-between">
       <ConsoleKey

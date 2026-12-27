@@ -1,6 +1,6 @@
 // Debug builds only: `--page <name>` opens a place (diary, trash, sync, devices, admin, settings),
-// the newest entry in the inspector (`entry`), its row menu (`menu`) or a dialog (`dialog`), for
-// looking at it without clicking: a script cannot click the app.
+// the newest entry in the inspector (`entry`), its row menu (`menu`), a tag looked for and played (`search`), the tags to pick from
+// (`find`), the panel (`panel`) or a dialog (`dialog`), for looking at it without clicking: a script cannot click the app.
 import { invoke } from "@tauri-apps/api/core";
 
 import type { DiaryData } from "../generated/DiaryData";

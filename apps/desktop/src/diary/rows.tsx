@@ -1,9 +1,11 @@
 // The diary's lines that are not entries: the day heading, the now line, the card of the recording
 // in progress, the end of the list.
-import { type LocalDate, formatDuration } from "@repo/core";
+import { type LocalDate, formatDuration, isSearching } from "@repo/core";
 import { useTranslation } from "react-i18next";
 
 import { formatDay, formatTime } from "../lib/dates";
+import { useStore } from "../lib/store";
+import { ui } from "../lib/ui";
 import { dragRegion } from "../ui/kit";
 import { CARD_GAP, liveHeight } from "./layout";
 
@@ -73,11 +75,13 @@ export function LiveRow({ startedAtMs, elapsedMs }: { startedAtMs: number; elaps
   );
 }
 
+/** Under what was found it says nothing: that is not where the diary begins. */
 export function EndOfList() {
   const { t } = useTranslation();
+  const isFound = useStore(ui, (s) => isSearching(s.search));
   return (
     <div className="flex h-full items-center justify-center text-caption text-muted">
-      {t("timeline.end")}
+      {isFound ? "" : t("timeline.end")}
     </div>
   );
 }

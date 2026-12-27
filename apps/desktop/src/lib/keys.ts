@@ -6,6 +6,7 @@ import { player, playback } from "../player/state";
 import { appState, diaryNow } from "./app-state";
 import { chromeActions } from "./chrome";
 import { core } from "./ipc";
+import { foundNow } from "./search";
 import { ui, uiActions } from "./ui";
 
 export type Key =
@@ -27,7 +28,7 @@ function listed(): Entry[] {
   const { entries } = diaryNow();
   switch (ui.get().place) {
     case "diary":
-      return entries
+      return (foundNow() ?? entries)
         .filter((e) => e.deletedAt === null)
         .sort((a, b) => b.pinnedAt.localeCompare(a.pinnedAt));
     case "trash":

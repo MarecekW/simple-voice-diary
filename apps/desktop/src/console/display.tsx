@@ -42,6 +42,7 @@ export function Display() {
     entryId: s.entryId,
     position: s.position,
     count: s.count,
+    source: s.source,
     seekable: s.seekable,
     missed: s.missedAt !== null,
   }));
@@ -65,10 +66,17 @@ export function Display() {
       : lampOf(state.status, state.fetched, t);
 
   // Which entry of its day is playing, of how many that day has: "2/7", counted from the
-  // day's first, as on the phone; not the place in the queue.
+  // day's first, as on the phone; not the place in the queue. Of what a search found, it is the
+  // queue that was asked for: its place there, and what was looked for.
   let place = "";
   const current = entries.find((e) => e.id === state.entryId);
-  if (isPlaying && current) {
+  if (isPlaying && state.source !== null) {
+    place = t("deck.found", {
+      position: state.position,
+      count: state.count,
+      source: state.source,
+    });
+  } else if (isPlaying && current) {
     const day = localParts(current.pinnedAt, current.pinnedTz).date;
     const ids = entriesOn(entries, day, now).map((p) => p.entry.id);
     const index = ids.indexOf(current.id);
@@ -112,8 +120,9 @@ export function Display() {
         <span className="w-[72px] font-mono text-caption font-medium uppercase text-ink">
           {lamp.word}
         </span>
-        <span className="font-mono text-caption text-muted">{isPlaying ? place : ""}</span>
-        <span className="flex-1" />
+        <span className="min-w-0 flex-1 truncate font-mono text-caption text-muted">
+          {isPlaying ? place : ""}
+        </span>
         {/* The speed, when it is not the normal one. */}
         <span className="font-mono text-caption font-medium text-accent">
           {state.rate === 1 || isRecording ? "" : t("deck.rate", { rate: formatRate(state.rate) })}

@@ -1,7 +1,7 @@
 // The diary: the whole timeline, newest first, one day after another. A click on an entry plays
 // from it and selects it; the three dots and the right mouse button open what else can be done with
 // it.
-import { deviceZone, localParts } from "@repo/core";
+import { deviceZone, localParts, NO_SEARCH, toggleTag } from "@repo/core";
 import { clsx } from "clsx";
 import i18n from "i18next";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -28,13 +28,16 @@ import {
 } from "../diary/layout";
 import { entryMenu } from "../diary/menu";
 import { DayHeading, EndOfList, LiveRow, NowLine } from "../diary/rows";
+import { SearchBar } from "../diary/search-bar";
 import type { Entry } from "../generated/Entry";
-import { appState, useAppState, useDiary } from "../lib/app-state";
+import { appState, recordingOrStarting, useAppState, useDiary } from "../lib/app-state";
 import { chromeActions } from "../lib/chrome";
 import { formatDay, useNow } from "../lib/dates";
+import { searchActions, useFound } from "../lib/search";
 import { createStore, useStore } from "../lib/store";
 import { ui, uiActions } from "../lib/ui";
-import { player } from "../player/state";
+import { playback, player } from "../player/state";
+import { Key } from "../ui/kit";
 
 /** Wider than this a card is a ribbon; the list keeps to the left and leaves the rest. */
 const LIST_WIDTH = 760;
@@ -197,6 +200,9 @@ function draw(
 export function DiaryPlace() {
   const { t } = useTranslation();
   const { entries, tags, audio, serverAudio } = useDiary();
+  const found = useFound();
+  const search = useStore(ui, (s) => s.search);
+  const isFound = found !== null;
   const recording = useAppState((s) => s.recording);
   const hint = useAppState((s) => s.hint);
   const pending = useStore(handover);
@@ -216,16 +222,16 @@ export function DiaryPlace() {
   const layout = useMemo(
     () =>
       layoutTimeline({
-        entries,
+        entries: found ?? entries,
         tags,
         audio,
         serverAudio,
-        recording: hasLive,
+        recording: hasLive && found === null,
         zone,
         now,
         today,
       }),
-    [entries, tags, audio, serverAudio, hasLive, zone, now, today],
+    [found, entries, tags, audio, serverAudio, hasLive, zone, now, today],
   );
   const running = useRecordingElapsed(recording?.startedAtMs ?? null);
   const elapsed = recording !== null ? running : waiting ? pending.elapsedMs : null;
@@ -300,6 +306,13 @@ export function DiaryPlace() {
       const entry = newest();
       if (entry) uiActions.inspect(entry.id);
     });
+    debugPages.set("search", () => {
+      const tag = entries.find((e) => e.deletedAt === null && e.tags.length > 1)?.tags[0];
+      if (tag === undefined) return;
+      searchActions.look(toggleTag(NO_SEARCH, tag));
+      playback.playLatest();
+    });
+    debugPages.set("find", () => searchActions.open());
     debugPages.set("menu", () => {
       const entry = newest();
       const state = appState.get();
@@ -317,6 +330,20 @@ export function DiaryPlace() {
     const { layout: now, grown: tall } = shown.current;
     anchor.current = anchorAt(now, element.scrollTop, element.clientHeight, tall);
   };
+  // Something else is looked for: from the top again. Back in the whole diary: where it was left,
+  // or at the top when a recording closed the search and stands there.
+  const view = isFound ? JSON.stringify(search) : "";
+  const shownView = useRef(view);
+  const diaryAt = useRef(0);
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (element === null || shownView.current === view) return;
+    if (shownView.current === "") diaryAt.current = scroll.get().offset;
+    shownView.current = view;
+    anchor.current = [];
+    element.scrollTop = view === "" && !recordingOrStarting() ? diaryAt.current : 0;
+    moved(element, false);
+  }, [view]);
   useLayoutEffect(() => {
     const element = list.current;
     if (element === null) return;
@@ -337,46 +364,63 @@ export function DiaryPlace() {
   const from = band * BAND - MARGIN;
   const lines = linesIn(layout, from, from + viewport + 2 * MARGIN, grown);
   return (
-    <div className="relative h-full min-h-0 flex-1">
-      <div
-        ref={list}
-        className="h-full overflow-y-auto"
-        onScroll={(e) => {
-          moved(e.currentTarget);
-          holdAnchor(e.currentTarget);
+    <>
+      <SearchBar
+        onEnter={() => {
+          const first = layout.rows.find((line) => line.row.kind === "entry");
+          if (first !== undefined) uiActions.select(first.id);
         }}
-      >
-        <div className="px-5">
-          <div
-            className="relative"
-            style={{ maxWidth: LIST_WIDTH, height: Math.max(listLength(layout, grown), 1) }}
-          >
-            {lines.map((line) => (
-              <div
-                key={line.id}
-                data-entry={line.row.kind === "entry" ? line.id : undefined}
-                className={clsx(
-                  "absolute inset-x-0 overflow-visible",
-                  // What moves glides, except while a recording grows: the clock moves it.
-                  recording === null && "transition-[top,height] duration-[220ms] ease-out",
-                )}
-                style={{
-                  top: rowTop(layout, line.index, grown),
-                  height: rowHeight(layout, line.index, grown),
-                }}
-              >
-                {draw(line.row, today, live, elapsed)}
-              </div>
-            ))}
-            {layout.rows.length === 0 && (
-              <p className="pt-[120px] text-center text-body text-muted">{t("day.empty")}</p>
-            )}
+      />
+      <div className="relative h-full min-h-0 flex-1">
+        <div
+          ref={list}
+          className="h-full overflow-y-auto"
+          onScroll={(e) => {
+            moved(e.currentTarget);
+            holdAnchor(e.currentTarget);
+          }}
+        >
+          <div className="px-5">
+            <div
+              // Other entries are another list: it fades in, instead of its cards flying about.
+              key={view}
+              className="relative animate-[fade_180ms_ease-out]"
+              style={{ maxWidth: LIST_WIDTH, height: Math.max(listLength(layout, grown), 1) }}
+            >
+              {lines.map((line) => (
+                <div
+                  key={line.id}
+                  data-entry={line.row.kind === "entry" ? line.id : undefined}
+                  className={clsx(
+                    "absolute inset-x-0 overflow-visible",
+                    // What moves glides, except while a recording grows: the clock moves it.
+                    recording === null && "transition-[top,height] duration-[220ms] ease-out",
+                  )}
+                  style={{
+                    top: rowTop(layout, line.index, grown),
+                    height: rowHeight(layout, line.index, grown),
+                  }}
+                >
+                  {draw(line.row, today, live, elapsed)}
+                </div>
+              ))}
+              {layout.rows.length === 0 && (
+                <div className="flex flex-col items-center gap-4 pt-[120px]">
+                  <p className="text-center text-body text-muted">
+                    {t(isFound ? "search.nothing" : "day.empty")}
+                  </p>
+                  {isFound && (
+                    <Key onClick={() => searchActions.look(NO_SEARCH)}>{t("search.clear")}</Key>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+        {/* The day the view is in stays at its top, and is said again at the scroll bar. */}
+        <PinnedDay layout={layout} grown={grown} today={today} />
+        <DateTag layout={layout} grown={grown} today={today} />
       </div>
-      {/* The day the view is in stays at its top, and is said again at the scroll bar. */}
-      <PinnedDay layout={layout} grown={grown} today={today} />
-      <DateTag layout={layout} grown={grown} today={today} />
-    </div>
+    </>
   );
 }

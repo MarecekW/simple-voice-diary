@@ -119,6 +119,7 @@
     "diary": "Diary",
     "discard": "Discard the Recording",
     "editEntry": "Edit the Selected Entry",
+    "find": "Find",
     "forward15": "Forward 15 Seconds  →",
     "go": "Go",
     "next": "Next Entry  ⌘→",
@@ -137,6 +138,11 @@
   },
   "password": {
     "saved": "Password changed."
+  },
+  "search": {
+    "forTag": "Search for {tag}",
+    "removeTag": "Stop looking for {tag}",
+    "shortcut": "⌘F"
   },
   "rail": {
     "devices": "Devices",
@@ -183,7 +189,6 @@
   },
   "menubar": {
     "open": "Open the diary",
-    "quitConfirm": "Click again",
     "signedOut": "Not signed in. Open the diary to sign in.",
     "record": "Record",
     "stop": "Stop and save"
@@ -254,6 +259,9 @@
     "menus": {
       "next": "Next Entry  Ctrl+→",
       "previous": "Previous Entry  Ctrl+←"
+    },
+    "search": {
+      "shortcut": "Ctrl+F"
     },
     "sync": {
       "serverTooOldNote": "The server needs an update: it runs version {server}, and this app needs {min} or later. Recording still works on this computer, and everything is sent once the server is updated.",

@@ -53,9 +53,16 @@ interface ChromeState {
   dialog: Dialog | null;
   /** Where the last menu stood: what its action opens stands there too. */
   lastMenuPoint: { x: number; y: number } | null;
+  /** The tags to look for are dropped down over the diary, under its field. */
+  isSearchDropped: boolean;
 }
 
-export const chrome = createStore<ChromeState>({ menu: null, dialog: null, lastMenuPoint: null });
+export const chrome = createStore<ChromeState>({
+  menu: null,
+  dialog: null,
+  lastMenuPoint: null,
+  isSearchDropped: false,
+});
 
 /** The row under the pointer and its menu, for the right mouse button. */
 let hover: Hover | null = null;
@@ -75,18 +82,26 @@ export const chromeActions = {
   closeDialog() {
     chrome.set((s) => ({ ...s, dialog: null }));
   },
-  close() {
-    chrome.set((s) => ({ ...s, menu: null, dialog: null }));
+  dropSearch(isSearchDropped: boolean) {
+    if (chrome.get().isSearchDropped !== isSearchDropped)
+      chrome.set((s) => ({ ...s, isSearchDropped }));
   },
-  /** Escape: closes what is in front, the menu before the dialog. Says whether there was any. */
+  close() {
+    chrome.set((s) => ({ ...s, menu: null, dialog: null, isSearchDropped: false }));
+  },
+  /** Escape: closes what is in front: the menu, the dialog, the tags to look for. Says whether there was any. */
   closeFront(): boolean {
-    const { menu, dialog } = chrome.get();
+    const { menu, dialog, isSearchDropped } = chrome.get();
     if (menu) {
       chromeActions.closeMenu();
       return true;
     }
     if (dialog) {
       chromeActions.closeDialog();
+      return true;
+    }
+    if (isSearchDropped) {
+      chromeActions.dropSearch(false);
       return true;
     }
     return false;
