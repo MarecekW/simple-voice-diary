@@ -126,7 +126,7 @@ The server writes one JSON line per event to standard output: every API request 
 2. Allow the microphone and notifications, and enter your server's address.
 3. On Samsung phones, set battery use to **Unrestricted**, or syncing waits until you open the app.
 
-The APK is signed with Expo's development key for now: install it from this repository only.
+Install the APK from this repository only. It updates the version before it on the phone: never delete the app first, or recordings that have not synced yet are lost.
 
 ### iPhone and iPad
 

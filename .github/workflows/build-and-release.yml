@@ -300,8 +300,19 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_MAXSIZE: 1G
+          # Without the key the build stops: an APK signed with another one would be an update
+          # that phones refuse. The script checks the certificate of what it signed.
+          ANDROID_KEY_REQUIRED: "1"
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/android.keystore"
+            trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+            (umask 077 && printf %s "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE")
+          fi
+          unset ANDROID_KEYSTORE_BASE64
           ccache --zero-stats
           npm run build:android -w mobile
           ccache --show-stats

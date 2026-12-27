@@ -12,17 +12,20 @@ const VERSION_CODE = VERSION.split(".")
 /**
  * A free Apple team claims every bundle ID it signs, and the real one must stay free for the
  * paid team that will publish the app. So builds signed by anyone else carry their own:
- * `dev` for developer installs, `sideload` for the .ipa others sign themselves.
+ * `dev` for developer installs, `sideload` for the .ipa others sign themselves. On Android a
+ * build without the app's own key is `dev` (scripts/android.sh).
  */
 const env = process.env as Record<string, string | undefined>;
 const VARIANT = env.APP_VARIANT;
 const IOS_SUFFIX = VARIANT === "dev" || VARIANT === "sideload" ? `.${VARIANT}` : "";
+/** The Dev app answers to links of its own, so the real one's widget never opens it. */
+const SCHEME = VARIANT === "dev" ? "simplevoicediary-dev" : "simplevoicediary";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: VARIANT === "dev" ? "Simple Voice Diary Dev" : "Simple Voice Diary",
   slug: "simple-voice-diary",
-  scheme: "simplevoicediary",
+  scheme: SCHEME,
   version: VERSION,
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -63,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   android: {
-    package: "dev.simplevoicediary",
+    package: VARIANT === "dev" ? "dev.simplevoicediary.dev" : "dev.simplevoicediary",
     versionCode: VERSION_CODE,
     // The icons are drawn by scripts/make-icon.swift: the record key on the page colour.
     adaptiveIcon: {
@@ -120,7 +123,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     // The launcher shortcut "Record": the same link as the widget (plugins/with-record-shortcut.js).
-    ["./plugins/with-record-shortcut", { label: "Record", uri: "simplevoicediary://record" }],
+    ["./plugins/with-record-shortcut", { label: "Record", uri: `${SCHEME}://record` }],
     // Release builds skip Android's lint pass over every library (plugins/with-android-lint-off.js).
     "./plugins/with-android-lint-off",
     "@react-native-community/datetimepicker",
