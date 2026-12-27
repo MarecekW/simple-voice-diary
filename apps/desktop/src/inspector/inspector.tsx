@@ -24,7 +24,8 @@ import { formatDay } from "../lib/dates";
 import { core } from "../lib/ipc";
 import { tagBackground } from "../lib/tag-colors";
 import { uiActions } from "../lib/ui";
-import { Key, Line, Panel, dragRegion } from "../ui/kit";
+import { dragRegion } from "../ui/drag-region";
+import { Key, Line, Panel } from "../ui/kit";
 import { limits } from "./inline-edit";
 import { fitting, savedNote, savedTitle } from "./text";
 

@@ -1,14 +1,7 @@
 // The diary as one endless list: the newest entry at the top, a heading for each
 // day, and a date scrubber at the right edge that names the day while the list moves and can
 // be grabbed, as in a photos app.
-import {
-  cardHeight,
-  itemAt,
-  type AudioFile,
-  type SearchQuery,
-  type Tag,
-  type TimelineItem,
-} from "@repo/core";
+import { itemAt, type AudioFile, type SearchQuery, type Tag, type TimelineItem } from "@repo/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -51,6 +44,8 @@ const THUMB = 44;
 const SCRUB_FROM = 1.5;
 /** How often the recording in progress is measured again. */
 const LIVE_STEP_MS = 1000;
+/** All its card says is that it is being recorded. */
+const LIVE_CARD = { hasTagLine: false, hasNote: false } as const;
 
 /**
  * A row whose height changes (the playing entry enlarged, the recording growing as it is
@@ -103,7 +98,8 @@ function LiveRow({
   children: (elapsedMs: number, height: number) => ReactNode;
 }) {
   const elapsedMs = useElapsed(since);
-  const height = cardHeight(elapsedMs + LIVE_STEP_MS) + GAP;
+  const textScale = useTextScale();
+  const height = cardHeightFor(elapsedMs + LIVE_STEP_MS, { ...LIVE_CARD, textScale }) + GAP;
   return (
     <Grow height={height} steady>
       {children(elapsedMs, height - GAP)}
@@ -275,7 +271,7 @@ export function Timeline({
         : item.kind === "now"
           ? NOW_HEIGHT * textScale
           : item.placed.entry.id === liveId
-            ? cardHeight(0) + GAP
+            ? cardHeightFor(0, { ...LIVE_CARD, textScale }) + GAP
             : cardHeightFor(lengthOf(item.placed.entry.id) ?? 0, {
                 hasTagLine:
                   item.placed.recordedLater ||

@@ -119,7 +119,7 @@ function Fold({ open, children }: { open: boolean; children: ReactNode }) {
           // While the lines above move, the same height is rounded now up, now down: taking
           // that for a new one would start the slide again on every frame.
           const measured = e.nativeEvent.layout.height;
-          setFull((was) => (Math.abs(was - measured) < 1 ? was : measured));
+          setFull((was) => (was !== 0 && Math.abs(was - measured) < 1 ? was : measured));
         }}
       >
         {children}

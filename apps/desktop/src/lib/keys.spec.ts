@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { AppState } from "../generated/AppState";
+
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
-const { keyFor } = await import("./keys");
+const { appState } = await import("./app-state");
+const { playback } = await import("../player/state");
+const { keyFor, listenToKeys } = await import("./keys");
 
 const key = (
   k: string,
@@ -33,5 +37,53 @@ describe("keyFor", () => {
   it("leaves other combinations alone", () => {
     expect(keyFor(key(" ", { shiftKey: true }), true)).toBeNull();
     expect(keyFor(key("a"), true)).toBeNull();
+  });
+});
+
+describe("a button that has the keyboard", () => {
+  class FakeElement extends EventTarget {}
+  const button = new FakeElement();
+  const marks = new Set<string>();
+  const page = {
+    toggleAttribute: (name: string, on: boolean) => (on ? marks.add(name) : marks.delete(name)),
+    hasAttribute: (name: string) => marks.has(name),
+  };
+  const windowStub = new EventTarget();
+  vi.stubGlobal("window", windowStub);
+  vi.stubGlobal("document", { documentElement: page });
+  vi.stubGlobal("HTMLElement", FakeElement);
+  vi.stubGlobal("HTMLButtonElement", FakeElement);
+  for (const field of ["HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement"])
+    vi.stubGlobal(field, class extends FakeElement {});
+  appState.set({
+    account: { mustChangePassword: false },
+    defaultSettings: {},
+  } as unknown as AppState);
+  vi.spyOn(playback, "playPause").mockReturnValue(undefined);
+  listenToKeys(true);
+  /** Whether the app took the key for itself, so that the button is not pressed. */
+  const taken = (k: string) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), key(k), {
+      repeat: false,
+    });
+    Object.defineProperty(event, "target", { value: button });
+    windowStub.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("is pressed with Space only when Tab brought the keyboard there, not a click", () => {
+    windowStub.dispatchEvent(new Event("mousedown"));
+    expect(taken(" ")).toBe(true);
+    taken("Tab");
+    expect(taken(" ")).toBe(false);
+    expect(taken("Enter")).toBe(false);
+    windowStub.dispatchEvent(new Event("mousedown"));
+    expect(taken(" ")).toBe(true);
+  });
+
+  it("gives Return back to the entry once the arrows move", () => {
+    taken("Tab");
+    taken("ArrowDown");
+    expect(marks.size).toBe(0);
   });
 });

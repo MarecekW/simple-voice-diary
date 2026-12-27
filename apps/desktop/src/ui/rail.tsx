@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useAppState } from "../lib/app-state";
 import { useStore } from "../lib/store";
 import { type Place, ui, uiActions } from "../lib/ui";
-import { dragRegion } from "./kit";
+import { dragRegion } from "./drag-region";
 import { syncLamp } from "./sync";
 
 export const RAIL_WIDTH = 80;

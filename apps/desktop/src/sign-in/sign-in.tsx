@@ -12,6 +12,7 @@ import { useAppState } from "../lib/app-state";
 import { core } from "../lib/ipc";
 import { microphoneSettings, open } from "../lib/system";
 import { toast } from "../lib/toast";
+import { dragRegion } from "../ui/drag-region";
 import { Chip, Field, Key } from "../ui/kit";
 import { DiaryBackdrop } from "./backdrop";
 import { passwordProblem, signInProblem } from "./password-problem";
@@ -127,7 +128,7 @@ export function SignIn() {
       }}
     >
       <DiaryBackdrop />
-      <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
+      <div {...dragRegion} className="absolute inset-x-0 top-0 h-10" />
       <div className="flex-1" />
       <Card>
         {slide === "about" && (
@@ -257,7 +258,7 @@ export function Password() {
   };
   return (
     <div className="flex h-full items-center justify-center bg-surface">
-      <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
+      <div {...dragRegion} className="absolute inset-x-0 top-0 h-10" />
       <Card lifted={false}>
         <h1 className="text-title font-bold text-ink">{t("password.title")}</h1>
         <p className="text-body text-muted">{t("password.intro")}</p>

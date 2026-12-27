@@ -212,12 +212,15 @@ export class Player {
   previous(): void {
     if (this.state.status === "idle") return;
     this.restart();
+    const back = this.index;
     this.index = Math.max(-1, this.index - (this.state.elapsed > BACK_RESTARTS_AFTER ? 1 : 2));
-    void this.advance(this.run, { back: true });
+    void this.advance(this.run, { back });
   }
 
   private restart(): void {
     this.run += 1;
+    // A place to go on from was for the entry that was loading.
+    this.startAt = 0;
     this.holdWhenLoaded = false;
     this.output.pause();
     this.output.stopStep();
@@ -295,17 +298,26 @@ export class Player {
   /**
    * Plays the next entry of the queue that has audio; ends when there is none left. `byHand`:
    * NEXT was pressed, which goes into the next day whatever "next day" is set to. `back`: BACK was
-   * pressed, so one that cannot be played is passed over toward the start.
+   * pressed at this place in the queue, so one that cannot be played is passed over toward the start.
    */
   private async advance(
     forRun: number,
-    { after = false, byHand = false, back = false } = {},
+    {
+      after = false,
+      byHand = false,
+      back,
+    }: { after?: boolean; byHand?: boolean; back?: number } = {},
   ): Promise<void> {
     const left = this.current;
     const passOver = () => {
       this.startAt = 0;
-      if (back && this.index > 0) this.index -= 2;
-      else back = false;
+      if (back === undefined) return;
+      if (this.index > 0) this.index -= 2;
+      else {
+        // Nothing before it can be played: the one it went back from starts again.
+        this.index = back - 1;
+        back = undefined;
+      }
     };
     while (forRun === this.run) {
       const previous = this.current;

@@ -429,17 +429,26 @@ export function savedPlayback(): SavedPlayback | undefined {
 /**
  * Plays the next entry of the queue that has audio; ends when there is none left. `byHand`:
  * NEXT was pressed, which goes into the next day whatever the autoplay settings say. `back`: BACK
- * was pressed, so one that cannot be played is passed over toward the start.
+ * was pressed at this place in the queue, so one that cannot be played is passed over toward the start.
  */
 async function advance(
   forRun: number,
-  { after = false, byHand = false, back = false } = {},
+  {
+    after = false,
+    byHand = false,
+    back,
+  }: { after?: boolean; byHand?: boolean; back?: number } = {},
 ): Promise<void> {
   const left = queue[index];
   const passOver = (): void => {
     startAtMs = 0;
-    if (back && index > 0) index -= 2;
-    else back = false;
+    if (back === undefined) return;
+    if (index > 0) index -= 2;
+    else {
+      // Nothing before it can be played: the one it went back from starts again.
+      index = back - 1;
+      back = undefined;
+    }
   };
   while (forRun === run) {
     const previous = queue[index];
@@ -652,8 +661,10 @@ export function setAutoplayDays(on: boolean): void {
  */
 export function next(): void {
   if (snapshot.status === "idle") return;
-  // A new run: an entry still loading from the last press must not start after this one.
+  // A new run: an entry still loading from the last press must not start after this one, and
+  // the place to go on from was for that entry.
   run += 1;
+  startAtMs = 0;
   step?.end();
   holdWhenLoaded = false;
   player?.pause();
@@ -667,11 +678,13 @@ export function next(): void {
 export function previous(): void {
   if (snapshot.status === "idle") return;
   run += 1;
+  startAtMs = 0;
   step?.end();
   holdWhenLoaded = false;
   player?.pause();
+  const back = index;
   index = Math.max(-1, index - (snapshot.elapsedMs > BACK_RESTARTS_AFTER_MS ? 1 : 2));
-  void advance(run, { back: true });
+  void advance(run, { back });
 }
 const BACK_RESTARTS_AFTER_MS = 3000;
 

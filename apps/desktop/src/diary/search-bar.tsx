@@ -19,10 +19,12 @@ import { useAppState, useDiary } from "../lib/app-state";
 import { chrome, chromeActions } from "../lib/chrome";
 import { searchActions, useFound } from "../lib/search";
 import { useNow } from "../lib/dates";
+import { useLastOpen } from "../lib/last-open";
 import { useStore } from "../lib/store";
 import { tagBackground } from "../lib/tag-colors";
 import { ui } from "../lib/ui";
-import { dragRegion, Key } from "../ui/kit";
+import { dragRegion, isDragRegion } from "../ui/drag-region";
+import { Key } from "../ui/kit";
 import { lengthOf } from "./layout";
 
 /** One tag to look for, with how many entries asking for it as well would leave. */
@@ -92,6 +94,11 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
     [playable, audio, serverAudio],
   );
   const counts = useMemo(() => tagCounts(searchEntries(entries, search)), [entries, search]);
+  const [shown, shownGone] = useLastOpen(
+    found === null
+      ? null
+      : t("search.found", { count: playable.length, length: formatDuration(length) }),
+  );
   const field = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,21 +106,26 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
     field.current?.focus();
     const isElsewhere = (event: MouseEvent) =>
       !(event.target instanceof Node && bar.current?.contains(event.target) === true);
+    const fold = () => {
+      chromeActions.dropSearch(false);
+      field.current?.blur();
+    };
     let began = false;
     const down = (event: MouseEvent) => {
-      began = isElsewhere(event);
+      // No release is told of a press that drags the window, and there is no card under it. The
+      // bar's own empty edge is such a part too.
+      if (isDragRegion(event.target)) fold();
+      else began = isElsewhere(event);
     };
     // Folded on the way up, not down: the list slides as the tags go, and a click must end on the
     // card it began on. A text selected past the field's end is not a click elsewhere.
     const up = (event: MouseEvent) => {
-      if (!began || !isElsewhere(event)) return;
-      chromeActions.dropSearch(false);
-      field.current?.blur();
+      if (began && isElsewhere(event)) fold();
     };
-    window.addEventListener("mousedown", down);
+    window.addEventListener("mousedown", down, { capture: true });
     window.addEventListener("mouseup", up);
     return () => {
-      window.removeEventListener("mousedown", down);
+      window.removeEventListener("mousedown", down, { capture: true });
       window.removeEventListener("mouseup", up);
     };
   }, [isDropped, asked]);
@@ -193,11 +205,18 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
             >
               {t("search.shortcut")}
             </span>
-            {found !== null && (
-              <span className="flex animate-[fade_150ms_ease-out] items-center gap-1.5">
-                <span className="font-mono text-caption tabular-nums text-muted">
-                  {t("search.found", { count: playable.length, length: formatDuration(length) })}
-                </span>
+            {shown !== null && (
+              <span
+                inert={found === null}
+                className={clsx(
+                  "flex animate-[fade_150ms_ease-out] items-center gap-1.5 transition-opacity duration-150",
+                  found === null && "opacity-0",
+                )}
+                onTransitionEnd={(e) => {
+                  if (e.target === e.currentTarget && found === null) shownGone();
+                }}
+              >
+                <span className="font-mono text-caption tabular-nums text-muted">{shown}</span>
                 <button
                   type="button"
                   aria-label={t("search.clear")}

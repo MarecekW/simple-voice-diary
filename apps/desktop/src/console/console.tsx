@@ -6,7 +6,7 @@
 import { clsx } from "clsx";
 
 import { useAppState } from "../lib/app-state";
-import { dragRegion } from "../ui/kit";
+import { dragRegion } from "../ui/drag-region";
 import { Display, NoteWindow } from "./display";
 import { Recorder } from "./recorder";
 import { Speeds, Transport } from "./transport";

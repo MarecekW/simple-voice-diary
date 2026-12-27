@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { formatDay, formatTime } from "../lib/dates";
 import { useStore } from "../lib/store";
 import { ui } from "../lib/ui";
-import { dragRegion } from "../ui/kit";
+import { dragRegion } from "../ui/drag-region";
 import { CARD_GAP, liveHeight } from "./layout";
 
 /**

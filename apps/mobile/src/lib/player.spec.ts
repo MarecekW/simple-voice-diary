@@ -431,6 +431,14 @@ describe("with no pause and no sound between entries", () => {
     expect(players[0]?.seekTo).not.toHaveBeenCalled();
   });
 
+  it("starts the next entry at its beginning when NEXT is pressed while the one to go on with loads", async () => {
+    player.play([item("a"), item("b")], { elapsedMs: 600_000 });
+    player.next();
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ entryId: "b", status: "playing" });
+    expect(players[0]?.seekTo).not.toHaveBeenCalled();
+  });
+
   it("remembers what a search found, to go on with it after a restart", async () => {
     player.play([item("a"), item("b")], { alone: true, source: "walk" });
     await step();
