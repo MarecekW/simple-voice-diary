@@ -33,11 +33,13 @@ import { EntryRow, ROW_GAP, TIME_COLUMN, type RowRect } from "~/components/entry
 import { RowHeight } from "~/components/row-height";
 import { Mono, Text } from "~/components/ui/text";
 import { useNotPlayableOffline } from "~/lib/cache";
+import { cardHeightFor } from "~/lib/card-room";
 import { formatDay, useElapsed } from "~/lib/dates";
+import { useTextScale } from "~/lib/text-scale";
 import { useRefresh } from "~/lib/use-refresh";
 
 // Every row's height is known before it is drawn (a heading, the now-line, or a card whose
-// height comes from the recording's length), so the list can jump anywhere at once.
+// height comes from the recording's length and what is written on it), so the list can jump anywhere at once.
 const DAY_HEIGHT = 48;
 const NOW_HEIGHT = 24;
 /** The line under the oldest entry that says the list ends here. */
@@ -259,6 +261,7 @@ export function Timeline({
   const notPlayable = useNotPlayableOffline();
   const { t, i18n } = useTranslation();
   const refreshControl = useRefresh(onRefresh);
+  const textScale = useTextScale();
   const data = items;
   // The recording in progress is laid out at its smallest; its own row grows by itself
   // (`LiveRow`) and pushes the rows under it down.
@@ -268,10 +271,18 @@ export function Timeline({
     item === undefined
       ? 0
       : item.kind === "day"
-        ? DAY_HEIGHT
+        ? DAY_HEIGHT * textScale
         : item.kind === "now"
-          ? NOW_HEIGHT
-          : cardHeight(lengthOf(item.placed.entry.id) ?? 0) + GAP;
+          ? NOW_HEIGHT * textScale
+          : item.placed.entry.id === liveId
+            ? cardHeight(0) + GAP
+            : cardHeightFor(lengthOf(item.placed.entry.id) ?? 0, {
+                hasTagLine:
+                  item.placed.recordedLater ||
+                  item.placed.entry.tags.some((name) => tags.has(name)),
+                hasNote: item.placed.entry.note !== null,
+                textScale,
+              }) + GAP;
   const offsets: number[] = [];
   let total = 0;
   for (const item of data) {
@@ -317,7 +328,7 @@ export function Timeline({
 
   // Something else is looked for: from the top again, faded in. Back in the whole diary: where
   // it was left, or at the top when a recording closed the search and stands there.
-  const view = search === undefined ? "" : JSON.stringify(search);
+  const view = search === undefined ? "" : JSON.stringify({ ...search, text: search.text.trim() });
   const shownView = useRef(view);
   const diaryAt = useRef(0);
   const fade = useSharedValue(1);
@@ -381,7 +392,7 @@ export function Timeline({
         onMomentumScrollEnd={settle}
         renderItem={({ item }) =>
           item.kind === "day" ? (
-            <View className="flex-row items-end gap-3 px-4 pb-2" style={{ height: DAY_HEIGHT }}>
+            <View className="flex-row items-end gap-3 px-4 pb-2" style={{ height: heightOf(item) }}>
               {/* The day, large, as the list's landmark. Today is called so, with its date beside it. */}
               <Text className="font-bold text-title">{dayLabel(item.date)}</Text>
               {item.date === today ? (
@@ -391,10 +402,10 @@ export function Timeline({
               ) : null}
             </View>
           ) : item.kind === "now" ? (
-            <View className="flex-row items-center px-4" style={{ height: NOW_HEIGHT }}>
+            <View className="flex-row items-center px-4" style={{ height: heightOf(item) }}>
               <Mono
                 className="font-mono-medium text-caption text-accent"
-                style={{ width: TIME_COLUMN }}
+                style={{ width: TIME_COLUMN * textScale }}
               >
                 {nowTime}
               </Mono>

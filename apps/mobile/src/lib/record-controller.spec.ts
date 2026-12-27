@@ -23,14 +23,13 @@ const player = {
   resume: vi.fn(),
   stop: vi.fn(),
 };
-const push = vi.fn();
+const openEntry = vi.fn();
 
 vi.mock("~/lib/recorder", () => recorder);
 vi.mock("~/lib/player", () => player);
 vi.mock("~/lib/haptics", () => ({ done: vi.fn(), gone: vi.fn(), thump: vi.fn(), tick: vi.fn() }));
 vi.mock("~/lib/cache", () => ({ tendCache: async () => undefined }));
 vi.mock("~/lib/engine", () => ({ onBeforeSignOut: vi.fn() }));
-vi.mock("expo-router", () => ({ router: { push } }));
 
 type Controller = typeof ControllerModule;
 let controller: Controller;
@@ -48,6 +47,7 @@ beforeEach(async () => {
   recorder.finish.mockImplementation(async (how) => (how === "save" ? "saved" : "discarded"));
   vi.resetModules();
   controller = await import("./record-controller");
+  controller.setOpenEntry(openEntry);
 });
 
 describe("the record key and the recorder", () => {
@@ -66,7 +66,7 @@ describe("the record key and the recorder", () => {
       liveEntry: undefined,
     });
     expect(controller.getRecordSnapshot().state.phase).toBe("idle");
-    expect(push).not.toHaveBeenCalled();
+    expect(openEntry).not.toHaveBeenCalled();
   });
 
   it("throws a tap away, and the key works again at once, however many taps", async () => {
@@ -114,7 +114,7 @@ describe("the record key and the recorder", () => {
     controller.keyUp(true);
     await settle();
     expect(recorder.finish).toHaveBeenCalledWith("save");
-    expect(push).toHaveBeenCalledWith({ pathname: "/entry/[id]", params: { id: "entry-1" } });
+    expect(openEntry).toHaveBeenCalledWith("entry-1");
   });
 
   it("locks on the lock, stays recording, and discards with one press on the trash", async () => {
@@ -169,7 +169,7 @@ describe("the record key and the recorder", () => {
     controller.keyMove(100, 0);
     controller.keyUp(true);
     await settle();
-    expect(push).not.toHaveBeenCalled();
+    expect(openEntry).not.toHaveBeenCalled();
     expect(controller.getRecordSnapshot().hint).toBe("failed");
   });
 

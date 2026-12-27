@@ -12,7 +12,7 @@ import {
   tagDisplayName,
 } from "@repo/core";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { router, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -89,6 +89,7 @@ const unlessBlank = (text: string): string => (text.trim() === "" ? "" : text);
 
 /** One entry, opened with Edit on a held entry: its name, note, tags and times. */
 export default function EntryScreen() {
+  const router = useRouter();
   const { t, i18n } = useTranslation();
   const palette = usePalette();
   const session = useSession();

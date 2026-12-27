@@ -22,7 +22,8 @@ import Animated, {
 
 import { Marked } from "~/components/marked";
 import { RowHeight } from "~/components/row-height";
-import { noteLines } from "~/lib/note-lines";
+import { noteLines, TAG_LINE } from "~/lib/card-room";
+import { useTextScale } from "~/lib/text-scale";
 import { Chip } from "~/components/ui/chip";
 import { Mono, Text } from "~/components/ui/text";
 import { cn } from "~/lib/cn";
@@ -65,7 +66,7 @@ const MARK_FADE_MS = 260;
 
 /**
  * One entry in the timeline: its time in a column of its own at the left, and a card as tall
- * as the recording is long (`cardHeight`). While it plays, a line with the elapsed time in the
+ * as the recording is long (`cardHeightFor`). While it plays, a line with the elapsed time in the
  * time column travels down the card.
  */
 export function EntryRow({
@@ -84,7 +85,7 @@ export function EntryRow({
   onHold,
 }: {
   placed: PlacedEntry;
-  /** The card's height, from the recording's length. */
+  /** The card's height (`cardHeightFor`). */
   height: number;
   /** The recording's length when this device knows it. */
   durationMs: number | undefined;
@@ -115,6 +116,7 @@ export function EntryRow({
 }) {
   const { t } = useTranslation();
   const palette = usePalette();
+  const textScale = useTextScale();
   const { entry } = placed;
   const noteFind = find?.inNote === true ? find.text : "";
   const row = useRef<ComponentRef<typeof View>>(null);
@@ -176,7 +178,7 @@ export function EntryRow({
   const edgeStyle = useAnimatedStyle(() => ({ opacity: glow.get() }));
   return (
     <View ref={row} className="flex-1 flex-row">
-      <View style={{ width: TIME_COLUMN }} className="pt-2.5">
+      <View style={{ width: TIME_COLUMN * textScale }} className="pt-2.5">
         <Mono
           className="text-caption text-muted"
           style={mark !== undefined ? { color: mark } : undefined}
@@ -296,7 +298,10 @@ export function EntryRow({
         </View>
         {/* The tags, when there are any: a card without them goes straight on to its note. */}
         {tags.length > 0 || placed.recordedLater ? (
-          <View className="h-5 flex-row items-center gap-1.5 overflow-hidden">
+          <View
+            className="flex-row items-center gap-1.5 overflow-hidden"
+            style={{ height: TAG_LINE * textScale }}
+          >
             {tags.map((tag) => {
               const token = tag.color === null ? undefined : TAG_COLORS[tag.color];
               return (
@@ -340,6 +345,7 @@ export function EntryRow({
               height,
               hasTagLine: tags.length > 0 || placed.recordedLater,
               hasState: state,
+              textScale,
             })}
           >
             <Marked text={noteFrom(entry.note, noteFind)} find={noteFind} />
@@ -427,11 +433,12 @@ const HANDLE = 36;
 function PlayBubble(props: PlayProps & { grabbable: boolean }) {
   const palette = usePalette();
   const row = useCardHeight(props.height);
+  const textScale = useTextScale();
   // Whole seconds: the label is redrawn once a second, the position not at all.
   const seconds = useSyncExternalStore(subscribePlayer, () =>
     Math.floor(getPlayerSnapshot().elapsedMs / 1000),
   );
-  const size = props.grabbable ? HANDLE : BUBBLE;
+  const size = props.grabbable ? HANDLE : BUBBLE * textScale;
   const style = useAnimatedStyle(() => {
     const card = row.get() - ROW_GAP;
     // Level with the line: its middle is on it. At the top it follows the line to the very
@@ -459,7 +466,7 @@ function PlayBubble(props: PlayProps & { grabbable: boolean }) {
         className="absolute bottom-0 left-0 flex-row items-center justify-center gap-0.5 rounded-control"
         style={[
           {
-            width: TIME_COLUMN - 6,
+            width: TIME_COLUMN * textScale - 6,
             height: size,
             backgroundColor: props.color,
             elevation: props.grabbable ? 3 : 0,

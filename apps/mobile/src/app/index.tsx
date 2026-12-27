@@ -17,7 +17,7 @@ import {
   type SearchQuery,
   timelineItems,
 } from "@repo/core";
-import { router, useFocusEffect } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Keyboard, View } from "react-native";
@@ -50,7 +50,7 @@ import {
   subscribePlayer,
   type PlayItem,
 } from "~/lib/player";
-import { getRecordSnapshot, subscribeRecord } from "~/lib/record-controller";
+import { getRecordSnapshot, setOpenEntry, subscribeRecord } from "~/lib/record-controller";
 import { saveAudio, shareAudio, type AudioOut } from "~/lib/share";
 
 /**
@@ -58,6 +58,7 @@ import { saveAudio, shareAudio, type AudioOut } from "~/lib/share";
  * An entry is played by tapping it; the deck's PLAY key plays the latest day.
  */
 export default function DiaryScreen() {
+  const router = useRouter();
   const { t, i18n } = useTranslation();
   const diary = useDiary();
   const now = useNow();
@@ -193,6 +194,9 @@ export default function DiaryScreen() {
     setInFront(hasFocus);
     return () => setInFront(false);
   }, [hasFocus]);
+  useEffect(() => {
+    setOpenEntry((id) => router.push({ pathname: "/entry/[id]", params: { id } }));
+  }, [router]);
   useEffect(() => {
     setIsDeleted((id) => entries.find((e) => e.id === id)?.deletedAt != null);
   });

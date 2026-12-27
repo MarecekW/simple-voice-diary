@@ -9,7 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import type { ParseKeys } from "i18next";
 import { useTranslation } from "react-i18next";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { File, type Directory } from "expo-file-system";
@@ -308,6 +308,7 @@ function VersionNotice({
   serverTooOld: boolean;
   serverVersion: string;
 }) {
+  const router = useRouter();
   const { t } = useTranslation();
   const palette = usePalette();
   const update = useAppUpdate();

@@ -1,5 +1,5 @@
 import { deviceZone, formatDuration, localParts } from "@repo/core";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { FileText, Play, Square, Undo2 } from "lucide-react-native";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,7 @@ import { useRefresh } from "~/lib/use-refresh";
  * to, restored or opened, from the menu behind its three dots.
  */
 export default function TrashScreen() {
+  const router = useRouter();
   const { t, i18n } = useTranslation();
   const diary = useDiary();
   const today = localParts(useNow(), deviceZone()).date;

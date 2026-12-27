@@ -1,7 +1,7 @@
 // An entry brought to the front by a hold (as a held message is in a chat app): the list
 // behind it darkens, the entry lifts off it and grows a little, and what can be done with
 // it stands underneath. A tap anywhere else puts it back.
-import { cardHeight, type PlacedEntry, type Tag } from "@repo/core";
+import { type PlacedEntry, type Tag } from "@repo/core";
 import { Check, Download, Pencil, Share2, Trash2, X, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,8 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EntryRow, ROW_GAP, type RowRect } from "~/components/entry-row";
+import { cardHeightFor } from "~/lib/card-room";
+import { useTextScale } from "~/lib/text-scale";
 import { RowHeight } from "~/components/row-height";
 import { Button } from "~/components/ui/button";
 import { ToastHost } from "~/components/ui/toast";
@@ -73,7 +75,14 @@ export function EntryFocus({
   /** Delete asks for a second press. */
   const [confirming, setConfirming] = useState(false);
 
-  const height = Math.max(FOCUS_MIN_HEIGHT, cardHeight(durationMs ?? 0));
+  const height = Math.max(
+    FOCUS_MIN_HEIGHT,
+    cardHeightFor(durationMs ?? 0, {
+      hasTagLine: tags.length > 0 || placed.recordedLater,
+      hasNote: placed.entry.note !== null,
+      textScale: useTextScale(),
+    }),
+  );
   // It stays where it was if there is room; otherwise it moves just far enough to fit.
   const top = Math.max(
     insets.top + 8,

@@ -1,7 +1,7 @@
 import { KeptPanel } from "~/components/settings/kept-panel";
 import { UpdatePanel } from "~/components/settings/update-panel";
 import { cleanLine, DEFAULT_SETTINGS } from "@repo/core";
-import { router, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Pencil } from "lucide-react-native";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,6 +43,7 @@ function Link({
   to: "/trash" | "/devices" | "/password" | "/admin";
   last?: boolean;
 }) {
+  const router = useRouter();
   const palette = usePalette();
   return (
     <Pressable
@@ -62,6 +63,7 @@ function Link({
  * with `?tab=app`.
  */
 export default function SettingsScreen() {
+  const router = useRouter();
   const { t } = useTranslation();
   const session = useSession();
   const diary = useDiary();
