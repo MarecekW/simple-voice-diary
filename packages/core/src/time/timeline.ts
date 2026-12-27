@@ -10,6 +10,26 @@ export type TimelineItem =
   /** Stands between what is pinned to the future and the past. Absent when nothing is. */
   | { kind: "now"; key: "now"; date: LocalDate };
 
+/**
+ * Future notes first; then day by day, newest day first; newest first inside a day.
+ * The day is each entry's own local date, so two entries made minutes apart in
+ * different time zones can belong to different days: sorting by the instant alone
+ * would split a day in two.
+ */
+export function newestFirst(a: PlacedEntry, b: PlacedEntry): number {
+  return (
+    Number(b.future) - Number(a.future) ||
+    (a.date === b.date ? 0 : a.date < b.date ? 1 : -1) ||
+    (a.entry.pinnedAt === b.entry.pinnedAt
+      ? a.entry.id < b.entry.id
+        ? 1
+        : -1
+      : a.entry.pinnedAt < b.entry.pinnedAt
+        ? 1
+        : -1)
+  );
+}
+
 export function timelineItems(
   entries: readonly Entry[],
   viewerZone: string,
@@ -18,22 +38,7 @@ export function timelineItems(
   const placed = entries
     .filter((e) => e.deletedAt === null)
     .map((e) => placeEntry(e, now))
-    // Future notes first; then day by day, newest day first; newest first inside a day.
-    // The day is each entry's own local date, so two entries made minutes apart in
-    // different time zones can belong to different days: sorting by the instant alone
-    // would split a day in two.
-    .sort(
-      (a, b) =>
-        Number(b.future) - Number(a.future) ||
-        (a.date === b.date ? 0 : a.date < b.date ? 1 : -1) ||
-        (a.entry.pinnedAt === b.entry.pinnedAt
-          ? a.entry.id < b.entry.id
-            ? 1
-            : -1
-          : a.entry.pinnedAt < b.entry.pinnedAt
-            ? 1
-            : -1),
-    );
+    .sort(newestFirst);
   const counts = new Map<LocalDate, number>();
   for (const p of placed) counts.set(p.date, (counts.get(p.date) ?? 0) + 1);
 

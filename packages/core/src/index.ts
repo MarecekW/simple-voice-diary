@@ -16,6 +16,7 @@ export type {
   OutboxItem,
   Tag,
 } from "./sync/vector";
+export * from "./search/search";
 export * from "./text/clean";
 export { audioFileBase } from "./text/file-names";
 export { formatSize } from "./text/sizes";
