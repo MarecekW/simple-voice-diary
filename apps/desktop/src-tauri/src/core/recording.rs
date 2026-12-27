@@ -2,7 +2,7 @@
 //! records until let go; a recording under one second saves nothing; the marker is written before
 //! the microphone opens.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -13,7 +13,7 @@ use diary_sync::{LocalAction, NewEntry};
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::files::{Files, size};
+use super::files::{Files, modified_ms, size};
 use super::state::{Hint, Recording};
 use super::{Core, lock, util};
 
@@ -361,6 +361,7 @@ impl Core {
             .map(|(entry_id, path)| CaptureFileInfo {
                 entry_id,
                 size: size(&path),
+                modified_at: modified_ms(&path),
             })
             .collect();
         let markers = self.files.markers();
@@ -369,14 +370,18 @@ impl Core {
             .iter()
             .map(|(marker, _)| marker.entry_id.clone())
             .collect();
-        let entry_ids: HashSet<String> = local.entries.iter().map(|e| e.id.clone()).collect();
+        let entries: HashMap<String, String> = local
+            .entries
+            .iter()
+            .map(|e| (e.id.clone(), e.recorded_at.clone()))
+            .collect();
         let audio_ids: HashSet<String> = local.audio.iter().map(|a| a.entry_id.clone()).collect();
         let owner = session.database_key();
         let steps = plan_recovery(&RecoveryInput {
             files: &files,
             markers: &markers,
             owner: &owner,
-            entry_ids: &entry_ids,
+            entries: &entries,
             audio_ids: &audio_ids,
             busy: &busy,
         });

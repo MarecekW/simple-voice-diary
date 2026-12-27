@@ -464,10 +464,14 @@ async function sweep(): Promise<void> {
     files: directory
       .list()
       .filter((item): item is File => item instanceof File && item.name.endsWith(".aac"))
-      .map((file) => ({ entryId: file.name.slice(0, -4), size: file.size })),
+      .map((file) => ({
+        entryId: file.name.slice(0, -4),
+        size: file.size,
+        modifiedAt: file.lastModified ?? undefined,
+      })),
     markers: readMarkers(),
     owner: account,
-    entryIds: new Set(state.entries.map((e) => e.id)),
+    entries: new Map(state.entries.map((e) => [e.id, e.recordedAt])),
     audioIds: new Set(state.audio.map((a) => a.entryId)),
     busy,
   });

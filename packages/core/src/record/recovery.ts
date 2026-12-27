@@ -28,16 +28,29 @@ export type RecoveryStep =
   /** A marker with nothing left to do for it. */
   | { kind: "forgetMarker"; entryId: string };
 
-/** 64 kbps is eight bytes a millisecond. Only an estimate; the server measures the real length. */
-const estimateMs = (size: number): number => Math.round(size / 8);
+/** The longest recording a server takes: it refuses one said to be much longer. */
+const LONGEST_MS = 8 * 60 * 60 * 1000;
+
+/**
+ * How long a recording is, from its start to its file's last write. Only an estimate; the
+ * server measures the real length. The size says less, since the bit rate depends on the
+ * quality, the encoder and the sound: it is asked, as 64 kbps (eight bytes a millisecond),
+ * only when the times make no sense (a clock that was changed).
+ */
+function estimateMs(file: CaptureFileInfo, startedAt: string): number {
+  const ms = (file.modifiedAt ?? Number.NaN) - Date.parse(startedAt);
+  if (ms > 0 && ms <= LONGEST_MS) return Math.round(ms);
+  return Math.min(Math.round(file.size / 8), LONGEST_MS);
+}
 
 export function planRecovery(input: {
   files: readonly CaptureFileInfo[];
   markers: readonly CaptureMarker[];
   /** The account that is signed in. */
   owner: string;
-  /** Ids of this account's entries, and of those that have an audio record. */
-  entryIds: ReadonlySet<string>;
+  /** When each of this account's entries was recorded, by its id. */
+  entries: ReadonlyMap<string, string>;
+  /** Ids of this account's entries that have an audio record. */
   audioIds: ReadonlySet<string>;
   /** Files in use right now: a recorder being prepared, prepared, or recording. */
   busy: ReadonlySet<string>;
@@ -54,12 +67,13 @@ export function planRecovery(input: {
       if (marker !== undefined) steps.push({ kind: "forgetMarker", entryId: file.entryId });
       continue;
     }
-    if (input.entryIds.has(file.entryId)) {
+    const recordedAt = input.entries.get(file.entryId);
+    if (recordedAt !== undefined) {
       if (!input.audioIds.has(file.entryId))
         steps.push({
           kind: "finishAudio",
           entryId: file.entryId,
-          estimatedMs: estimateMs(file.size),
+          estimatedMs: estimateMs(file, recordedAt),
         });
       if (marker !== undefined) steps.push({ kind: "forgetMarker", entryId: file.entryId });
       continue;
@@ -68,7 +82,7 @@ export function planRecovery(input: {
     // account's. A file with no marker, or another account's, is left exactly as it is:
     // it is most likely a recording another account on this phone has not uploaded yet.
     if (marker !== undefined && marker.owner === input.owner)
-      steps.push({ kind: "adopt", marker, estimatedMs: estimateMs(file.size) });
+      steps.push({ kind: "adopt", marker, estimatedMs: estimateMs(file, marker.startedAt) });
   }
 
   // A marker of this account whose file is gone has nothing left to recover.

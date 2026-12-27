@@ -136,6 +136,44 @@ fn a_recording_left_by_a_crash_becomes_this_accounts_entry() {
     assert_eq!(h.core.files.markers(), vec![theirs]);
 }
 
+/// The app died after the entry was saved and before its audio was: the marker is gone, and the
+/// file is bigger than 64 kbps would make it.
+#[test]
+fn an_entry_left_without_its_audio_gets_it_with_the_length_of_the_recording() {
+    let h = harness(true);
+    h.core.open_diary();
+    let id = super::util::new_id();
+    h.core
+        .engine
+        .apply(diary_sync::LocalAction::CreateEntry(diary_sync::NewEntry {
+            id: id.clone(),
+            pinned_at: "2026-11-27T09:00:00.000Z".into(),
+            pinned_tz: "Europe/Bratislava".into(),
+            recorded_at: "2026-11-27T10:00:00.000Z".into(),
+            recorded_tz: "Europe/Bratislava".into(),
+            title: None,
+            note: None,
+            tags: None,
+        }))
+        .unwrap();
+    let path = h.core.files.capture(&id);
+    std::fs::write(&path, vec![0xFF_u8; 240_000]).unwrap();
+    let start = diary_sync::rules::instant_ms("2026-11-27T10:00:00.000Z").unwrap();
+    let end = std::time::UNIX_EPOCH + std::time::Duration::from_millis(start as u64 + 10_000);
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(end)
+        .unwrap();
+
+    h.core.recover();
+
+    let data = h.core.diary_data().unwrap();
+    assert_eq!(data.audio.len(), 1);
+    assert_eq!(data.audio[0].duration_ms, 10_000);
+}
+
 /// The session file exactly as version 0.1.4 wrote it, with the names it used then.
 const SESSION_OF_0_1_4: &str = r#"{"serverURL":"http://127.0.0.1:9","instanceID":"server","token":"old-token","userID":"user","username":"admin","displayName":"Alex","isAdmin":true,"mustChangePassword":false,"limits":{"maxUploadMb":500,"maxRecordingSeconds":28800,"titleMaxLength":200,"noteMaxLength":10000,"tagMaxLength":40,"tagsPerEntry":20}}"#;
 

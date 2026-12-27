@@ -1,5 +1,5 @@
 {
-  "description": "What a client does at launch with the capture files an interruption left behind. Audio is never deleted unless the file is empty, and a recording goes only to the account its marker names. The signed-in account is `me`; omitted lists are empty. Steps are compared in order. Every client passes every case.",
+  "description": "What a client does at launch with the capture files an interruption left behind. Audio is never deleted unless the file is empty, and a recording goes only to the account its marker names. The signed-in account is `me`; omitted lists are empty; `entries` is this account's entries with when each was recorded. `modifiedAt` is a file's last write in ms since the epoch. A recovered recording's length is estimated from its start to its last write, or from its size where that makes no sense, and is never over eight hours. Steps are compared in order. Every client passes every case.",
   "owner": "me",
   "cases": [
     {
@@ -69,7 +69,9 @@
           "owner": "me"
         }
       ],
-      "entryIds": ["a"],
+      "entries": {
+        "a": "2026-11-11T10:00:00.000Z"
+      },
       "expected": [
         {
           "kind": "finishAudio",
@@ -90,8 +92,10 @@
           "size": 8000
         }
       ],
-      "entryIds": ["a"],
       "audioIds": ["a"],
+      "entries": {
+        "a": "2026-11-11T10:00:00.000Z"
+      },
       "expected": []
     },
     {
@@ -153,6 +157,175 @@
         {
           "kind": "forgetMarker",
           "entryId": "gone"
+        }
+      ]
+    },
+    {
+      "name": "takes the length from the start to the last write, whatever the bit rate",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 240000,
+          "modifiedAt": 1794391210000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "takes the start from the entry when the marker is already gone",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 240000,
+          "modifiedAt": 1794391210000
+        }
+      ],
+      "entries": {
+        "a": "2026-11-11T10:00:00.000Z"
+      },
+      "expected": [
+        {
+          "kind": "finishAudio",
+          "entryId": "a",
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "goes by the size when the last write is before the start: the clock was changed",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 80000,
+          "modifiedAt": 1794391199000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "goes by the size when the last write is at the start",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 80000,
+          "modifiedAt": 1794391200000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "goes by the size when the last write is longer after the start than a recording may be",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 80000,
+          "modifiedAt": 1794420000001
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 10000
+        }
+      ]
+    },
+    {
+      "name": "never estimates over eight hours, which the server would refuse",
+      "files": [
+        {
+          "entryId": "a",
+          "size": 400000000
+        }
+      ],
+      "markers": [
+        {
+          "entryId": "a",
+          "startedAt": "2026-11-11T10:00:00.000Z",
+          "timeZone": "Europe/Bratislava",
+          "owner": "me"
+        }
+      ],
+      "expected": [
+        {
+          "kind": "adopt",
+          "marker": {
+            "entryId": "a",
+            "startedAt": "2026-11-11T10:00:00.000Z",
+            "timeZone": "Europe/Bratislava",
+            "owner": "me"
+          },
+          "estimatedMs": 28800000
         }
       ]
     }

@@ -16,7 +16,7 @@ const { owner, cases } = JSON.parse(readFileSync(file, "utf8")) as {
     name: string;
     files?: CaptureFileInfo[];
     markers?: CaptureMarker[];
-    entryIds?: string[];
+    entries?: Record<string, string>;
     audioIds?: string[];
     busy?: string[];
     expected: RecoveryStep[];
@@ -30,7 +30,7 @@ describe("planRecovery (spec/rules/recovery.json)", () => {
         files: c.files ?? [],
         markers: c.markers ?? [],
         owner,
-        entryIds: new Set(c.entryIds),
+        entries: new Map(Object.entries(c.entries ?? {})),
         audioIds: new Set(c.audioIds),
         busy: new Set(c.busy),
       }),
