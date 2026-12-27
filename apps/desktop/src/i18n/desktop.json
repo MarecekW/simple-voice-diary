@@ -50,16 +50,12 @@
     "audioNotOnMac": "Its audio is not on this Mac",
     "actions": "Actions for this entry",
     "deleted": "Deleted",
-    "noColor": "No colour",
-    "pale": "Pale",
-    "removeTag": "Remove the tag",
     "status": {
       "awaiting_upload": "Waiting to upload",
       "failed": "Audio failed",
       "processing": "Processing",
       "ready": "Ready"
     },
-    "strong": "Strong",
     "time": "Time"
   },
   "menu": {

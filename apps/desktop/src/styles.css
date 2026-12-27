@@ -63,6 +63,13 @@ button {
   outline-offset: -2px;
 }
 
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
 @keyframes beat {
   50% {
     opacity: 0.35;

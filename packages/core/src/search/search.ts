@@ -170,3 +170,9 @@ export function searchLabel(query: SearchQuery, displayName: (tag: string) => st
   const text = query.text.trim();
   return [...query.tags.map(displayName), ...(text === "" ? [] : [`"${text}"`])].join(" + ");
 }
+
+/** The tags whose name has `text` in it, for one being typed. */
+export function tagsLike<T extends { displayName: string }>(tags: readonly T[], text: string): T[] {
+  const sought = fold(text.trim());
+  return tags.filter((tag) => fold(tag.displayName).includes(sought));
+}

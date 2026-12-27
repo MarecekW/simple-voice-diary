@@ -97,7 +97,9 @@
     "noTags": "No tags yet.",
     "addTag": "Add a tag",
     "add": "Add",
-    "pickTag": "Choose a colour for {tag}",
+    "addThis": "Add {tag}",
+    "pickTag": "Colour of {tag}",
+    "coloursAll": "{count, plural, one {Colours this entry.} other {Colours all # entries with this tag.}}",
     "removeTag": "Remove {tag}",
     "colourNone": "No colour",
     "details": "Details",
@@ -129,8 +131,6 @@
       "gold": "Gold"
     },
     "change": "Change",
-    "colourPale": "Pale",
-    "colourStrong": "Strong",
     "done": "Done",
     "notOnPhone": "Plays when online",
     "tagsFull": "{count} tags is the most an entry can have."

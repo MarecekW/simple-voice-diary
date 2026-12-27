@@ -24,7 +24,9 @@ import { useStore } from "../lib/store";
 import { tagBackground } from "../lib/tag-colors";
 import { ui } from "../lib/ui";
 import { dragRegion, isDragRegion } from "../ui/drag-region";
+import { Fold } from "../ui/fold";
 import { Key } from "../ui/kit";
+import { TagDot } from "../ui/tag-dot";
 import { lengthOf } from "./layout";
 
 /** One tag to look for, with how many entries asking for it as well would leave. */
@@ -44,9 +46,7 @@ function TagKey({ tag, isOn, count }: { tag: Tag; isOn: boolean; count: number }
           : "border-border bg-surface text-ink enabled:hover:bg-sunken",
       )}
     >
-      {tag.color !== null && (
-        <span className={clsx("size-2 rounded-full", tagBackground(tag.color))} />
-      )}
+      <TagDot color={tag.color} />
       {tag.displayName}
       <span className="font-mono text-[11px] tabular-nums opacity-70">{count}</span>
     </button>
@@ -231,50 +231,32 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
           </span>
         </div>
       </div>
-      <div
-        aria-hidden={!isDropped}
-        inert={!isDropped}
-        // The field keeps the keyboard while the pointer picks.
-        onMouseDown={(e) => e.preventDefault()}
-        // In the flow, over nothing: what is found stays in sight while it is looked for.
-        className={clsx(
-          "grid transition-[grid-template-rows,opacity] duration-[180ms] ease-out",
-          isDropped ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-        )}
-      >
-        <div className="overflow-hidden">
-          <div className="flex flex-col px-5 pb-2.5 pt-0.5">
-            {tags.length > 0 && (
-              <div className="flex max-h-[132px] flex-wrap gap-1.5 overflow-y-auto">
-                {tags.map((tag) => (
-                  <TagKey
-                    key={tag.name}
-                    tag={tag}
-                    isOn={search.tags.includes(tag.name)}
-                    count={counts.get(tag.name) ?? 0}
-                  />
-                ))}
-              </div>
-            )}
-            {/* Where to look is a question only once there is a text to look for. */}
-            <div
-              inert={search.text.trim() === ""}
-              className={clsx(
-                "grid transition-[grid-template-rows] duration-[180ms] ease-out",
-                search.text.trim() === "" ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
-              )}
-            >
-              <div className="overflow-hidden">
-                <div className="flex items-center gap-2 pt-2">
-                  <span className="text-caption text-muted">{t("search.lookIn")}</span>
-                  <LookIn label={t("search.name")} field="inName" />
-                  <LookIn label={t("search.note")} field="inNote" />
-                </div>
-              </div>
+      {/* In the flow, over nothing: what is found stays in sight while it is looked for. The field
+          keeps the keyboard while the pointer picks. */}
+      <Fold open={isDropped} onMouseDown={(e) => e.preventDefault()}>
+        <div className="flex flex-col px-5 pb-2.5 pt-0.5">
+          {tags.length > 0 && (
+            <div className="flex max-h-[132px] flex-wrap gap-1.5 overflow-y-auto">
+              {tags.map((tag) => (
+                <TagKey
+                  key={tag.name}
+                  tag={tag}
+                  isOn={search.tags.includes(tag.name)}
+                  count={counts.get(tag.name) ?? 0}
+                />
+              ))}
             </div>
-          </div>
+          )}
+          {/* Where to look is a question only once there is a text to look for. */}
+          <Fold open={search.text.trim() !== ""}>
+            <div className="flex items-center gap-2 pt-2">
+              <span className="text-caption text-muted">{t("search.lookIn")}</span>
+              <LookIn label={t("search.name")} field="inName" />
+              <LookIn label={t("search.note")} field="inNote" />
+            </div>
+          </Fold>
         </div>
-      </div>
+      </Fold>
     </div>
   );
 }

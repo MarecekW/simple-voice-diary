@@ -10,6 +10,7 @@ import {
   searchEntries,
   searchLabel,
   tagCounts,
+  tagsLike,
   toggleField,
   toggleTag,
 } from "./search";
@@ -157,5 +158,13 @@ describe("noteFrom", () => {
     const lines = `${"One line. ".repeat(4)}\nThen\nthe river rose`;
     expect(noteFrom(lines, "river")).toMatch(/^….{0,20}[\s\S]*the river rose$/u);
     expect(noteFrom(lines, "river").length).toBeLessThan(45);
+  });
+});
+
+describe("tagsLike", () => {
+  it("finds a tag by any part of its name, whatever its accents and capitals", () => {
+    const tags = ["Raňajky", "walk", "Morning"].map((displayName) => ({ displayName }));
+    expect(tagsLike(tags, " ranaj").map((tag) => tag.displayName)).toEqual(["Raňajky"]);
+    expect(tagsLike(tags, "")).toHaveLength(3);
   });
 });

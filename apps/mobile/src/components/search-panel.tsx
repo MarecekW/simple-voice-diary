@@ -10,17 +10,16 @@ import {
   type SearchQuery,
   type Tag,
 } from "@repo/core";
-import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 
-import { TAG_COLORS } from "~/components/entry-row";
+import { TagDot } from "~/components/tag-dot";
+import { Fold } from "~/components/ui/fold";
 import { Mono, Text } from "~/components/ui/text";
 import { tick } from "~/lib/haptics";
 import { usePalette } from "~/lib/theme";
 
-const OPEN_MS = 220;
 const CHANGE_MS = 160;
 
 /** One tag to look for, with how many entries asking for it as well would leave. */
@@ -36,7 +35,6 @@ function TagKey({
   onPress: () => void;
 }) {
   const palette = usePalette();
-  const token = tag.color === null ? undefined : TAG_COLORS[tag.color];
   // It would leave nothing: there, in its place, but not to be pressed.
   const off = count === 0 && !on;
   const face = useAnimatedStyle(() => ({
@@ -59,9 +57,7 @@ function TagKey({
         className="min-h-9 flex-row items-center gap-1.5 rounded-full border px-3"
         style={face}
       >
-        {token !== undefined ? (
-          <View className="h-2 w-2 rounded-full" style={{ backgroundColor: palette[token] }} />
-        ) : null}
+        <TagDot tag={tag} />
         <Text className="text-caption font-medium" style={ink}>
           {tag.displayName}
         </Text>
@@ -94,37 +90,6 @@ function PlaceKey({ label, on, onPress }: { label: string; on: boolean; onPress:
       <Animated.View className="h-1 w-3.5 rounded-sm" style={lamp} />
       <Text className="text-caption font-medium">{label}</Text>
     </Pressable>
-  );
-}
-
-/** A line that slides open to its own height, whatever the size of the letters, and shut again. */
-function Fold({ open, children }: { open: boolean; children: ReactNode }) {
-  const [full, setFull] = useState(0);
-  const height = useSharedValue(0);
-  useEffect(() => {
-    height.set(withTiming(open ? full : 0, { duration: OPEN_MS }));
-  }, [height, open, full]);
-  const style = useAnimatedStyle(() => ({ height: height.get() }));
-  return (
-    <Animated.View
-      className="overflow-hidden"
-      style={style}
-      pointerEvents={open ? "auto" : "none"}
-      accessibilityElementsHidden={!open}
-      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-    >
-      <View
-        className="absolute inset-x-0 top-0"
-        onLayout={(e) => {
-          // While the lines above move, the same height is rounded now up, now down: taking
-          // that for a new one would start the slide again on every frame.
-          const measured = e.nativeEvent.layout.height;
-          setFull((was) => (was !== 0 && Math.abs(was - measured) < 1 ? was : measured));
-        }}
-      >
-        {children}
-      </View>
-    </Animated.View>
   );
 }
 
