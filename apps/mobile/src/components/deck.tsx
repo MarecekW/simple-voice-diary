@@ -45,6 +45,7 @@ import { Sheet } from "~/components/ui/sheet";
 import { Mono, Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { grip, tick } from "~/lib/haptics";
+import { ONLY_BY_HOLD } from "~/lib/hold";
 import {
   getPlayerHead,
   next,
@@ -176,6 +177,7 @@ function NextKey({ disabled }: { disabled: boolean }) {
     .runOnJS(true)
     .enabled(!disabled)
     .activateAfterLongPress(250)
+    .minDistance(ONLY_BY_HOLD)
     .onStart(() => {
       grip();
       setHeld(true);
