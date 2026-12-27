@@ -121,6 +121,8 @@ function TransportKey({
     <View className="items-center gap-1" style={{ width: KEY.width, opacity: disabled ? 0.4 : 1 }}>
       <Pressable
         onPress={() => {
+          // A finger that was on this key when REC went down: nothing plays into a recording.
+          if (getRecordSnapshot().state.phase !== "idle") return;
           tick();
           onPress();
         }}

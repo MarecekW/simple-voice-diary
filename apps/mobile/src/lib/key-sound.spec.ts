@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as KeySoundModule from "./key-sound";
 
-const audio = { volume: 1, play: vi.fn(), pause: vi.fn(), seekTo: vi.fn(async () => undefined) };
+const audio = {
+  volume: 1,
+  playing: false,
+  play: vi.fn(() => (audio.playing = true)),
+  pause: vi.fn(() => (audio.playing = false)),
+  seekTo: vi.fn(async () => undefined),
+};
 const prefs = { transitionSounds: true, transitionSoundVolume: 0.5 };
 let modeSet: () => void = () => undefined;
 
@@ -22,6 +28,7 @@ const settle = async (): Promise<void> => {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  audio.playing = false;
   prefs.transitionSounds = true;
   vi.resetModules();
   keys = await import("./key-sound");
@@ -50,6 +57,15 @@ describe("the keys' sound", () => {
     await settle();
     keys.hushKeySound();
     expect(audio.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it("is left alone when it has ended: a pause would switch the audio session off", async () => {
+    keys.keySound();
+    modeSet();
+    await settle();
+    audio.playing = false;
+    keys.hushKeySound();
+    expect(audio.pause).not.toHaveBeenCalled();
   });
 
   it("is not heard late, when it was still being readied as REC was pressed", async () => {

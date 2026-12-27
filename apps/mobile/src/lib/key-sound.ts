@@ -30,5 +30,7 @@ async function sound(mine: number, volume: number): Promise<void> {
 /** Before the microphone opens: nothing plays into a recording. */
 export function hushKeySound(): void {
   turn += 1;
-  audio?.pause();
+  // Only one that sounds: on iOS every pause switches the audio session off a moment later, and
+  // that moment could be when recording begins.
+  if (audio?.playing === true) audio.pause();
 }

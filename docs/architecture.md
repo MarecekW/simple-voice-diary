@@ -49,7 +49,8 @@ Both apps are complete on their own: sign-in and first-account creation, recordi
 apps/
   server/        NestJS, Drizzle + better-sqlite3 (WAL), the Dockerfile for the one image
   mobile/        Expo (New Architecture, CNG) with Expo Router; plugins/ (config plugins),
-                 modules/ (one local Expo module), scripts/ (emulator driver, sound stand-ins)
+                 modules/ (one local Expo module), signing/ (the proof for the
+                 Android key, no secret), scripts/ (builds, APK signing, emulator driver, sounds)
   desktop/       Tauri 2: src/ the React UI; src-tauri/ the Rust core (store, sync, recording,
                  files, tray) with crates diary-api, diary-sync, diary-audio; scripts/ (dev
                  server, self-test, window shots, tray icon)
@@ -184,7 +185,7 @@ The upload is deleted only after `audio.m4a` is written, verified and recorded. 
 
 ### Deck sounds and loudness
 
-Three sounds in `apps/mobile/assets/sounds/`, all cut from one recording of a real cassette deck being loaded and ejected: `tone-entry.m4a` (0.78 s, between entries), `tone-day.m4a` (1.68 s, into another day) and `key.m4a` (0.13 s, a key of the deck). They are mono, 48 kHz AAC peaking at −1 dBFS with a little silence in front, so a player that starts slowly does not cut the first click. Their source and credit are in that folder's README. `apps/mobile/scripts/make-sounds.py` writes synthesized stand-ins over them if they ever have to go.
+Three sounds in `apps/mobile/assets/sounds/`, all cut from one recording of a real cassette deck being loaded and ejected: `tone-entry.m4a` (0.78 s, between entries), `tone-day.m4a` (1.68 s, into another day) and `key.m4a` (0.08 s, a key of the deck). They are mono, 48 kHz AAC peaking at −1 dBFS with a little silence in front, so a player that starts slowly does not cut the first click. Their source and credit are in that folder's README. `apps/mobile/scripts/make-sounds.py` writes synthesized stand-ins over them if they ever have to go.
 
 The first two play at half volume on a second player, in the pause between entries (the user's setting, 1 s by default and 0.6 s more between days, never shorter than the sound), and are never written into any audio file.
 
@@ -229,7 +230,7 @@ A recording stops and saves itself just under the server's limits (95 % of `limi
 - Permissions: `RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`. `allowBackup: false`, so the diary never goes to Google's backups.
 - On Samsung phones, battery "Unrestricted" keeps sync from waiting until the app is opened; recordings are never at risk.
 - The APK is built with `expo prebuild` and Gradle (`npm run build:android -w mobile`, `scripts/android.sh`) and then signed again with the app's own key (`scripts/sign-apk.sh`), which is never in the repository: it comes from `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` (`.env.local`, or CI's secrets). A build without it is "Simple Voice Diary Dev" (`dev.simplevoicediary.dev`), an app of its own beside the real one.
-- **The key was changed once.** Up to 0.1.5 the app was signed with Expo's debug key, which anyone has. `signing/lineage` is the proof that the new key follows it, so Android 13 and later install the update over the old app, with its data. For Android 7 to 12 the APK still carries the old signature: they update as before, and an app signed with the new key alone would need a reinstall there. In the proof the old key keeps two rights, handing over the installed data and the permission the app declares for itself (Android refuses the update without it), and none to go back. The script checks the certificate each Android version sees against `signing/certificate`.
+- **The key was changed once.** Up to 0.1.5 the app was signed with Expo's debug key, which anyone has. `signing/lineage` is the proof that the new key follows it, so Android 13 and later install the update over the old app, with its data. For Android 7 to 12 the APK still carries the old signature: they update as before, and an app signed with the new key alone would need a reinstall there. In the proof the old key keeps two rights, handing over the installed data and the permission the app declares for itself (Android refuses the update without it), and none to go back. The script checks the certificate each Android version sees: the old one up to 12, `signing/certificate` from 13. In CI only the signing step has the key, never the build.
 - The emulator's microphone is off-pitch: audio content is judged on a real phone.
 
 **iOS and iPadOS** (the same app, portrait; on iPad the layout uses the window it has, nothing is enlarged):

@@ -1,7 +1,7 @@
 // Playback, outside any component like the recorder. It plays a queue of entries one after
 // another from files on this device: the server's stored copy once it exists, downloaded and
 // kept; otherwise the capture file made here. Between entries the deck is heard to move on:
-// a key clunk, and a clunk with tape winding when the day changes. Louder entries are turned
+// a click, and a clunk with tape winding when the day changes. Louder entries are turned
 // down to a common level; nothing is ever turned up, and the stored audio is never modified.
 //
 // It goes on with the screen off and shows on the lock screen with play, pause and seek.
@@ -178,6 +178,9 @@ function set(next: Partial<PlayerSnapshot>, glide = true): void {
 }
 
 export const getPlayerSnapshot = (): PlayerSnapshot => snapshot;
+/** An entry plays, or will by itself once it is loaded (between two entries, unless PAUSE was pressed). */
+export const playsOn = (): boolean =>
+  snapshot.status === "playing" || (snapshot.status === "loading" && !holdWhenLoaded);
 /** The same without the running position; its identity changes only when something else does. */
 export const getPlayerHead = (): PlayerHead => head;
 export function subscribePlayer(listener: () => void): () => void {

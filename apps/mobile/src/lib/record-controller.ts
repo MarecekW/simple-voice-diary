@@ -15,8 +15,8 @@ import { onBeforeSignOut } from "~/lib/engine";
 import { done, gone, thump, tick } from "~/lib/haptics";
 import { hushKeySound, keySound } from "~/lib/key-sound";
 import {
-  getPlayerSnapshot,
   pause as pausePlayback,
+  playsOn,
   resume as resumePlayback,
   stop as stopPlayback,
 } from "~/lib/player";
@@ -98,9 +98,7 @@ async function perform(effect: RecordEffect): Promise<void> {
   if (effect.type === "start") {
     // Recording and playing never run together. A press only holds playback back; whether
     // it ends is decided by what the press becomes.
-    // Between two entries the player is loading: the next one would start by itself.
-    const { status } = getPlayerSnapshot();
-    interruptedPlayback = status === "playing" || status === "loading";
+    interruptedPlayback = playsOn();
     if (interruptedPlayback) pausePlayback();
     hushKeySound();
     const result = await begin();

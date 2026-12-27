@@ -194,7 +194,7 @@
   },
   "record": {
     "allowedPressAgain": "Microphone allowed. Press again.",
-    "permissionDeniedMac": "Microphone not allowed. See Settings.",
+    "permissionDeniedMac": "System settings block the microphone.",
     "signInFirst": "Not signed in. Open the diary.",
     "saved": "Saved.",
     "tooShortClick": "Too short. Nothing was saved.",

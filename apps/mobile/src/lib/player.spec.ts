@@ -289,6 +289,12 @@ describe("the step between two entries", () => {
     await settle();
   });
 
+  it("plays on by itself, unless PAUSE was pressed in it", () => {
+    expect(player.playsOn()).toBe(true);
+    player.pause();
+    expect(player.playsOn()).toBe(false);
+  });
+
   it("ends when its sound has played the pause, with no timer", async () => {
     expect(sound().play).toHaveBeenCalled();
     heard(0.5);

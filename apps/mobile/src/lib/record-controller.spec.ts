@@ -18,7 +18,7 @@ const recorder = {
   prepare: vi.fn(async () => undefined),
 };
 const player = {
-  getPlayerSnapshot: vi.fn(() => ({ status: "idle" })),
+  playsOn: vi.fn(() => false),
   pause: vi.fn(),
   resume: vi.fn(),
   stop: vi.fn(),
@@ -45,7 +45,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.setSystemTime(1_000_000);
   vi.clearAllMocks();
-  player.getPlayerSnapshot.mockReturnValue({ status: "idle" });
+  player.playsOn.mockReturnValue(false);
   recorder.begin.mockImplementation(async () => "started");
   recorder.finish.mockImplementation(async (how) => (how === "save" ? "saved" : "discarded"));
   vi.resetModules();
@@ -176,7 +176,7 @@ describe("the record key and the recorder", () => {
   });
 
   it("holds playback back for a press and lets it go on after a mere tap", async () => {
-    player.getPlayerSnapshot.mockReturnValue({ status: "playing" });
+    player.playsOn.mockReturnValue(true);
     controller.keyDown();
     await settle();
     expect(player.pause).toHaveBeenCalled();
@@ -187,11 +187,18 @@ describe("the record key and the recorder", () => {
     expect(player.stop).not.toHaveBeenCalled();
   });
 
-  it("holds playback back between two entries too, where the next one would start by itself", async () => {
-    player.getPlayerSnapshot.mockReturnValue({ status: "loading" });
+  it("holds playback back before the microphone opens, and leaves it alone when nothing plays on", async () => {
     controller.keyDown();
     await settle();
-    expect(player.pause).toHaveBeenCalled();
+    expect(player.pause).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    controller.keyUp(true);
+    await settle();
+    expect(player.resume).not.toHaveBeenCalled();
+    vi.clearAllMocks();
+    player.playsOn.mockReturnValue(true);
+    controller.keyDown();
+    await settle();
     expect(player.pause.mock.invocationCallOrder[0]).toBeLessThan(
       recorder.begin.mock.invocationCallOrder[0] ?? 0,
     );
