@@ -2,7 +2,6 @@
 // stand aside while a field is typed in, so a space typed into a name is a space.
 import type { Entry } from "../generated/Entry";
 import { endTyping } from "../inspector/inline-edit";
-import { pressPlayPause, pressStop } from "../player/key-sound";
 import { player, playback } from "../player/state";
 import { appState, diaryNow } from "./app-state";
 import { chromeActions } from "./chrome";
@@ -113,7 +112,7 @@ export function press(key: Key): boolean {
     case "deleteSelection":
       return act(key);
     case "playPause":
-      pressPlayPause();
+      playback.playPause();
       return true;
     case "back15":
       playback.rewind(15);
@@ -128,7 +127,7 @@ export function press(key: Key): boolean {
       playback.next();
       return true;
     case "stop":
-      pressStop();
+      playback.stop();
       return true;
   }
 }

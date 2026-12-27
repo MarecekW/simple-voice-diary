@@ -142,7 +142,7 @@ describe("the record key", () => {
       { type: "press", at: 0 },
       { type: "interrupted", at: 9000 },
     ]);
-    expect(effects.at(-1)).toEqual({ type: "save", durationMs: 9000, interrupted: true });
+    expect(effects.at(-1)).toEqual({ type: "save", durationMs: 9000 });
   });
 
   it("has no pause: there is no event that suspends a recording", () => {
@@ -189,7 +189,7 @@ describe("the record key", () => {
       { type: "move", dx: -100, dy: 0, at: 500 },
       { type: "interrupted", at: 3000 },
     ]);
-    expect(taken.effects.at(-1)).toEqual({ type: "save", durationMs: 3000, interrupted: true });
+    expect(taken.effects.at(-1)).toEqual({ type: "save", durationMs: 3000 });
   });
 
   it("saves and opens the entry when the pencil is tapped on a locked recording", () => {

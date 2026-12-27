@@ -23,12 +23,10 @@ const player = {
   resume: vi.fn(),
   stop: vi.fn(),
 };
-const keys = { keySound: vi.fn(), hushKeySound: vi.fn() };
 const push = vi.fn();
 
 vi.mock("~/lib/recorder", () => recorder);
 vi.mock("~/lib/player", () => player);
-vi.mock("~/lib/key-sound", () => keys);
 vi.mock("~/lib/haptics", () => ({ done: vi.fn(), gone: vi.fn(), thump: vi.fn(), tick: vi.fn() }));
 vi.mock("~/lib/cache", () => ({ tendCache: async () => undefined }));
 vi.mock("~/lib/engine", () => ({ onBeforeSignOut: vi.fn() }));
@@ -202,49 +200,5 @@ describe("the record key and the recorder", () => {
     expect(player.pause.mock.invocationCallOrder[0]).toBeLessThan(
       recorder.begin.mock.invocationCallOrder[0] ?? 0,
     );
-  });
-
-  /** A recording of two seconds, up to the finger's going up (`completed`) or being taken away. */
-  const record = async (completed: boolean): Promise<void> => {
-    controller.keyDown();
-    await settle();
-    vi.advanceTimersByTime(2000);
-    controller.keyUp(completed);
-  };
-
-  it("silences the keys' sound before the microphone opens", async () => {
-    controller.keyDown();
-    await settle();
-    expect(keys.hushKeySound.mock.invocationCallOrder[0]).toBeLessThan(
-      recorder.begin.mock.invocationCallOrder[0] ?? 0,
-    );
-    expect(keys.keySound).not.toHaveBeenCalled();
-  });
-
-  it("sounds when the user's own recording is saved", async () => {
-    await record(true);
-    await settle();
-    expect(keys.keySound).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not sound for a recording the system ended", async () => {
-    await record(false);
-    await settle();
-    expect(controller.getRecordSnapshot().hint).toBe("saved");
-    expect(keys.keySound).not.toHaveBeenCalled();
-  });
-
-  it("does not sound when REC is down again before the save is done", async () => {
-    let saved: (value: string) => void = () => undefined;
-    recorder.finish.mockImplementationOnce(
-      () => new Promise<string>((resolve) => (saved = resolve)),
-    );
-    await record(true);
-    await settle();
-    controller.keyDown();
-    saved("saved");
-    await settle();
-    expect(recorder.begin).toHaveBeenCalledTimes(2);
-    expect(keys.keySound).not.toHaveBeenCalled();
   });
 });

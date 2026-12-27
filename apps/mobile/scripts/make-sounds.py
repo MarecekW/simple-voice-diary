@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes stand-ins for the deck's three sounds from nothing but arithmetic: no
+"""Makes stand-ins for the two transition sounds from nothing but arithmetic: no
 recordings, no third-party material. The app ships sounds cut from a recording of a cassette
 deck instead (its credit is beside them); this is the way back to sounds that are wholly the project's own,
 should that recording ever have to go. It overwrites the shipped files.
@@ -18,7 +18,6 @@ same plan, from what that kind of sound measures as:
 
   tone-entry  that sequence, half a second.
   tone-day    the clunk, the tape winding, and the sequence.
-  key         one small click: a key of the deck going down.
 
 Needs only Python's standard library and ffmpeg (to pack the result as AAC).
 """
@@ -122,7 +121,7 @@ def wind(buf, start, end, level=0.22):
         buf[n] += level * 6 * y0 * envelope * flutter
 
 
-def write(name, buf, folder, keep_wav=False, padded=True):
+def write(name, buf, folder, keep_wav=False):
     peak = max(abs(v) for v in buf)
     scale = 10 ** (-3 / 20) / peak  # peaks at -3 dBFS
     wav = folder / f"{name}.wav"
@@ -136,7 +135,7 @@ def write(name, buf, folder, keep_wav=False, padded=True):
     subprocess.run(
         # Padded with silence to 6 s: the player times the pause between entries by how far
         # the sound has played, so a step longer than the sound still ends on time.
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), *(["-af", "apad=whole_dur=6"] if padded else []), "-ac", "1", "-c:a", "aac", "-b:a", "96k", str(folder / f"{name}.m4a")],
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", "apad=whole_dur=6", "-ac", "1", "-c:a", "aac", "-b:a", "96k", str(folder / f"{name}.m4a")],
         check=True,
     )
     wav.unlink()
@@ -156,18 +155,9 @@ def day_sound():
     return buf
 
 
-def key_sound():
-    lead = 0.02  # heard as the key goes down
-    buf = [0.0] * int((lead + 0.08) * RATE)
-    tap(buf, lead, 0.5)
-    return buf
-
-
 if len(sys.argv) == 3 and sys.argv[1] == "--audition":
     write("entry", entry_sound(), Path(sys.argv[2]), keep_wav=True)
     write("day", day_sound(), Path(sys.argv[2]), keep_wav=True)
-    write("key", key_sound(), Path(sys.argv[2]), keep_wav=True)
 else:
     write("tone-entry", entry_sound(), OUT)
     write("tone-day", day_sound(), OUT)
-    write("key", key_sound(), OUT, padded=False)

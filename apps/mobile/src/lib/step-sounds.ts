@@ -6,6 +6,3 @@ export const STEP_SOUNDS = {
   day: require("../../assets/sounds/tone-day.m4a") as number,
   silence: require("../../assets/sounds/silence.m4a") as number,
 };
-
-/** One of the deck's keys going down. */
-export const KEY_SOUND = require("../../assets/sounds/key.m4a") as number;

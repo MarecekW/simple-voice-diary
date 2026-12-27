@@ -1,7 +1,7 @@
 // Playback, outside any component like the recorder. It plays a queue of entries one after
 // another from files on this device: the server's stored copy once it exists, downloaded and
 // kept; otherwise the capture file made here. Between entries the deck is heard to move on:
-// a click, and a clunk with tape winding when the day changes. Louder entries are turned
+// a key clunk, and a clunk with tape winding when the day changes. Louder entries are turned
 // down to a common level; nothing is ever turned up, and the stored audio is never modified.
 //
 // It goes on with the screen off and shows on the lock screen with play, pause and seek.
@@ -48,7 +48,6 @@ let prefs = playbackPrefs(DEFAULT_SETTINGS);
 export function applySettings(next: PlaybackPrefs): void {
   prefs = playbackPrefs(next);
 }
-export const soundPrefs = (): PlaybackPrefs => prefs;
 
 export type PlayerSnapshot = {
   status: "idle" | "loading" | "playing" | "paused";

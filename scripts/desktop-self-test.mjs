@@ -23,7 +23,7 @@ if (!queue?.firstPlayed || !queue.secondPlayed) problems.push(`queue: ${JSON.str
 else if (!(queue.stepMs >= 900 && queue.stepMs < 4000))
   problems.push(`queue: step ${queue.stepMs} ms`);
 // The sounds the app ships: the content policy must let each play.
-for (const sound of ["key", "entry", "day", "silence"]) {
+for (const sound of ["entry", "day", "silence"]) {
   const said = report.sounds?.[sound];
   if (said !== "ok") problems.push(`${sound} sound: ${said}`);
 }

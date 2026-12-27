@@ -43,7 +43,7 @@ A self-hosted voice journal. You record short voice notes during the day; each i
 
 **Authentication** is by device token only: `POST /auth/login` returns a long-lived opaque token (only its SHA-256 is stored), sent as `Authorization: Bearer`. No cookies, no browser sessions. Devices are listed with name, platform, version and last-seen time, and can be revoked. A revoked or reset token answers `401`; the app shows "signed out", keeps everything unsynced and sends it after the next sign-in as the same user. Changing your own password signs every other device out; the device that made the change stays signed in.
 
-**Per-user settings** are synced: display name, time zone, the pause between entries, deck sounds, loudness matching, theme.
+**Per-user settings** are synced: display name, time zone, the pause between entries, transition sounds, loudness matching, theme.
 
 **Storage** is about 0.5 MB per minute of audio, so 1–2 GB a year for heavy use.
 
@@ -82,7 +82,6 @@ A self-hosted voice journal. You record short voice notes during the day; each i
 - **On the desktop**, a click plays from the entry and selects it; the entry's actions are behind its three dots and under the right mouse button, and editing happens in the inspector beside the list.
 - Entries play in pinned order, **leaving out future notes**.
 - **Transition sounds**, cut from a recording of a cassette deck: a short one (under a second) between entries of a day, a longer one (under two seconds) into another day. Settings: on or off, volume, the pause between entries (1 s by default; never shorter than the sound). Never mixed into stored audio.
-- **Key sounds**, from the same recording: a short click when PLAY or STOP is pressed and when a recording is saved by hand. Never when a recording starts (the phone vibrates, and the microphone would hear it), nor when something ends by itself. The two kinds are one setting, "Deck sounds".
 - **Loudness matching** (on by default): the server measures each entry's loudness and the player turns louder entries down, so a phone note and a desktop note sound about equally loud. Volume only goes down.
 - **Speed and seeking.** On the phone, holding the deck's display raises a row of keys: 15, 10 and 5 seconds back, and the speeds 1×, 1.25×, 1.5× and 2×. **A key is chosen by sliding the finger up onto it**: a rewind key acts as the finger arrives on it; a speed is heard while the finger is on it and kept if it lets go there. Holding NEXT raises BACK above it, which works the same way. MORE has two tick boxes: play the next entry automatically (on) and the next day (off). On the desktop all of these are keys of the console, and the display's seek bar jumps where it is clicked or dragged.
 - **NEXT** goes on as if the entry had ended: the step between entries (the pause, and the sound when it is on), then the next entry; on a day's last entry it goes into the next day, whatever the autoplay settings say, since it was asked for by hand.
@@ -96,7 +95,7 @@ On the phone, a held entry has **Share** (the system's share sheet) and **Save a
 
 ### Settings and admin
 
-- **Per user:** password, devices, time zone, theme, the pause between entries, deck sounds, loudness matching, sync status.
+- **Per user:** password, devices, time zone, theme, the pause between entries, transition sounds, loudness matching, sync status.
 - **Admin** (admins only): users with counts and storage only, create a user, disable and enable, reset a password, change a role, server status (version, disk use, job queue).
 - **Updates:** a server newer than the app means a newer app exists, and Settings says so with a key to the release; an app too old for its server says "Update needed" and keeps recording ([sync](sync.md#versions)).
 

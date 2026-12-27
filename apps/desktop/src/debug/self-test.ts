@@ -2,7 +2,6 @@
 // did, for `--self-test`. A script cannot click the app, so the app checks itself.
 import { invoke } from "@tauri-apps/api/core";
 
-import keyTone from "../../../mobile/assets/sounds/key.m4a";
 import silence from "../../../mobile/assets/sounds/silence.m4a";
 import dayTone from "../../../mobile/assets/sounds/tone-day.m4a";
 import entryTone from "../../../mobile/assets/sounds/tone-entry.m4a";
@@ -151,7 +150,6 @@ export async function runSelfTest(): Promise<void> {
     adts: await check(plan.adts),
     m4a: await check(plan.m4a),
     sounds: {
-      key: await plays(keyTone),
       entry: await plays(entryTone),
       day: await plays(dayTone),
       silence: await plays(silence),

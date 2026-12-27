@@ -183,13 +183,11 @@ The upload is deleted only after `audio.m4a` is written, verified and recorded. 
 - A touch cancelled by the system during a hold (the call screen, the notification shade) saves the recording.
 - While playing, losing audio focus or headphones pauses playback; a short loss (a notification, a navigation prompt) resumes by itself.
 
-### Deck sounds and loudness
+### Transition sounds and loudness
 
-Three sounds in `apps/mobile/assets/sounds/`, all cut from one recording of a real cassette deck being loaded and ejected: `tone-entry.m4a` (0.78 s, between entries), `tone-day.m4a` (1.68 s, into another day) and `key.m4a` (0.08 s, a key of the deck). They are mono, 48 kHz AAC peaking at −1 dBFS with a little silence in front, so a player that starts slowly does not cut the first click. Their source and credit are in that folder's README. `apps/mobile/scripts/make-sounds.py` writes synthesized stand-ins over them if they ever have to go.
+Two sounds in `apps/mobile/assets/sounds/`, both cut from one recording of a real cassette deck being loaded and ejected: `tone-entry.m4a` (0.78 s, between entries) and `tone-day.m4a` (1.68 s, into another day). They are mono, 48 kHz AAC peaking at −1 dBFS with 60 ms of silence in front, so a player that starts slowly does not cut the first click. Their source and credit are in that folder's README. `apps/mobile/scripts/make-sounds.py` writes synthesized stand-ins over them if they ever have to go.
 
-The first two play at half volume on a second player, in the pause between entries (the user's setting, 1 s by default and 0.6 s more between days, never shorter than the sound), and are never written into any audio file.
-
-The key has a player of its own in each app (`key-sound.ts`), and follows what the user pressed, not what the player does: playback also stops by itself, and when REC is pressed. It is silenced before the microphone opens, and is not played for a save once the next recording has begun. On the desktop the core says `saved` only for a recording the user ended, and `endedSaved` for one that ended by itself.
+They play at half volume on a second player, in the pause between entries (the user's setting, 1 s by default and 0.6 s more between days, never shorter than the sound), and are never written into any audio file.
 
 **Loudness matching:** each entry plays at `min(1, 10^((−20 − loudness) / 20))`. −20 LUFS is a little under where phone voice recordings sit, so most entries are touched lightly or not at all and a hot one no longer jumps out. Nothing is turned up, because players top out at volume 1.0; an entry without a measured loudness plays at full volume. The transition sounds are scaled to the same target.
 
@@ -209,7 +207,7 @@ The key has a player of its own in each app (`key-sound.ts`), and follows what t
 
 **Two kinds of audio file.** The capture (ADTS, crash-safe, not seekable on Android) is uploaded and kept until the server's copy is ready and it has aged out. The stored copy (the server's `.m4a`, seekable) is fetched for the last 60 days and is what plays.
 
-**Playback** is one player for the entry and a second for the sound between entries, with the app's own queue, so the pause is a setting and the sound can be off. The step between entries is timed by how far the second player's sound (padded with silence) has played, never by a JavaScript timer, since those stop while the phone is locked. Playback needs `setAudioModeAsync({ shouldPlayInBackground: true })`, or it pauses when the app leaves the foreground. The lock screen has play, pause and seek with the app's mark; next and previous there would need expo-audio's playlist player with the sounds as playlist items.
+**Playback** is one player for the entry and a second for the transition sound, with the app's own queue, so the pause is a setting and the sound can be off. The step between entries is timed by how far the second player's sound (padded with silence) has played, never by a JavaScript timer, since those stop while the phone is locked. Playback needs `setAudioModeAsync({ shouldPlayInBackground: true })`, or it pauses when the app leaves the foreground. The lock screen has play, pause and seek with the app's mark; next and previous there would need expo-audio's playlist player with the sounds as playlist items.
 
 **Sync** runs while the app is open: at start, coming to the front, when the network comes back, after a recording, and every minute in the foreground.
 

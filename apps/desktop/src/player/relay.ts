@@ -3,7 +3,6 @@
 // keeps a copy and runs its counter on from the last report.
 import { emit, listen } from "@tauri-apps/api/event";
 
-import { pressPlayPause } from "./key-sound";
 import { type PlayerState, player, playback } from "./state";
 
 interface Report {
@@ -27,7 +26,7 @@ export function relayPlayer(): () => void {
     listen("player-ask", report),
     listen<Request>("player-request", (event) => {
       if (event.payload === "pause") playback.pause();
-      else if (player.get().status === "paused") pressPlayPause();
+      else playback.resume();
     }),
   ];
   return () => {

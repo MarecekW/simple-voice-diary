@@ -275,7 +275,7 @@ It covers:
   more than any one build links);
 - the fonts the phone app ships, Inter and Geist Mono (SIL Open Font License 1.1), whose
   notices come with their \`@expo-google-fonts\` packages below.
-- the three sounds of the deck both apps play, credited below.
+- the two transition sounds both apps play between entries, credited below.
 
 It does not cover:
 
@@ -288,9 +288,9 @@ It does not cover:
   bundled.
 `);
 
-out.push(`## Deck sounds
+out.push(`## Transition sounds
 
-The three sounds of the deck, in both apps (\`apps/mobile/assets/sounds/\`) are cut from
+The two transition sounds, in both apps (\`apps/mobile/assets/sounds/\`) are cut from
 "Tape Recorder, Insert/Eject | Sound Effect" by Don Larkin Sounds
 (https://www.youtube.com/watch?v=epUgGzOvBpk), which its author offers as a free sound effect.
 It comes with no formal licence text; it is used on the strength of that offer, with this
