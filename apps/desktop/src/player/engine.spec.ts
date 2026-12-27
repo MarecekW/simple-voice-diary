@@ -313,4 +313,23 @@ describe("the player", () => {
     await settle();
     expect(player.state.entryId).toBe("b");
   });
+
+  it("goes back past a deleted entry, and starts again when there is none before it", async () => {
+    const deleted = ["b"];
+    const { player } = setup({ deleted });
+    player.play([item("a"), item("b"), item("c")]);
+    await settle();
+    player.next();
+    await settle();
+    expect(player.state.entryId).toBe("c");
+    player.previous();
+    await settle();
+    expect(player.state).toMatchObject({ entryId: "a", status: "playing" });
+    deleted.push("a");
+    player.next();
+    await settle();
+    player.previous();
+    await settle();
+    expect(player.state).toMatchObject({ entryId: "c", status: "playing" });
+  });
 });

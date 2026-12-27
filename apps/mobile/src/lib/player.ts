@@ -345,7 +345,7 @@ function ensurePlayer(): AudioPlayer {
       if (snapshot.status === "loading") return;
       if (status.didJustFinish) {
         // An entry held in front is being listened to for itself: nothing follows it.
-        if (snapshot.autoplay && !inFront) void advance(run, true);
+        if (snapshot.autoplay && !inFront) void advance(run, { after: true });
         else stop();
         return;
       }
@@ -428,9 +428,19 @@ export function savedPlayback(): SavedPlayback | undefined {
 
 /**
  * Plays the next entry of the queue that has audio; ends when there is none left. `byHand`:
- * NEXT was pressed, which goes into the next day whatever the autoplay settings say.
+ * NEXT was pressed, which goes into the next day whatever the autoplay settings say. `back`: BACK
+ * was pressed, so one that cannot be played is passed over toward the start.
  */
-async function advance(forRun: number, afterAnEntry = false, byHand = false): Promise<void> {
+async function advance(
+  forRun: number,
+  { after = false, byHand = false, back = false } = {},
+): Promise<void> {
+  const left = queue[index];
+  const passOver = (): void => {
+    startAtMs = 0;
+    if (back && index > 0) index -= 2;
+    else back = false;
+  };
   while (forRun === run) {
     const previous = queue[index];
     index += 1;
@@ -453,7 +463,10 @@ async function advance(forRun: number, afterAnEntry = false, byHand = false): Pr
       stop();
       return;
     }
-    if (queue.length > 1 && isDeleted?.(item.id) === true) continue;
+    if (queue.length > 1 && isDeleted?.(item.id) === true) {
+      passOver();
+      continue;
+    }
     set({
       status: "loading",
       entryId: item.id,
@@ -468,8 +481,8 @@ async function advance(forRun: number, afterAnEntry = false, byHand = false): Pr
         if (forRun === run && snapshot.entryId === item.id) set({ fetched: share });
       }),
       // The tone marks the step from one entry to the next; the next one loads meanwhile.
-      afterAnEntry && previous !== undefined
-        ? playStep(previous.day === item.day ? "entry" : "day")
+      after && left !== undefined
+        ? playStep(left.day === item.day ? "entry" : "day")
         : Promise.resolve(),
     ]);
     if (forRun !== run) return;
@@ -484,7 +497,8 @@ async function advance(forRun: number, afterAnEntry = false, byHand = false): Pr
         if (snapshot.missed === missed) set({ missed: undefined });
       }, MISSED_SHOWN_MS);
       // The step's pause and sound were for this one; the next try follows at once.
-      afterAnEntry = false;
+      after = false;
+      passOver();
       continue;
     }
     const [, artworkUrl] = await Promise.all([
@@ -643,7 +657,7 @@ export function next(): void {
   step?.end();
   holdWhenLoaded = false;
   player?.pause();
-  void advance(run, true, true);
+  void advance(run, { after: true, byHand: true });
 }
 
 /**
@@ -657,7 +671,7 @@ export function previous(): void {
   holdWhenLoaded = false;
   player?.pause();
   index = Math.max(-1, index - (snapshot.elapsedMs > BACK_RESTARTS_AFTER_MS ? 1 : 2));
-  void advance(run);
+  void advance(run, { back: true });
 }
 const BACK_RESTARTS_AFTER_MS = 3000;
 

@@ -152,7 +152,7 @@ export class Player {
       elapsed: 0,
       duration: 0,
     });
-    void this.advance(this.run, false);
+    void this.advance(this.run);
   }
 
   pause(): void {
@@ -202,7 +202,7 @@ export class Player {
   next(): void {
     if (this.state.status === "idle") return;
     this.restart();
-    void this.advance(this.run, true, true);
+    void this.advance(this.run, { after: true, byHand: true });
   }
 
   /**
@@ -213,7 +213,7 @@ export class Player {
     if (this.state.status === "idle") return;
     this.restart();
     this.index = Math.max(-1, this.index - (this.state.elapsed > BACK_RESTARTS_AFTER ? 1 : 2));
-    void this.advance(this.run, false);
+    void this.advance(this.run, { back: true });
   }
 
   private restart(): void {
@@ -288,16 +288,25 @@ export class Player {
 
   private finished(): void {
     if (this.state.status !== "playing") return;
-    if (this.state.autoplay) void this.advance(this.run, true);
+    if (this.state.autoplay) void this.advance(this.run, { after: true });
     else this.stop();
   }
 
   /**
    * Plays the next entry of the queue that has audio; ends when there is none left. `byHand`:
-   * NEXT was pressed, which goes into the next day whatever "next day" is set to.
+   * NEXT was pressed, which goes into the next day whatever "next day" is set to. `back`: BACK was
+   * pressed, so one that cannot be played is passed over toward the start.
    */
-  private async advance(forRun: number, afterAnEntry: boolean, byHand = false): Promise<void> {
-    let after = afterAnEntry;
+  private async advance(
+    forRun: number,
+    { after = false, byHand = false, back = false } = {},
+  ): Promise<void> {
+    const left = this.current;
+    const passOver = () => {
+      this.startAt = 0;
+      if (back && this.index > 0) this.index -= 2;
+      else back = false;
+    };
     while (forRun === this.run) {
       const previous = this.current;
       this.index += 1;
@@ -315,7 +324,10 @@ export class Player {
         this.stop();
         return;
       }
-      if (this.queue.length > 1 && this.deps.isDeleted(item.id)) continue;
+      if (this.queue.length > 1 && this.deps.isDeleted(item.id)) {
+        passOver();
+        continue;
+      }
       this.set({
         status: "loading",
         entryId: item.id,
@@ -328,8 +340,8 @@ export class Player {
       });
       // The pause marks the step from one entry to the next; the next one loads meanwhile.
       const found = this.deps.sourceOf(item);
-      if (after && previous) {
-        const kind = previous.day === item.day ? "entry" : "day";
+      if (after && left) {
+        const kind = left.day === item.day ? "entry" : "day";
         const prefs = this.deps.settings();
         const untilMs = stepMs(kind, prefs);
         if (untilMs > 0) {
@@ -351,6 +363,7 @@ export class Player {
           if (this.state.missedAt === now) this.set({ missedAt: null });
         }, MISSED_SHOWN_MS);
         after = false;
+        passOver();
         continue;
       }
       await this.start(item, source, forRun);

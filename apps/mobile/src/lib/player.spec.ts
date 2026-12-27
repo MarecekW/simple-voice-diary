@@ -30,6 +30,8 @@ class FakeAudio {
   }
 }
 let players: FakeAudio[] = [];
+/** What `playback.json` holds. */
+let saved: { text: string | undefined };
 
 vi.mock("expo-audio", () => ({
   createAudioPlayer: () => {
@@ -40,13 +42,21 @@ vi.mock("expo-audio", () => ({
 }));
 vi.mock("expo-file-system", () => ({
   File: class {
-    exists = false;
     uri = "file:///playback.json";
-    create = vi.fn();
-    writeSync = vi.fn();
-    delete = vi.fn();
+    get exists(): boolean {
+      return saved.text !== undefined;
+    }
+    create(): void {
+      saved.text = "";
+    }
+    writeSync(text: string): void {
+      saved.text = text;
+    }
+    delete(): void {
+      saved.text = undefined;
+    }
     textSync(): string {
-      return "";
+      return saved.text ?? "";
     }
   },
   Paths: { document: "/documents" },
@@ -97,6 +107,7 @@ const report = (seconds: number): void =>
 beforeEach(async () => {
   vi.useFakeTimers();
   players = [];
+  saved = { text: undefined };
   vi.resetModules();
   player = await import("./player");
   // No sound between entries: the pause is still there.
@@ -398,5 +409,39 @@ describe("with no pause and no sound between entries", () => {
     player.play([item("b")], { alone: true });
     await step();
     expect(player.getPlayerSnapshot().entryId).toBe("b");
+  });
+
+  it("goes back past a deleted entry", async () => {
+    player.setIsDeleted((id) => id === "b");
+    player.play([item("a"), item("b"), item("c")]);
+    await step();
+    player.next();
+    await step();
+    expect(player.getPlayerSnapshot().entryId).toBe("c");
+    player.previous();
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ entryId: "a", status: "playing" });
+  });
+
+  it("starts the next entry at its beginning when the one to go on with was deleted", async () => {
+    player.setIsDeleted((id) => id === "a");
+    player.play([item("a"), item("b")], { elapsedMs: 600_000 });
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ entryId: "b", status: "playing" });
+    expect(players[0]?.seekTo).not.toHaveBeenCalled();
+  });
+
+  it("remembers what a search found, to go on with it after a restart", async () => {
+    player.play([item("a"), item("b")], { alone: true, source: "walk" });
+    await step();
+    report(7);
+    player.pause();
+    vi.resetModules();
+    const restarted = await import("./player");
+    expect(restarted.savedPlayback()).toMatchObject({
+      ids: ["a", "b"],
+      alone: true,
+      source: "walk",
+    });
   });
 });
