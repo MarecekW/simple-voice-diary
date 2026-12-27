@@ -21,7 +21,7 @@ export const useRecordQuality = (): RecordQuality =>
 
 export function setRecordQuality(value: RecordQuality): void {
   if (value === quality) return;
-  quality = value;
   SecureStore.setItem(KEY, value);
+  quality = value;
   for (const listener of listeners) listener();
 }

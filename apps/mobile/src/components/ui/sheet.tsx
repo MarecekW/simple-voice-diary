@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { Ellipsis } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Modal, Pressable, View, type DimensionValue } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -24,15 +24,12 @@ export function Sheet({
   onClose,
   title,
   subtitle,
-  height,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string | undefined;
-  /** A fixed height; without one the sheet is as tall as what is on it. */
-  height?: DimensionValue;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -63,7 +60,7 @@ export function Sheet({
           <Pressable className="flex-1" accessibilityLabel={t("common.close")} onPress={onClose} />
           <Animated.View
             className="gap-4 rounded-t-card border border-b-0 border-wall-edge bg-card px-4"
-            style={[{ height, paddingBottom: insets.bottom + 16, elevation: 16 }, style]}
+            style={[{ paddingBottom: insets.bottom + 16, elevation: 16 }, style]}
           >
             <View className="gap-0.5 pt-4">
               <Text className="font-bold text-title" numberOfLines={1}>

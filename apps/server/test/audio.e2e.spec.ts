@@ -278,7 +278,7 @@ describe("audio", () => {
     });
 
     it("refuses a recording the device says is much longer, before reading it", async () => {
-      // A tenth over is let through: a recovered recording's length is guessed from its size.
+      // A tenth over is let through: a recovered recording's length is an estimate.
       const res = await upload(id(1), FIVE, { durationMs: 3301 });
       expect(res.status).toBe(413);
       expect(res.body.code).toBe("audio.too_long");

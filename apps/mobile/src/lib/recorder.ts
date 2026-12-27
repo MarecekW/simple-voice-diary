@@ -165,6 +165,8 @@ export function onRecordingEnded(listener: (saved: boolean) => void): () => void
 async function endedByItself(): Promise<void> {
   const marker = live;
   live = undefined;
+  // It never runs past its limit; the clock may, when the phone slept before this was heard.
+  const longestMs = limitSeconds(preparedQuality) * 1000;
   try {
     await stopRecorder();
   } catch {
@@ -173,7 +175,10 @@ async function endedByItself(): Promise<void> {
   if (marker === undefined) return; // we stopped it ourselves; `finish` is dealing with it
   let saved = false;
   try {
-    saved = await saveCapture(marker, Date.now() - Date.parse(marker.startedAt));
+    saved = await saveCapture(
+      marker,
+      Math.min(Date.now() - Date.parse(marker.startedAt), longestMs),
+    );
   } catch {
     // The file and its marker stay; the next launch recovers the recording.
   }
@@ -233,7 +238,7 @@ export function prepare(): Promise<void> {
     }
     // The app may have gone to the background while this was under way; a prepared
     // recorder keeps its microphone service bound, so it is let go of at once.
-    if (AppState.currentState === "background") await release();
+    if (AppState.currentState === "background") await letGoIfIdle();
   })();
   return preparing;
 }
@@ -274,6 +279,12 @@ function dropRecorder(): void {
 
 /** Lets go of a prepared recorder (when the app leaves the foreground) and removes its empty file. */
 export async function release(): Promise<void> {
+  // A change of quality under way would prepare another one after this.
+  await fitting;
+  await letGoIfIdle();
+}
+
+async function letGoIfIdle(): Promise<void> {
   if (live !== undefined || preparedId === undefined || starting) return;
   await letGo(preparedId);
 }

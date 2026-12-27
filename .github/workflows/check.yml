@@ -1,8 +1,9 @@
 name: Check
 
-# `npm run check`, the same as the pre-push hook runs, on Linux: on every pull request, and on
-# main, whose run is the only one that saves the Rust cache (a pull request's cache is seen by
-# that pull request alone, and would push the release's caches out of the repository's limit).
+# `npm run check`, the same as the pre-push hook runs, on Linux: on every pull request (with the
+# desktop app's encoder tried on Windows, which nothing else can do), and on main, whose run is
+# the only one that saves the Rust cache (a pull request's cache is seen by that pull request
+# alone, and would push the release's caches out of the repository's limit).
 
 on:
   pull_request:
@@ -54,3 +55,35 @@ jobs:
       - run: npm ci
 
       - run: npm run check
+
+  # Media Foundation runs only on Windows: no other check can show that it takes our formats.
+  windows-encoder:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Windows Server has it as a feature that may not be installed; Windows itself has it.
+      - name: Media Foundation
+        run: |
+          if (-not (Test-Path "$env:SystemRoot\System32\mfplat.dll")) {
+            Install-WindowsFeature Server-Media-Foundation
+          }
+
+      - name: ffmpeg
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+          }
+
+      - name: Rust
+        run: rustup toolchain install
+
+      - run: cargo test -p diary-audio --test round_trip
+        working-directory: apps/desktop/src-tauri

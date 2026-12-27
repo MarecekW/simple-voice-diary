@@ -12,6 +12,9 @@ const phone = { OS: "android" };
 let made: FakeRecorder[] = [];
 /** Set to hold a preparation until it is called. */
 let held: Promise<void> | undefined;
+/** How many of the next preparations fail. */
+let failing = 0;
+const app = { currentState: "active" };
 
 class FakeRecorder {
   prepared: Options | undefined;
@@ -23,6 +26,10 @@ class FakeRecorder {
   addListener = vi.fn();
   async prepareToRecordAsync(options: Options): Promise<void> {
     await held;
+    if (failing > 0) {
+      failing -= 1;
+      throw new Error("not ready");
+    }
     if (this.released) throw new Error("released while it was being prepared");
     this.prepared = options;
   }
@@ -39,7 +46,7 @@ class FakeRecorder {
 }
 
 vi.mock("react-native", () => ({
-  AppState: { currentState: "active" },
+  AppState: app,
   Platform: phone,
 }));
 vi.mock("expo-audio", () => ({
@@ -80,6 +87,8 @@ beforeEach(async () => {
   made = [];
   held = undefined;
   stored.clear();
+  failing = 0;
+  app.currentState = "active";
   phone.OS = "android";
   vi.resetModules();
   quality = await import("./record-quality");
@@ -149,6 +158,38 @@ describe("the quality of a recording", () => {
     quality.setRecordQuality("hifi");
     await recorder.begin();
     expect(recording().prepared?.android.audioSource).toBe("unprocessed");
+  });
+
+  it("is followed on iOS too, with its limit", async () => {
+    phone.OS = "ios";
+    await recorder.prepare();
+    quality.setRecordQuality("hifi");
+    expect(await recorder.begin()).toBe("started");
+    expect(recording().prepared?.bitRate).toBe(HIFI.bitRate);
+    expect(recording().recordedFor).toBe(HIFI.limit);
+  });
+
+  it("is followed when the recorder made after the switch fails at first", async () => {
+    await recorder.prepare();
+    quality.setRecordQuality("hifi");
+    failing = 1;
+    expect(await recorder.begin()).toBe("started");
+    expect(recording().prepared?.bitRate).toBe(HIFI.bitRate);
+  });
+
+  it("leaves no recorder prepared when the app is left during the switch", async () => {
+    await recorder.prepare();
+    quality.setRecordQuality("hifi");
+    app.currentState = "background";
+    await recorder.release();
+    expect(made.filter((r) => !r.released)).toEqual([]);
+  });
+
+  it("leaves none when signed out right after the switch", async () => {
+    await recorder.prepare();
+    quality.setRecordQuality("hifi");
+    await recorder.release();
+    expect(made.filter((r) => !r.released)).toEqual([]);
   });
 
   it("is kept for the next launch", async () => {

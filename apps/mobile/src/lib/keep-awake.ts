@@ -22,8 +22,8 @@ export function subscribeKeepScreenOn(listener: () => void): () => void {
 
 export function setKeepScreenOn(value: boolean): void {
   if (value === on) return;
-  on = value;
   SecureStore.setItem(KEY, value ? "on" : "off");
+  on = value;
   for (const listener of listeners) listener();
   follow();
 }

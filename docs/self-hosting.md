@@ -46,7 +46,7 @@ services:
 | `TRASH_RETENTION_DAYS` | `30`    | How long deleted entries can be restored.                                                   |
 | `LOG_LEVEL`            | `log`   | `error`, `warn`, `log`, `debug` or `verbose`, or pino's `fatal`, `info`, `trace`, `silent`. |
 
-The longest recording is 8 hours, fixed. The apps stop and save just under the upload limit or five minutes before 8 hours, whichever comes first (at 200 MB the size comes first, after about 6½ hours).
+The longest recording is 8 hours, fixed. The apps stop and save just under the upload limit or five minutes before 8 hours, whichever comes first (at 200 MB the size comes first, after about 6½ hours, or 2¼ in Hi-Fi quality).
 
 ## Logs
 
