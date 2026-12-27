@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use diary_audio::{FILE_RATE, sink};
+use diary_audio::{FILE_RATE, Quality, sink};
 
 fn sine(seconds: f32, hz: f32) -> Vec<f32> {
     let n = (seconds * FILE_RATE as f32) as usize;
@@ -39,8 +39,8 @@ fn pitch(samples: &[f32]) -> f32 {
     rising as f32
 }
 
-fn write(path: &Path, samples: &[f32]) {
-    let mut out = sink::open(path).expect("the encoder opens");
+fn write(path: &Path, quality: Quality, samples: &[f32]) {
+    let mut out = sink::open(path, quality).expect("the encoder opens");
     // In the pieces a capture delivers, not all at once.
     for piece in samples.chunks(4096) {
         out.write(piece).expect("it encodes");
@@ -53,14 +53,11 @@ fn encodes_adts_the_server_can_read() {
     let dir = std::env::temp_dir().join(format!("diary-audio-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("tone.aac");
-    write(&path, &sine(3.0, 1000.0));
+    write(&path, Quality::Voice, &sine(3.0, 1000.0));
 
     let head = std::fs::read(&path).unwrap();
     assert_eq!(head[0], 0xFF, "starts with an ADTS sync word");
     assert_eq!(head[1] & 0xF0, 0xF0);
-    // 64 kbps on macOS and Linux, 96 on Windows (its encoder's lowest rate).
-    let kbps = head.len() as f32 * 8.0 / 3.0 / 1000.0;
-    assert!((56.0..=104.0).contains(&kbps), "bit rate {kbps} kbps");
 
     let (samples, errors) = decode(&path);
     assert!(errors.is_empty(), "decodes without errors: {errors}");
@@ -99,6 +96,45 @@ fn encodes_adts_the_server_can_read() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Noise that a simple generator gives the same every time: unlike a tone, it makes an encoder
+/// use the bits it is allowed.
+fn noise(seconds: f32) -> Vec<f32> {
+    let mut state: u32 = 1;
+    (0..(seconds * FILE_RATE as f32) as usize)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            0.3 * (state as f32 / u32::MAX as f32 * 2.0 - 1.0)
+        })
+        .collect()
+}
+
+#[test]
+fn each_quality_has_its_bit_rate() {
+    let dir = std::env::temp_dir().join(format!("diary-audio-rate-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // Windows' encoder starts at 96 kbps.
+    let voice = if cfg!(target_os = "windows") {
+        96.0
+    } else {
+        64.0
+    };
+    for (quality, asked) in [(Quality::Voice, voice), (Quality::HiFi, 192.0)] {
+        let path = dir.join(format!("{quality:?}.aac"));
+        write(&path, quality, &noise(5.0));
+        let (samples, errors) = decode(&path);
+        assert!(errors.is_empty(), "decodes without errors: {errors}");
+        let seconds = samples.len() as f32 / FILE_RATE as f32;
+        let kbps = std::fs::metadata(&path).unwrap().len() as f32 * 8.0 / seconds / 1000.0;
+        assert!(
+            (asked * 0.85..=asked * 1.15).contains(&kbps),
+            "{quality:?}: {kbps} kbps, asked for {asked}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The app dying mid-recording: the encoder is never closed. What it had written by then
 /// decodes cleanly. The last moments may be lost (the encoder holds a frame or two, the
 /// system its own buffer): up to about a second, as measured on the Mac.
@@ -107,7 +143,7 @@ fn a_recording_never_closed_keeps_what_was_written() {
     let dir = std::env::temp_dir().join(format!("diary-audio-crash-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("crash.aac");
-    let mut out = sink::open(&path).expect("the encoder opens");
+    let mut out = sink::open(&path, Quality::Voice).expect("the encoder opens");
     for piece in sine(5.0, 1000.0).chunks(4096) {
         out.write(piece).expect("it encodes");
     }

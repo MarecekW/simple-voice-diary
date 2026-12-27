@@ -22,10 +22,16 @@ use windows::Win32::System::Com::{
 };
 
 use super::{AdtsSink, SinkError};
-use crate::{FILE_RATE, adts};
+use crate::{FILE_RATE, Quality, adts};
 
-/// 96 kbps: the lowest rate the encoder offers (12 000 bytes a second).
-const BYTES_PER_SECOND: u32 = 12_000;
+/// The lowest and the highest rate the encoder offers: 96 and 192 kbps.
+fn bytes_per_second(quality: Quality) -> u32 {
+    match quality {
+        Quality::Voice => 12_000,
+        Quality::HiFi => 24_000,
+    }
+}
+
 /// AAC-LC, level 2: what the encoder expects for 48 kHz mono.
 const AAC_LC_LEVEL_2: u32 = 0x29;
 /// 100-nanosecond units in a second, Media Foundation's clock.
@@ -88,7 +94,7 @@ fn media_type(subtype: &windows::core::GUID) -> windows::core::Result<IMFMediaTy
 }
 
 impl MediaFoundationSink {
-    pub fn create(path: &Path) -> Result<Self, SinkError> {
+    pub fn create(path: &Path, quality: Quality) -> Result<Self, SinkError> {
         join_apartment();
         start_media_foundation()?;
         // SAFETY: plain Media Foundation calls on objects this function owns.
@@ -99,7 +105,7 @@ impl MediaFoundationSink {
                 ))?;
             let output = media_type(&MFAudioFormat_AAC).map_err(fail("output type"))?;
             output
-                .SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, BYTES_PER_SECOND)
+                .SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, bytes_per_second(quality))
                 .map_err(fail("bit rate"))?;
             output
                 .SetUINT32(&MF_MT_AAC_PAYLOAD_TYPE, 0)

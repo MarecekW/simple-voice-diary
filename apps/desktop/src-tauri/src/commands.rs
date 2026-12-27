@@ -198,6 +198,11 @@ pub fn choose_microphone(core: Shared<'_>, microphone: Option<Microphone>) {
 }
 
 #[tauri::command]
+pub fn choose_hifi(core: Shared<'_>, on: bool) {
+    core.set_prefs(|prefs| prefs.hifi = on);
+}
+
+#[tauri::command]
 pub fn choose_cache(core: Shared<'_>, days: Option<u32>) {
     core.choose_cache(days);
 }

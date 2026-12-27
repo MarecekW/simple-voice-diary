@@ -136,6 +136,16 @@ fn a_recording_left_by_a_crash_becomes_this_accounts_entry() {
     assert_eq!(h.core.files.markers(), vec![theirs]);
 }
 
+/// Preferences an older version wrote know nothing of the quality: they are kept, in voice.
+#[test]
+fn preferences_from_before_hifi_are_kept() {
+    let old = r#"{"showInMenuBar":false,"showInDock":true,"microphone":null,"cacheDays":7,"hotkey":"Alt+Space","lastServer":"http://127.0.0.1:9"}"#;
+    let prefs: super::state::Prefs = serde_json::from_str(old).unwrap();
+    assert!(!prefs.hifi);
+    assert_eq!(prefs.cache_days, Some(7));
+    assert_eq!(prefs.hotkey.as_deref(), Some("Alt+Space"));
+}
+
 /// The app died after the entry was saved and before its audio was: the marker is gone, and the
 /// file is bigger than 64 kbps would make it.
 #[test]

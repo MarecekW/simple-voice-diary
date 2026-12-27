@@ -103,7 +103,7 @@ Images are tagged `latest`, each version (`0.1.0`) and `edge` (the newest build 
 | `TRASH_RETENTION_DAYS` | `30`    | How long deleted entries can be restored                                                                                                                                      |
 | `LOG_LEVEL`            | `log`   | `error`, `warn`, `log` (`info`), `debug` or `verbose` (`trace`)                                                                                                               |
 
-A recording can be at most 8 hours long. The apps stop and save a recording just under the upload limit or five minutes before 8 hours, whichever comes first (at the default 200 MB, the size comes first, after about 6½ hours).
+A recording can be at most 8 hours long. The apps stop and save a recording just under the upload limit or five minutes before 8 hours, whichever comes first (at the default 200 MB, the size comes first, after about 6½ hours, or 2 hours in Hi-Fi quality).
 
 ### Logs
 

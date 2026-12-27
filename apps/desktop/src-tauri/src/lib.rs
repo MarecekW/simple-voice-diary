@@ -202,6 +202,7 @@ pub fn run() {
             commands::api,
             commands::microphones,
             commands::choose_microphone,
+            commands::choose_hifi,
             commands::choose_cache,
             commands::remove_older_copies,
             commands::prepare_audio,

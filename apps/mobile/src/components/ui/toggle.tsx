@@ -32,7 +32,7 @@ export function Toggle({
       disabled={disabled}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on, disabled }}
-      className={`h-12 flex-row items-center gap-3 px-3 ${last ? "" : "border-b border-border"}`}
+      className={`min-h-12 flex-row items-center gap-3 px-3 py-2 ${last ? "" : "border-b border-border"}`}
       style={{ opacity: disabled ? 0.45 : 1 }}
     >
       <Text className="flex-1">{label}</Text>

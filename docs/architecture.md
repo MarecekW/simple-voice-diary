@@ -149,15 +149,17 @@ REST under `/api/v1`; the reference is the OpenAPI document the server serves at
 
 ## Audio
 
-### Capture: ADTS AAC, mono, 48 kHz, 64 kbps
+### Capture: ADTS AAC, mono, 48 kHz
+
+**Two qualities:** Voice at 64 kbps (96 on Windows, its encoder's lowest) and Hi-Fi at 192 kbps, chosen on each device and kept there. A recording keeps the quality it began with. Hi-Fi is asked for, not promised: Android lowers the rate, and says nothing, to what the phone's own media profile allows, and the last of Linux's encoders (`voaacenc`) is given 160 kbps, since it falls back to 64 when asked for more. On Android, Hi-Fi also asks for the microphone without the phone's processing (`audioSource: 'unprocessed'`), which takes held notes for noise; a phone that has none gives its ordinary one. The rate changes nothing on the server, which never encodes ADTS again.
 
 Every ADTS frame carries its own header, so a file cut off by a crash plays up to its last flushed frame. A `kill -9` mid-recording loses at most the last second on every platform; a power cut can lose more, since nothing forces a flush to disk.
 
-| Client  | Recorder                                                                                                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Android | `expo-audio` (`MediaRecorder`), `outputFormat: 'aac_adts'`, into the document directory.                                                                                       |
-| iOS     | `expo-audio` (`AVAudioRecorder`), MPEG-4 AAC into a `.aac` file, which it writes as ADTS.                                                                                      |
-| Desktop | cpal → lock-free ring → resampled to mono 48 kHz → the system's own AAC encoder: AudioToolbox on macOS, Media Foundation on Windows (96 kbps, its lowest), GStreamer on Linux. |
+| Client  | Recorder                                                                                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android | `expo-audio` (`MediaRecorder`), `outputFormat: 'aac_adts'`, into the document directory.                                                                 |
+| iOS     | `expo-audio` (`AVAudioRecorder`), MPEG-4 AAC into a `.aac` file, which it writes as ADTS.                                                                |
+| Desktop | cpal → lock-free ring → resampled to mono 48 kHz → the system's own AAC encoder: AudioToolbox on macOS, Media Foundation on Windows, GStreamer on Linux. |
 
 **Recovery.** Before recording starts, the app writes a marker (entry id, start time, time zone and the account it belongs to) to storage that survives a crash: the Keystore on Android, the keychain on iOS ("after first unlock, this device only", so it can be written while locked), a file on the desktop. The capture file is named after the entry id. At the next launch (and at sign-in), a leftover marker means the file is saved as it stands as an ordinary entry. A recording is only ever recovered into the account that made it, since every account on a device shares the capture folder. Recovery runs at launch only (Android forbids starting a microphone service at boot), never deletes audio and writes nothing into the entry. A recovered recording's length, until the server has measured it, is the time from its start to its file's last write; the file's size would say less, since the bit rate depends on the quality, the encoder and the sound. The rules are `planRecovery` in `packages/core/src/record/recovery.ts`, with cases in `spec/rules/recovery.json` both apps test.
 
@@ -279,7 +281,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, and an arrow in the display that opens the diary; what to play is chosen in the window, which plays it and does what the panel asks). Under the right mouse button the mark has a system menu: open the diary, quit. On Linux, whose trays report no click, that menu is all there is, and it can record. The global hotkey is not available on Wayland, where windows also cannot place themselves.
 
-**Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
+**Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records Voice at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
 
 **Signing and distribution**, unsigned on every system: CI builds the three on every push and attaches them to each release.
 

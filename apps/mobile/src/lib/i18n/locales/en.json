@@ -267,6 +267,8 @@
     "nextDay": "Play the next day",
     "randomDay": "Play a random day",
     "autoplay": "Play the next entry automatically",
+    "hifi": "Hi-Fi",
+    "recordHifi": "Record in Hi-Fi quality",
     "rate": "{rate}×",
     "seconds": "{seconds}s",
     "stripHint": "Hold and slide for speed and rewind",

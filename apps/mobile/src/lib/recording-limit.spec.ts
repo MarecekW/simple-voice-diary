@@ -1,24 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { BYTES_PER_SECOND, recordingLimitSeconds } from "./recording-limit";
+import { bytesPerSecond, recordingLimitSeconds } from "./recording-limit";
 
 describe("recording limit", () => {
   it("stops five minutes before the server's longest recording", () => {
-    expect(recordingLimitSeconds(1000, 3600)).toBe(3300);
+    expect(recordingLimitSeconds("voice", 1000, 3600)).toBe(3300);
   });
 
-  it("stops under 95 % of the upload limit when that comes first", () => {
-    const seconds = recordingLimitSeconds(10, 8 * 3600);
-    expect(seconds * BYTES_PER_SECOND).toBeLessThanOrEqual(10 * 1024 * 1024 * 0.95);
-    expect((seconds + 1) * BYTES_PER_SECOND).toBeGreaterThan(10 * 1024 * 1024 * 0.95);
+  it.each(["voice", "hifi"] as const)("stops %s under 95 %% of the upload limit", (quality) => {
+    const seconds = recordingLimitSeconds(quality, 10, 8 * 3600);
+    expect(seconds * bytesPerSecond(quality)).toBeLessThanOrEqual(10 * 1024 * 1024 * 0.95);
+    expect((seconds + 1) * bytesPerSecond(quality)).toBeGreaterThan(10 * 1024 * 1024 * 0.95);
   });
 
   it("uses the server's defaults until it has said its own", () => {
     // 200 MB at 64 kbps is under eight hours.
-    expect(recordingLimitSeconds()).toBe(24_903);
+    expect(recordingLimitSeconds("voice")).toBe(24_903);
+    expect(recordingLimitSeconds("hifi")).toBe(8_301);
   });
 
   it("never goes under a minute", () => {
-    expect(recordingLimitSeconds(1000, 120)).toBe(60);
+    expect(recordingLimitSeconds("voice", 1000, 120)).toBe(60);
   });
 });

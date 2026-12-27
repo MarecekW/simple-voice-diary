@@ -33,7 +33,7 @@ pub fn from_args(app: &AppHandle) -> Option<SelfTest> {
     let tone: Vec<f32> = (0..(rate * 12.0) as usize)
         .map(|i| 0.3 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / rate).sin())
         .collect();
-    let mut sink = diary_audio::sink::open(&adts).ok()?;
+    let mut sink = diary_audio::sink::open(&adts, diary_audio::Quality::Voice).ok()?;
     sink.write(&tone).ok()?;
     sink.close().ok()?;
     // The server's remux (`ffmpeg` on the developer's PATH).

@@ -18,7 +18,7 @@ import { microphoneSettings } from "../lib/system";
 import { player } from "../player/state";
 import { rowMenuHandlers } from "../ui/chrome";
 import { LevelMeter, PlayCounter, RecordCounter, SeekBar } from "./meters";
-import { HINT_LINE, LAMP, Legend, lampOf, startingLamp } from "./parts";
+import { HINT_LINE, LAMP, Legend, HifiBadge, lampOf, startingLamp } from "./parts";
 
 /** The entry in the player, while there is one and nothing records. */
 function usePlaying(): Entry | null {
@@ -127,6 +127,7 @@ export function Display() {
         <span className="font-mono text-caption font-medium text-accent">
           {state.rate === 1 || isRecording ? "" : t("deck.rate", { rate: formatRate(state.rate) })}
         </span>
+        <HifiBadge />
       </div>
       <div className="flex h-5 items-center">
         {hint === "permissionDenied" && !isRecording && !isPlaying && settings !== null ? (

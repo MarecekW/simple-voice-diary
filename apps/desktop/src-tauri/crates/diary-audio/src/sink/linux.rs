@@ -8,11 +8,20 @@ use gstreamer::prelude::*;
 use gstreamer_app::AppSrc;
 
 use super::{AdtsSink, SinkError};
-use crate::FILE_RATE;
+use crate::{FILE_RATE, Quality};
 
-const BIT_RATE: i32 = 64_000;
-/// FFmpeg's encoder (gst-libav) first: the best of the three at voice bit rates.
+/// FFmpeg's encoder (gst-libav) first: the best of the three at voice bit rates, and it holds
+/// the Hi-Fi one.
 const ENCODERS: [&str; 3] = ["avenc_aac", "fdkaacenc", "voaacenc"];
+
+fn bit_rate(quality: Quality, encoder: &str) -> i32 {
+    match quality {
+        Quality::Voice => 64_000,
+        // Asked for more in mono, this encoder falls back to 64 kbps and says nothing.
+        Quality::HiFi if encoder == "voaacenc" => 160_000,
+        Quality::HiFi => 192_000,
+    }
+}
 
 pub struct GstSink {
     pipeline: gst::Pipeline,
@@ -34,7 +43,7 @@ pub fn encoder_name() -> Option<&'static str> {
 }
 
 impl GstSink {
-    pub fn create(path: &Path) -> Result<Self, SinkError> {
+    pub fn create(path: &Path, quality: Quality) -> Result<Self, SinkError> {
         gst::init().map_err(|e| SinkError(format!("GStreamer: {e}")))?;
         let encoder_name = encoder_name()
             .ok_or_else(|| SinkError("no AAC encoder: install gstreamer1.0-libav".into()))?;
@@ -51,7 +60,7 @@ impl GstSink {
             .build();
         let convert = element("audioconvert")?;
         let encoder = element(encoder_name)?;
-        encoder.set_property("bitrate", BIT_RATE);
+        encoder.set_property("bitrate", bit_rate(quality, encoder_name));
         let parse = element("aacparse")?;
         let adts = element("capsfilter")?;
         adts.set_property(

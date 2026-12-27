@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { JobRunner } from "../src/jobs/job-runner.js";
-import { adts, flacSilence, sha256, truncate, wav } from "./audio-fixtures.js";
+import { adts, asAdts, flacSilence, hifiAdts, sha256, truncate, wav } from "./audio-fixtures.js";
 import {
   addMember,
   createEntry,
@@ -87,6 +87,16 @@ describe("audio", () => {
       kind: "entry.upsert",
       data: { audioStatus: "ready" },
     });
+  });
+
+  it("stores the Hi-Fi quality as it was recorded, without encoding it again", async () => {
+    const recorded = hifiAdts(5);
+    expect((recorded.length * 8) / 5000).toBeGreaterThan(170);
+    await upload(id(1), recorded);
+    await runJobs();
+    expect((await entry(id(1))).audioStatus).toBe("ready");
+    const stored = readFileSync(join(t.dataDir, "audio", me.me.user.id, id(1), "audio.m4a"));
+    expect(sha256(asAdts(new Uint8Array(stored)))).toBe(sha256(recorded));
   });
 
   it("serves the stored audio, whole and by byte range, and verifies against the reported hash", async () => {

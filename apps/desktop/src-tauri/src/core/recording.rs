@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use diary_audio::Quality;
 use diary_sync::rules::{
     CaptureFileInfo, CaptureMarker, RecoveryInput, RecoveryStep, plan_recovery,
 };
@@ -17,7 +18,7 @@ use super::files::{Files, modified_ms, size};
 use super::state::{Hint, Recording};
 use super::{Core, lock, util};
 
-/// One minute of audio at 64 kbps, with room to spare. Below this, recording is refused.
+/// A minute of audio in either quality, with room to spare. Below this, recording is refused.
 const MIN_FREE_BYTES: u64 = 2 * 1024 * 1024;
 /// A recording shorter than this is a slip, not an entry.
 const MIN_SECONDS: f64 = 1.0;
@@ -138,7 +139,9 @@ impl Core {
         }
         let path = self.files.capture(&marker.entry_id);
         let weak = Arc::downgrade(self);
-        let started = self.recorder.start(&path, move || {
+        let hifi = self.prefs().hifi;
+        let quality = if hifi { Quality::HiFi } else { Quality::Voice };
+        let started = self.recorder.start(&path, quality, move || {
             if let Some(core) = weak.upgrade() {
                 core.recording_ended_by_itself();
             }
@@ -164,6 +167,7 @@ impl Core {
             state.recording = Some(Recording {
                 entry_id: entry_id.clone(),
                 started_at_ms: util::now_ms(),
+                hifi,
             });
         });
         self.watch_capture(entry_id, &session.limits);

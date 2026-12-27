@@ -15,6 +15,7 @@ import {
   HINT_LINE,
   ICON,
   Legend,
+  HifiBadge,
   REC_STARTING,
   lampOf,
   startingLamp,
@@ -64,6 +65,7 @@ function Display() {
         <span className="flex-1 font-mono text-caption font-medium uppercase text-ink">
           {lamp.word}
         </span>
+        <HifiBadge />
         <span className="flex items-center gap-[5px]">
           <span className={clsx("size-[7px] rounded-[2px]", sync.lamp)} />
           <span className="font-mono text-[10px] font-medium uppercase text-muted">

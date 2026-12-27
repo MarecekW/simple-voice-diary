@@ -171,6 +171,15 @@ jobs:
       # times the size, and its install alone took minutes on Windows.
       - run: npm ci --workspace desktop
 
+      # Media Foundation runs only here: no other check can show that it takes our formats.
+      - name: The Windows encoder
+        if: matrix.system == 'windows'
+        shell: bash
+        working-directory: apps/desktop/src-tauri
+        run: |
+          command -v ffmpeg || choco install ffmpeg --yes --no-progress
+          cargo test --release -p diary-audio --test round_trip
+
       - uses: actions/download-artifact@v7
         with:
           name: notices

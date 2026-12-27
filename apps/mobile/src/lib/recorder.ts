@@ -29,38 +29,46 @@ import {
   setDiaryAudioMode,
   sha256OfFile,
 } from "~/lib/engine/audio-files";
-import { BIT_RATE, BYTES_PER_SECOND, recordingLimitSeconds } from "~/lib/recording-limit";
+import { recordQuality, subscribeRecordQuality, type RecordQuality } from "~/lib/record-quality";
+import { BIT_RATE, bytesPerSecond, recordingLimitSeconds } from "~/lib/recording-limit";
 import { databaseKey, getSession } from "~/lib/session";
 import { withTimeout } from "~/lib/timeout";
 
 type AudioRecorder = InstanceType<typeof AudioModule.AudioRecorder>;
 
 /**
- * ADTS AAC, mono, 48 kHz, 64 kbps, in the document directory: ADTS has no header to finish,
- * so a capture cut off by a crash is still playable up to its last frame.
+ * ADTS AAC, mono, 48 kHz, in the document directory: ADTS has no header to finish, so a
+ * capture cut off by a crash is still playable up to its last frame.
  */
-const OPTIONS: RecordingOptions = {
+const optionsFor = (quality: RecordQuality): RecordingOptions => ({
   ...RecordingPresets.HIGH_QUALITY,
   extension: ".aac",
   sampleRate: 48000,
   numberOfChannels: 1,
-  bitRate: BIT_RATE,
+  bitRate: BIT_RATE[quality],
   directory: "document",
   isMeteringEnabled: true,
-  android: { outputFormat: "aac_adts", audioEncoder: "aac" },
-};
+  android: {
+    outputFormat: "aac_adts",
+    audioEncoder: "aac",
+    maxFileSize: limitSeconds(quality) * bytesPerSecond(quality),
+    // Without the phone's processing for speech, which takes the held notes of an instrument
+    // for noise. A phone that has no such source gives its ordinary one.
+    ...(quality === "hifi" ? { audioSource: "unprocessed" as const } : {}),
+  },
+});
 
-/** One minute of audio at 64 kbps, with room to spare. Below this, recording is refused. */
+/** A minute of audio in either quality, with room to spare. Below this, recording is refused. */
 const MIN_FREE_BYTES = 2 * 1024 * 1024;
 
 /**
  * How long this recording may run, from the limits the server gave this device. The
  * recorder stops by itself at it, since a JavaScript timer would not run while the phone
- * sleeps: Android's at a file size, iOS's after a duration.
+ * sleeps: after this long, and Android's also at a file size.
  */
-const limitSeconds = (): number => {
+const limitSeconds = (quality: RecordQuality): number => {
   const session = getSession();
-  return recordingLimitSeconds(session?.maxUploadMb, session?.maxRecordingSeconds);
+  return recordingLimitSeconds(quality, session?.maxUploadMb, session?.maxRecordingSeconds);
 };
 
 // ---- markers
@@ -105,6 +113,8 @@ export type BeginResult = "started" | "permission" | "storage" | "failed";
 let recorder: AudioRecorder | undefined;
 /** The entry id the prepared (or running) recorder writes to. */
 let preparedId: string | undefined;
+/** The quality that recorder was made with: its limits follow this, never the switch as it is now. */
+let preparedQuality: RecordQuality = "voice";
 let live: Marker | undefined;
 let preparing: Promise<void> | undefined;
 /** The entry id of a recorder that is being prepared right now. */
@@ -181,12 +191,14 @@ export function prepare(): Promise<void> {
       const permission = await AudioModule.getRecordingPermissionsAsync();
       if (!permission.granted) return;
       await setDiaryAudioMode();
+      const quality = recordQuality();
+      const options = optionsFor(quality);
       if (recorder === undefined) {
         // The native constructor takes options as they are, and iOS builds its recorder at
         // once: without the `ios` part lifted to the top (what expo-audio's own hook does)
         // it has no AAC format and refuses a `.aac` file. `prepareToRecordAsync` lifts them
         // by itself.
-        const native = Platform.OS === "ios" ? { ...OPTIONS, ...OPTIONS.ios } : OPTIONS;
+        const native = Platform.OS === "ios" ? { ...options, ...options.ios } : options;
         // eslint-disable-next-line import/namespace -- the class is on the native module object
         const made = new AudioModule.AudioRecorder(native);
         recorder = made;
@@ -205,17 +217,11 @@ export function prepare(): Promise<void> {
       const id = newId();
       // Known before the file exists, so the recovery sweep never takes it for a leftover.
       preparingId = id;
-      await withTimeout(
-        mine.prepareToRecordAsync({
-          ...OPTIONS,
-          fileName: id,
-          android: { ...OPTIONS.android, maxFileSize: limitSeconds() * BYTES_PER_SECOND },
-        }),
-        NATIVE_MS,
-      );
+      await withTimeout(mine.prepareToRecordAsync({ ...options, fileName: id }), NATIVE_MS);
       // Let go of while it was being prepared: it is not the recorder any more.
       if (recorder !== mine) return;
       preparedId = id;
+      preparedQuality = quality;
     } catch {
       // Not ready. A recorder that failed to prepare (right after a very short capture,
       // for one) stays unusable, so it is let go of: the next call makes a new one instead
@@ -232,6 +238,29 @@ export function prepare(): Promise<void> {
   return preparing;
 }
 
+let fitting: Promise<void> | undefined;
+/**
+ * Gets a recorder ready in the quality chosen now. One prepared in the other quality, or being
+ * prepared in it, is let go of first: a prepared recorder cannot be changed.
+ */
+function prepareAsChosen(): Promise<void> {
+  fitting ??= (async () => {
+    await prepare();
+    while (live === undefined && preparedId !== undefined && preparedQuality !== recordQuality()) {
+      await letGo(preparedId);
+      await prepare();
+    }
+  })().finally(() => {
+    fitting = undefined;
+  });
+  return fitting;
+}
+
+// Made again as soon as the switch is pressed, so that the next press on REC does not wait.
+subscribeRecordQuality(() => {
+  if (!starting && (preparedId !== undefined || preparing !== undefined)) void prepareAsChosen();
+});
+
 /** Forgets the native recorder, so that the next `prepare` builds a new one. */
 function dropRecorder(): void {
   try {
@@ -246,8 +275,10 @@ function dropRecorder(): void {
 /** Lets go of a prepared recorder (when the app leaves the foreground) and removes its empty file. */
 export async function release(): Promise<void> {
   if (live !== undefined || preparedId === undefined || starting) return;
-  const id = preparedId;
-  preparedId = undefined;
+  await letGo(preparedId);
+}
+
+async function letGo(id: string): Promise<void> {
   try {
     await stopRecorder();
   } catch {
@@ -272,9 +303,9 @@ export async function begin(): Promise<BeginResult> {
   try {
     // The recovery sweep reads the markers and the folder; it finishes first.
     await recovering;
-    await prepare();
+    await prepareAsChosen();
     // Once more with a new recorder: the first try has just let go of a broken one.
-    if (recorder === undefined || preparedId === undefined) await prepare();
+    if (recorder === undefined || preparedId === undefined) await prepareAsChosen();
     if (recorder === undefined || preparedId === undefined) return "failed";
     const marker: Marker = {
       entryId: preparedId,
@@ -289,10 +320,8 @@ export async function begin(): Promise<BeginResult> {
     // something plays or records, and a recorder that is only prepared does not count. One
     // prepared before such a pause would record silence, so the session is switched on
     // here, as close to `record()` as can be.
-    if (Platform.OS === "ios") {
-      await withTimeout(setIsAudioActiveAsync(true), NATIVE_MS);
-      recorder.record({ forDuration: limitSeconds() });
-    } else recorder.record();
+    if (Platform.OS === "ios") await withTimeout(setIsAudioActiveAsync(true), NATIVE_MS);
+    recorder.record({ forDuration: limitSeconds(preparedQuality) });
     live = marker;
     watchCapture(recorder, Date.now());
     preparedId = undefined;
