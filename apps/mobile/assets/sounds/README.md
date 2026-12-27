@@ -16,8 +16,8 @@ their place.
 - `tone-day.m4a`, 1.68 s of sound: when playback crosses into another day. The start of the
   recording (0.15 to 1.77 s): two small clicks, a clunk, a pause, the main clunk.
 
-- `key.m4a`, 0.13 s of sound: a key of the deck (PLAY, STOP, a recording saved). The main clunk
-  of `tone-day.m4a`, cut from that file.
+- `key.m4a`, 0.08 s of sound: a key of the deck (PLAY, STOP, a recording saved). A small
+  click near the start of `tone-day.m4a`, cut from that file.
 
 How the two transition sounds were cut (the two channels are mixed to one **before** the 60 ms of silence is put
 in front; the other way round delays one channel only and every click is heard twice):
@@ -37,8 +37,8 @@ recorded.
 The key, with only 20 ms of silence in front, since it answers a press:
 
 ```sh
-ffmpeg -ss 1.15 -t 0.13 -i tone-day.m4a \
-  -af "pan=mono|c0=c0,afade=t=in:d=0.003,afade=t=out:st=0.10:d=0.03,adelay=20:all=1,volume=0.2dB" \
+ffmpeg -ss 0.45 -t 0.08 -i tone-day.m4a \
+  -af "pan=mono|c0=c0,afade=t=in:d=0.003,afade=t=out:st=0.05:d=0.03,adelay=20:all=1,volume=3.1dB" \
   -ar 48000 -c:a aac -b:a 96k key.m4a
 ```
 

@@ -18,7 +18,7 @@ same plan, from what that kind of sound measures as:
 
   tone-entry  that sequence, half a second.
   tone-day    the clunk, the tape winding, and the sequence.
-  key         the clunk alone: a key of the deck going down.
+  key         one small click: a key of the deck going down.
 
 Needs only Python's standard library and ffmpeg (to pack the result as AAC).
 """
@@ -158,8 +158,8 @@ def day_sound():
 
 def key_sound():
     lead = 0.02  # heard as the key goes down
-    buf = [0.0] * int((lead + 0.13) * RATE)
-    clunk(buf, lead)
+    buf = [0.0] * int((lead + 0.08) * RATE)
+    tap(buf, lead, 0.5)
     return buf
 
 
