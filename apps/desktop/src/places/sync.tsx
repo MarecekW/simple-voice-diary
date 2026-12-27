@@ -1,6 +1,6 @@
 // Sync: whether the server can be reached and what the app is doing about it at the left; what is
 // still waiting to go to it, entry by entry, and the last syncs at the right.
-import { formatDuration, localParts } from "@repo/core";
+import { formatClock, formatDuration, localParts } from "@repo/core";
 import { useTranslation } from "react-i18next";
 
 import type { AudioFile } from "../generated/AudioFile";
@@ -8,7 +8,6 @@ import type { Entry } from "../generated/Entry";
 import type { Problem } from "../generated/Problem";
 import { useAppState, useDiary } from "../lib/app-state";
 import { formatDay } from "../lib/dates";
-import { formatClock } from "../lib/format";
 import { core } from "../lib/ipc";
 import { VersionNotice } from "../settings/version";
 import { Chip, Columns, Key, Line, Panel, PlaceBar } from "../ui/kit";

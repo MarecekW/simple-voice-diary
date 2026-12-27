@@ -1,6 +1,6 @@
 // Dates as the app writes them: this computer's zone, a clock for "today" and the now line, and day
 // names in the system's language.
-import type { LocalDate } from "@repo/core";
+import { deviceZone, type LocalDate, localParts } from "@repo/core";
 import { useEffect, useState } from "react";
 
 /** The current time, refreshed every 30 s: day headings and "today" follow the clock. */
@@ -31,10 +31,7 @@ export function formatDay(date: LocalDate): string {
   return Number.isNaN(at.getTime()) ? date : dayFormat.format(at);
 }
 
-let timeFormat: Intl.DateTimeFormat | undefined;
-
-/** A moment's time of day, short, in the system's language. */
+/** A moment's time of day on this computer, `HH:mm`, as entries show theirs. */
 export function formatTime(at: number): string {
-  timeFormat ??= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-  return timeFormat.format(at);
+  return localParts(at, deviceZone()).time;
 }

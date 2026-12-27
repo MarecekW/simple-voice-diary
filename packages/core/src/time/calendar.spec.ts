@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Entry } from "../sync/vector";
-import { entriesOn, formatDuration, localParts, placeEntry } from "./calendar";
+import { entriesOn, formatClock, formatDuration, localParts, placeEntry } from "./calendar";
 
 const entry = (over: Partial<Entry>): Entry => ({
   id: "a",
@@ -36,6 +36,17 @@ describe("localParts", () => {
   });
   it("reads an unknown zone as UTC instead of failing", () => {
     expect(localParts("2026-11-10T08:05:00.000Z", "Nowhere/Nothing").time).toBe("08:05");
+  });
+});
+
+describe("formatClock", () => {
+  it("writes a 24-hour time with seconds, in the zone", () => {
+    expect(formatClock(Date.parse("2026-12-27T15:25:07.900Z"), "Europe/Bratislava")).toBe(
+      "16:25:07",
+    );
+    expect(formatClock(Date.parse("2026-12-26T23:05:00.000Z"), "Europe/Bratislava")).toBe(
+      "00:05:00",
+    );
   });
 });
 

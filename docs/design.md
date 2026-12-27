@@ -59,4 +59,4 @@ The desktop app is a desktop app, never the phone's screen in a window: the same
 
 ## Language
 
-English only for now, but nothing is hard-coded: the apps use i18next JSON catalogs with ICU plurals (`apps/mobile/src/lib/i18n/locales/en.json`; the desktop reads it with its own wording laid over it in `apps/desktop/src/i18n/desktop.json`). Dates, times and durations use the platform's locale APIs. The server returns error codes, not sentences; the apps translate them.
+English only for now, but nothing is hard-coded: the apps use i18next JSON catalogs with ICU plurals (`apps/mobile/src/lib/i18n/locales/en.json`; the desktop reads it with its own wording laid over it in `apps/desktop/src/i18n/desktop.json`). Dates use the platform's locale APIs; times of day are 24-hour everywhere the apps write them (the system's own pickers keep the system's form). The server returns error codes, not sentences; the apps translate them.
