@@ -1,6 +1,6 @@
-// The player lives in the diary window's web view; the menu-bar panel only shows what it does.
-// The diary window says it whenever it changes, and when asked; the panel keeps a copy and runs
-// its counter on from the last report.
+// The player lives in the diary window's web view; the menu-bar panel shows what it does and asks
+// it to pause and go on. The diary window says it whenever it changes, and when asked; the panel
+// keeps a copy and runs its counter on from the last report.
 import { emit, listen } from "@tauri-apps/api/event";
 
 import { type PlayerState, player, playback } from "./state";
@@ -11,7 +11,9 @@ interface Report {
   at: number;
 }
 
-/** In the diary window: tells the other windows what the player does. */
+type Request = "pause" | "resume";
+
+/** In the diary window: tells the panel what the player does, and does what the panel asks. */
 export function relayPlayer(): () => void {
   const report = () =>
     void emit("player-state", {
@@ -20,18 +22,25 @@ export function relayPlayer(): () => void {
       at: Date.now(),
     } satisfies Report);
   const stop = player.subscribe(report);
-  const asked = listen("player-ask", report);
+  const listening = [
+    listen("player-ask", report),
+    listen<Request>("player-request", (event) => {
+      if (event.payload === "pause") playback.pause();
+      else playback.resume();
+    }),
+  ];
   return () => {
     stop();
-    void asked.then((unlisten) => {
-      unlisten();
-    });
+    for (const heard of listening) void heard.then((unlisten) => unlisten());
   };
 }
 
 /** In the panel: follows the diary window's player. */
 export async function followPlayer(): Promise<void> {
   let last: Report | null = null;
+  const request = (what: Request) => void emit("player-request", what);
+  playback.pause = () => request("pause");
+  playback.resume = () => request("resume");
   playback.livePosition = () => {
     if (!last) return 0;
     const running = last.state.status === "playing" ? (Date.now() - last.at) / 1000 : 0;

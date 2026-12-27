@@ -9,6 +9,15 @@ import { createStore, useStore } from "./store";
 
 export const appState = createStore<AppState | null>(null);
 
+/**
+ * Recording and playing never run together: nothing plays into an open microphone, or into one
+ * that is being opened.
+ */
+export function recordingOrStarting(): boolean {
+  const state = appState.get();
+  return state !== null && (state.recording !== null || state.starting);
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, retry: false } },
 });

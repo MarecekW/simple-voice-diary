@@ -77,7 +77,7 @@ export interface Playback {
 
 const nothing = () => undefined;
 
-/** Filled in by `startPlayer`; until then, and in the panel, every call does nothing. */
+/** Filled in by `startPlayer`; until then a call does nothing. The panel has its own few (`relay.ts`). */
 export const playback: Playback = {
   playOrPause: nothing,
   playFromStart: nothing,

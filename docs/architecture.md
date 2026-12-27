@@ -275,7 +275,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **A recording is never lost to the app's lifecycle.** Quitting, signing out and the computer going to sleep save the recording in progress first (on Linux a logind delay lock, held while awake, holds the sleep back until then). Markers name their account, and the sweep at launch adopts only the signed-in account's files.
 
-**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, REC with the trash and the pencil, open the diary, quit; playing stays the window's, where the list says what plays); on Linux the tray shows a menu. The global hotkey is not available on Wayland, where windows also cannot place themselves.
+**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, open the diary, quit; what to play is chosen in the window, which plays it and does what the panel asks); on Linux the tray shows a menu. The global hotkey is not available on Wayland, where windows also cannot place themselves.
 
 **Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
 
