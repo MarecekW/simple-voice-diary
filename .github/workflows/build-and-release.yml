@@ -355,7 +355,21 @@ jobs:
       - name: Toolchain
         run: xcodebuild -version
 
+      # Xcode's compilation cache carries the work of the last release over to this one, Swift
+      # included, which ccache cannot keep. Keyed on the installed packages alone, as the APK's.
+      - name: Dependency key
+        id: deps
+        run: echo "hash=$(jq -c '.packages | with_entries(select(.key | contains("node_modules/")))' package-lock.json | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/ios-compile-cache
+          key: ipa-${{ runner.os }}-${{ steps.deps.outputs.hash }}
+          restore-keys: ipa-${{ runner.os }}-
+
       - name: Build the .ipa
+        env:
+          IOS_COMPILE_CACHE: /Users/runner/ios-compile-cache
         run: npm run build:ios -w mobile
 
       - uses: actions/upload-artifact@v6

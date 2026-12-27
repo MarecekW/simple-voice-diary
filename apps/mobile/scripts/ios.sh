@@ -5,6 +5,8 @@
 #            dev.simplevoicediary.dev, installed on the paired device (DEVICE= to choose one).
 #   ipa      Release, unsigned, bundle ID dev.simplevoicediary.sideload, written to
 #            apps/mobile/SimpleVoiceDiary.ipa for someone to sign with their own Apple ID.
+#            IOS_COMPILE_CACHE=<absolute folder> keeps Xcode's compiled files there for the
+#            next build.
 #   check    a Debug build for the simulator: the native side still compiles. Signed to run
 #            locally (no team), since the keychain refuses an app with no signature at all.
 set -e
@@ -39,6 +41,7 @@ case "$MODE" in
   ipa)
     xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
       -destination 'generic/platform=iOS' -archivePath "$OUT/app.xcarchive" \
+      ${IOS_COMPILE_CACHE:+COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$IOS_COMPILE_CACHE"} \
       CODE_SIGNING_ALLOWED=NO -quiet archive
     mkdir -p "$OUT/Payload"
     cp -R "$OUT/app.xcarchive/Products/Applications/$SCHEME.app" "$OUT/Payload/"
