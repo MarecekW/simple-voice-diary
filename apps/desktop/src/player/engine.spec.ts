@@ -8,6 +8,10 @@ class FakeOutput implements Output {
   onTime = (_seconds: number) => undefined;
   log: string[] = [];
   volume = 1;
+  at = 0;
+  position() {
+    return this.at;
+  }
   load(url: string) {
     this.log.push(`load ${url}`);
     return Promise.resolve(10);
@@ -182,6 +186,16 @@ describe("the player", () => {
     await settle();
     expect(alone.player.state.status).toBe("idle");
     expect(alone.player.state.missedAt).not.toBeNull();
+  });
+
+  it("pauses where playback is, not where it was last reported", async () => {
+    const { player, output } = setup();
+    player.play([item("a")]);
+    await settle();
+    output.onTime(1);
+    output.at = 1.24;
+    player.pause();
+    expect(player.state).toMatchObject({ status: "paused", elapsed: 1.24 });
   });
 
   it("holds an entry paused when PAUSE came while it loaded", async () => {

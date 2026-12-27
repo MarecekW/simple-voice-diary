@@ -38,6 +38,8 @@ export interface Output {
   load(url: string): Promise<number>;
   play(rate: number): void;
   pause(): void;
+  /** Where the loaded file is now, in seconds. */
+  position(): number;
   seek(seconds: number): Promise<void>;
   setRate(rate: number): void;
   setVolume(volume: number): void;
@@ -147,8 +149,10 @@ export class Player {
       return;
     }
     if (this.state.status !== "playing") return;
+    // The last report can be a quarter of a second old: the place would jump back to it.
+    const elapsed = this.seeks > 0 ? this.state.elapsed : this.output.position();
     this.output.pause();
-    this.set({ status: "paused" });
+    this.set({ status: "paused", elapsed });
   }
 
   resume(): void {

@@ -38,15 +38,22 @@ export function relayPlayer(): () => void {
 /** In the panel: follows the diary window's player. */
 export async function followPlayer(): Promise<void> {
   let last: Report | null = null;
+  // Where playing began. The counter runs on only from a report past it: until then the sound
+  // has not come, and the counter would have to go back.
+  let began = 0;
   const request = (what: Request) => void emit("player-request", what);
   playback.pause = () => request("pause");
   playback.resume = () => request("resume");
   playback.livePosition = () => {
     if (!last) return 0;
-    const running = last.state.status === "playing" ? (Date.now() - last.at) / 1000 : 0;
+    const runs = last.state.status === "playing" && last.position !== began;
+    const running = runs ? (Date.now() - last.at) / 1000 : 0;
     return last.position + running * last.state.rate;
   };
   await listen<Report>("player-state", (event) => {
+    if (last?.state.status !== "playing" || last.state.entryId !== event.payload.state.entryId) {
+      began = event.payload.position;
+    }
     last = event.payload;
     player.set(event.payload.state);
   });
