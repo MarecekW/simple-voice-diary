@@ -26,6 +26,7 @@ import { ui } from "../lib/ui";
 import { dragRegion, isDragRegion } from "../ui/drag-region";
 import { Fold } from "../ui/fold";
 import { Key } from "../ui/kit";
+import { RefreshKey } from "../ui/refresh-key";
 import { TagDot } from "../ui/tag-dot";
 import { lengthOf } from "./layout";
 
@@ -131,7 +132,7 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
   }, [isDropped, asked]);
   return (
     <div ref={bar} className="shrink-0 border-b border-border bg-surface">
-      <div {...dragRegion} className="flex h-[52px] items-center px-5">
+      <div {...dragRegion} className="flex h-[52px] items-center gap-2 px-5">
         <div
           className={clsx(
             "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border bg-card px-2.5 transition-[border-color,opacity] duration-150",
@@ -230,6 +231,7 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
             )}
           </span>
         </div>
+        <RefreshKey />
       </div>
       {/* In the flow, over nothing: what is found stays in sight while it is looked for. The field
           keeps the keyboard while the pointer picks. */}
