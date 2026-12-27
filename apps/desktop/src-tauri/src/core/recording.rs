@@ -169,8 +169,19 @@ impl Core {
         self.watch_capture(entry_id, &session.limits);
     }
 
-    /// Ends the recording. Returns the saved entry's id when it was kept.
+    /// Ends the recording, asked for by the user. Returns the saved entry's id when it was kept.
     pub fn stop_recording(self: &Arc<Self>, ending: Ending, and_sync: bool) -> Option<String> {
+        self.end_recording(ending, and_sync, Hint::Saved)
+    }
+
+    /// `saved` is what the display says once it is kept: `Saved` only for the user's own stop,
+    /// which the deck also answers with a sound.
+    fn end_recording(
+        self: &Arc<Self>,
+        ending: Ending,
+        and_sync: bool,
+        saved: Hint,
+    ) -> Option<String> {
         let (marker, began) = {
             let mut inner = lock(&self.inner);
             // A stop pressed while the microphone is still opening waits for it, then stops.
@@ -204,7 +215,7 @@ impl Core {
             self.say(Hint::Failed);
             return None;
         }
-        self.say(Hint::Saved);
+        self.say(saved);
         if self.sign_out_if_waiting() {
             return None;
         }
@@ -221,7 +232,7 @@ impl Core {
     /// Nothing is sent: none of the three can wait for an upload, and the next sync sends it.
     pub fn save_recording_now(self: &Arc<Self>) {
         if lock(&self.inner).recording.is_some() {
-            self.stop_recording(Ending::Save, false);
+            self.end_recording(Ending::Save, false, Hint::EndedSaved);
         }
     }
 
@@ -287,15 +298,11 @@ impl Core {
                 checked = Instant::now();
                 // When saving fails the display says so, and nothing here says otherwise.
                 if !diary_audio::permission::granted() {
-                    if core.stop_recording(Ending::Save, true).is_some() {
-                        core.say(Hint::PermissionDenied);
-                    }
+                    core.end_recording(Ending::Save, true, Hint::PermissionDenied);
                     return;
                 }
                 if size(&file) >= most || began.elapsed().as_secs() >= longest {
-                    if core.stop_recording(Ending::Save, true).is_some() {
-                        core.say(Hint::EndedSaved);
-                    }
+                    core.end_recording(Ending::Save, true, Hint::EndedSaved);
                     return;
                 }
             }

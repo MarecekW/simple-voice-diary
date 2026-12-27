@@ -32,8 +32,11 @@ export type RecordEvent =
 /** What the recorder must do in response. */
 export type RecordEffect =
   | { type: "start" }
-  /** `edit`: let go on the pencil, to name the entry at once; open it after saving. */
-  | { type: "save"; durationMs: number; edit?: true }
+  /**
+   * `edit`: let go on the pencil, to name the entry at once; open it after saving.
+   * `interrupted`: the system ended the touch, not the user.
+   */
+  | { type: "save"; durationMs: number; edit?: true; interrupted?: true }
   | { type: "discard"; reason: "tooShort" | "cancelled"; durationMs: number }
   | { type: "lock" };
 
@@ -136,7 +139,10 @@ export function recordReducer(
             state: IDLE,
             effect: { type: "discard", reason: "tooShort", durationMs: elapsed },
           };
-        return { state: IDLE, effect: { type: "save", durationMs: elapsed } };
+        return {
+          state: IDLE,
+          effect: { type: "save", durationMs: elapsed, interrupted: true },
+        };
       }
       return { state };
 

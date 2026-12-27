@@ -48,6 +48,7 @@ let prefs = playbackPrefs(DEFAULT_SETTINGS);
 export function applySettings(next: PlaybackPrefs): void {
   prefs = playbackPrefs(next);
 }
+export const soundPrefs = (): PlaybackPrefs => prefs;
 
 export type PlayerSnapshot = {
   status: "idle" | "loading" | "playing" | "paused";

@@ -45,6 +45,7 @@ import { Sheet } from "~/components/ui/sheet";
 import { Mono, Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { grip, tick } from "~/lib/haptics";
+import { keySound } from "~/lib/key-sound";
 import {
   getPlayerHead,
   next,
@@ -400,7 +401,11 @@ export function Deck({
               legend={t("deck.play")}
               label={t("deck.playLabel")}
               disabled={!canPlay && playback.status !== "paused"}
-              onPress={playback.status === "paused" ? resume : onPlay}
+              onPress={() => {
+                if (playback.status === "paused") resume();
+                else onPlay();
+                keySound();
+              }}
             />
           )}
           <TransportKey
@@ -409,7 +414,10 @@ export function Deck({
             legend={t("deck.stop")}
             label={t("deck.stopLabel")}
             disabled={!playing}
-            onPress={stop}
+            onPress={() => {
+              stop();
+              keySound();
+            }}
           />
           <View style={{ width: REC.width }} />
           <NextKey disabled={!playing} />

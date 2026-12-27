@@ -19,6 +19,7 @@ import { formatDay } from "../lib/dates";
 import { core, events } from "../lib/ipc";
 import { currentSettings } from "../lib/settings";
 import { Player, type PlayItem, type PlaySource } from "./engine";
+import { startKeySound } from "./key-sound";
 import { type Playback, playback, player } from "./state";
 import { WebOutput } from "./web-output";
 
@@ -178,6 +179,7 @@ export function startPlayer(): void {
   appState.subscribe(() => {
     if (recordingOrStarting() && engine.state.status !== "idle") engine.stop();
   });
+  startKeySound();
   mediaSession(engine, implementation);
 }
 

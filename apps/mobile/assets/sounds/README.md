@@ -1,6 +1,6 @@
-# Transition sounds
+# Deck sounds
 
-Both are cut from one recording of a real deck: **"Tape Recorder, Insert/Eject | Sound
+All three are cut from one recording of a real deck: **"Tape Recorder, Insert/Eject | Sound
 Effect" by Don Larkin Sounds** (https://www.youtube.com/watch?v=epUgGzOvBpk, published
 2021-11-10), a cassette being put into a Panasonic tape recorder and ejected.
 
@@ -16,7 +16,10 @@ their place.
 - `tone-day.m4a`, 1.68 s of sound: when playback crosses into another day. The start of the
   recording (0.15 to 1.77 s): two small clicks, a clunk, a pause, the main clunk.
 
-How they were cut (the two channels are mixed to one **before** the 60 ms of silence is put
+- `key.m4a`, 0.13 s of sound: a key of the deck (PLAY, STOP, a recording saved). The main clunk
+  of `tone-day.m4a`, cut from that file.
+
+How the two transition sounds were cut (the two channels are mixed to one **before** the 60 ms of silence is put
 in front; the other way round delays one channel only and every click is heard twice):
 
 ```sh
@@ -31,7 +34,15 @@ ffmpeg -ss 0.15 -t 1.62 -i source.wav \
 Each peaks at -1 dBFS and is played at half volume. The sound itself is otherwise as
 recorded.
 
-Both are then padded with silence to about 6 s, and `silence.m4a` is 6 s of nothing. The
+The key, with only 20 ms of silence in front, since it answers a press:
+
+```sh
+ffmpeg -ss 1.15 -t 0.13 -i tone-day.m4a \
+  -af "pan=mono|c0=c0,afade=t=in:d=0.003,afade=t=out:st=0.10:d=0.03,adelay=20:all=1,volume=0.2dB" \
+  -ar 48000 -c:a aac -b:a 96k key.m4a
+```
+
+The two transition sounds are then padded with silence to about 6 s, and `silence.m4a` is 6 s of nothing. The
 player times the pause between two entries by how far this sound has played (up to 5.6 s):
 a JavaScript timer does not run while the phone is locked, and a playing sound's reports do.
 The padding is joined on with the sound's own packets copied, not encoded again:

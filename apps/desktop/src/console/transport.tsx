@@ -19,6 +19,7 @@ import { useAppState, useDiary } from "../lib/app-state";
 import { chromeActions } from "../lib/chrome";
 import { formatRate } from "../lib/format";
 import { useStore } from "../lib/store";
+import { pressPlayPause, pressStop } from "../player/key-sound";
 import { playback, player } from "../player/state";
 import { menuHeight } from "../ui/chrome";
 import { Key } from "../ui/kit";
@@ -75,14 +76,14 @@ export function Transport() {
           legend={t("deck.play")}
           width={80}
           disabled={recording || (!listedForPlay && status !== "paused")}
-          onClick={() => playback.playPause()}
+          onClick={pressPlayPause}
         />
       )}
       <ConsoleKey
         icon={<Square className={clsx(ICON, "text-ink")} {...FILLED} />}
         legend={t("deck.stop")}
         disabled={!isPlaying}
-        onClick={() => playback.stop()}
+        onClick={pressStop}
       />
       <ConsoleKey
         icon={<Skip15 forward />}

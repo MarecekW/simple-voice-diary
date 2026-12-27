@@ -13,6 +13,7 @@ import { router } from "expo-router";
 import { tendCache } from "~/lib/cache";
 import { onBeforeSignOut } from "~/lib/engine";
 import { done, gone, thump, tick } from "~/lib/haptics";
+import { hushKeySound, keySound } from "~/lib/key-sound";
 import {
   getPlayerSnapshot,
   pause as pausePlayback,
@@ -101,6 +102,7 @@ async function perform(effect: RecordEffect): Promise<void> {
     const { status } = getPlayerSnapshot();
     interruptedPlayback = status === "playing" || status === "loading";
     if (interruptedPlayback) pausePlayback();
+    hushKeySound();
     const result = await begin();
     if (result === "started") {
       if (snapshot.state.phase === "idle") {
@@ -152,6 +154,8 @@ async function perform(effect: RecordEffect): Promise<void> {
       stopPlayback();
       done();
       set({ hint: "saved" });
+      // Not when the system took the finger away, nor when REC is already down again.
+      if (effect.interrupted !== true && snapshot.state.phase === "idle") keySound();
     } else {
       // The key was held, but the microphone never came on in time. Unless the failed
       // start has already said why, say that nothing was recorded.

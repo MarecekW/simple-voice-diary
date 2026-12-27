@@ -203,13 +203,13 @@ Issues and pull requests are welcome. Start with [`CLAUDE.md`](CLAUDE.md): the r
 
 ## 🙏 Credits
 
-Transition sounds cut from _"Tape Recorder, Insert/Eject | Sound Effect"_ by [**Don Larkin Sounds**](https://www.youtube.com/watch?v=epUgGzOvBpk).
+Deck sounds cut from _"Tape Recorder, Insert/Eject | Sound Effect"_ by [**Don Larkin Sounds**](https://www.youtube.com/watch?v=epUgGzOvBpk).
 
 <br/>
 
 ## 📜 License
 
-Released under the [MIT](LICENSE) license, except the two transition sounds, which are Don Larkin Sounds' (see Credits) and not covered by it. The apps and the server image include third-party code and fonts under their own licenses. Their notices, `THIRD_PARTY_NOTICES.md`, are attached to every [release](https://github.com/MarecekW/simple-voice-diary/releases) and packed inside the desktop app; `npm run notices:generate` writes them locally.
+Released under the [MIT](LICENSE) license, except the three deck sounds, which are Don Larkin Sounds' (see Credits) and not covered by it. The apps and the server image include third-party code and fonts under their own licenses. Their notices, `THIRD_PARTY_NOTICES.md`, are attached to every [release](https://github.com/MarecekW/simple-voice-diary/releases) and packed inside the desktop app; `npm run notices:generate` writes them locally.
 
 <br/>
 
