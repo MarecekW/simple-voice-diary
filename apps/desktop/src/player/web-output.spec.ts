@@ -20,4 +20,9 @@ describe("the position shown", () => {
     expect(shownPosition(5, 5.8)).toBe(5.8);
     expect(shownPosition(5, 7)).toBe(7);
   });
+
+  it("allows for the speed: at 2 the head start is twice as far into the entry", () => {
+    expect(shownPosition(0, 0.208, 2)).toBeCloseTo(2 * shownPosition(0, 0.104));
+    expect(shownPosition(0, 1.6, 2)).toBe(1.6);
+  });
 });

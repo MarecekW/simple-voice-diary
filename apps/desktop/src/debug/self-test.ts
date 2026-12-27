@@ -64,7 +64,7 @@ async function check(url: string) {
   return report;
 }
 
-/** Whether the app may play a sound it ships: heard to its end, or (the long ones) begun. */
+/** Whether the app may play a sound it ships: it begins and moves on. */
 async function plays(url: string): Promise<string> {
   const audio = new Audio(url);
   audio.volume = 0.02;

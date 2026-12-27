@@ -4,6 +4,7 @@
 import { emit, listen } from "@tauri-apps/api/event";
 
 import { type PlayerState, player, playback } from "./state";
+import { TRUSTED_AFTER } from "./web-output";
 
 interface Report {
   state: PlayerState;
@@ -38,15 +39,17 @@ export function relayPlayer(): () => void {
 /** In the panel: follows the diary window's player. */
 export async function followPlayer(): Promise<void> {
   let last: Report | null = null;
-  // Where playing began. The counter runs on only from a report past it: until then the sound
-  // has not come, and the counter would have to go back.
+  // Where playing began. Near it the place moves slower than the clock (`shownPosition`): a
+  // counter that ran on from a report there would have to go back at the next one.
   let began = 0;
   const request = (what: Request) => void emit("player-request", what);
   playback.pause = () => request("pause");
   playback.resume = () => request("resume");
   playback.livePosition = () => {
     if (!last) return 0;
-    const runs = last.state.status === "playing" && last.position !== began;
+    const runs =
+      last.state.status === "playing" &&
+      Math.abs(last.position - began) >= TRUSTED_AFTER * last.state.rate;
     const running = runs ? (Date.now() - last.at) / 1000 : 0;
     return last.position + running * last.state.rate;
   };
