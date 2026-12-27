@@ -25,10 +25,10 @@
     "forward15": "+15 s",
     "fetching": "{percent, number}%",
     "missed": {
-      "failed": "Could not fetch it. Try again in a moment.",
+      "failed": "Could not fetch it. Try again.",
       "offline": "Not on this Mac. Plays when online."
     },
-    "notSeekable": "Recorded here: no skipping until it is synced.",
+    "notSeekable": "No skipping until it is synced.",
     "recordingSince": "Recording since {time}",
     "seek": "Place in the entry"
   },
@@ -193,12 +193,12 @@
     "title": "One thing to allow"
   },
   "record": {
-    "allowedPressAgain": "Microphone allowed. Press again to record.",
-    "permissionDeniedMac": "Microphone not allowed. Click here for System Settings.",
-    "signInFirst": "Nobody is signed in. Open the diary to sign in.",
+    "allowedPressAgain": "Microphone allowed. Press again.",
+    "permissionDeniedMac": "Microphone not allowed. See Settings.",
+    "signInFirst": "Not signed in. Open the diary.",
     "saved": "Saved.",
     "tooShortClick": "Too short. Nothing was saved.",
-    "microphoneSilent": "Nothing is coming from the microphone. Windows' privacy settings may be blocking it."
+    "microphoneSilent": "No sound. Microphone may be blocked."
   },
   "hotkey": {
     "placeholder": "Record Shortcut",
@@ -272,9 +272,6 @@
         "offline": "This computer has no connection. Everything you record is kept here and sent when it is back.",
         "unreachable": "This computer is online but the server does not answer: it may be down, or the VPN that leads to it may be off. Everything you record is kept here and sent when it answers."
       }
-    },
-    "record": {
-      "permissionDeniedMac": "Microphone not allowed. Allow it in the system's privacy settings."
     },
     "toast": {
       "notKeptMac": "Not saved on this computer",

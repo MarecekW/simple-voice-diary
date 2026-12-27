@@ -6,7 +6,7 @@ import { Dimensions, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
-import { DISPLAY_HEIGHT } from "~/components/deck-parts";
+import { DISPLAY_HEIGHT, DISPLAY_TEXT } from "~/components/deck-parts";
 import { Mono } from "~/components/ui/text";
 import { getPlayerHead, getPlayerSnapshot, subscribePlayer } from "~/lib/player";
 import { getStrip, stripBegin, stripDrag, stripEnd, subscribeStrip } from "~/lib/strip-controller";
@@ -162,7 +162,11 @@ export function DeckDisplay({ children }: { children: ReactNode }) {
 /** The display's counter while playing. It alone follows the player's twenty reports a second. */
 export function PlayCounter() {
   const elapsedMs = useSyncExternalStore(subscribePlayer, () => getPlayerSnapshot().elapsedMs);
-  return <Mono className="font-mono-medium text-title">{clock(elapsedMs)}</Mono>;
+  return (
+    <Mono {...DISPLAY_TEXT} className="font-mono-medium text-title">
+      {clock(elapsedMs)}
+    </Mono>
+  );
 }
 
 /** The display's progress bar: a row of segments, lit up to where playback is. */

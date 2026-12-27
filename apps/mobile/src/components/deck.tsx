@@ -29,7 +29,16 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 
 import { formatDuration } from "@repo/core";
 import { DeckDisplay, PlayCounter, PlaySegments } from "~/components/deck-display";
-import { KEY, KEYS_HEIGHT, KEYS_TOP, Lamp, Legend, REC, REC_BOTTOM } from "~/components/deck-parts";
+import {
+  DISPLAY_TEXT,
+  KEY,
+  KEYS_HEIGHT,
+  KEYS_TOP,
+  Lamp,
+  Legend,
+  REC,
+  REC_BOTTOM,
+} from "~/components/deck-parts";
 import { RecordPanel } from "~/components/record-panel";
 import { hardColors, hardSurface } from "~/components/ui/button";
 import { Sheet } from "~/components/ui/sheet";
@@ -312,18 +321,23 @@ export function Deck({
             <View className="min-w-0 flex-1 gap-0.5">
               <View className="h-5 flex-row items-center gap-2">
                 <Lamp color={lamp.color} word={lamp.word} />
-                <Text className="flex-1 text-caption text-muted" numberOfLines={1}>
+                <Text
+                  {...DISPLAY_TEXT}
+                  className="flex-1 text-caption text-muted"
+                  numberOfLines={1}
+                >
                   {playing ? (playingPlace ?? NO_TRACK) : NO_TRACK}
                 </Text>
                 {/* The speed, when it is not the normal one. It can be chosen before anything
                     plays, for what is played next. */}
-                <Mono className="text-caption font-mono-medium text-accent">
+                <Mono {...DISPLAY_TEXT} className="text-caption font-mono-medium text-accent">
                   {(playback.heldRate ?? playback.rate) !== 1
                     ? t("deck.rate", { rate: playback.heldRate ?? playback.rate })
                     : ""}
                 </Mono>
               </View>
               <Text
+                {...DISPLAY_TEXT}
                 className={
                   missedNote !== undefined
                     ? "h-5 text-caption text-accent"
@@ -354,7 +368,11 @@ export function Deck({
           </View>
           <View className="h-4 flex-row items-center gap-2">
             <PlaySegments color={lamp.color} />
-            <Mono className="w-12 text-right text-caption text-muted" style={{ lineHeight: 16 }}>
+            <Mono
+              {...DISPLAY_TEXT}
+              className="w-12 text-right text-caption text-muted"
+              style={{ lineHeight: 16 }}
+            >
               {formatDuration(playing ? playback.durationMs : 0)}
             </Mono>
           </View>

@@ -248,7 +248,9 @@ export default function EntryScreen() {
               placeholder={t("day.untitled")}
               placeholderTextColor={palette.muted}
               accessibilityLabel={t("entry.name")}
-              className="h-12 px-3 font-sans text-body font-semibold text-ink"
+              textAlignVertical="center"
+              style={{ includeFontPadding: false }}
+              className="h-12 px-3 py-0 font-sans text-body font-semibold text-ink"
             />
           </Panel>
 
@@ -370,7 +372,9 @@ export default function EntryScreen() {
                   placeholder={t("entry.addTag")}
                   placeholderTextColor={palette.muted}
                   accessibilityLabel={t("entry.addTag")}
-                  className="h-11 flex-1 rounded-control border border-border bg-surface px-3 font-sans text-body text-ink"
+                  textAlignVertical="center"
+                  style={{ includeFontPadding: false }}
+                  className="h-11 flex-1 rounded-control border border-border bg-surface px-3 py-0 font-sans text-body text-ink"
                 />
                 <Button
                   label={t("entry.add")}

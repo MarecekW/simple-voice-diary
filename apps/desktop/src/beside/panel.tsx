@@ -66,7 +66,9 @@ function Display() {
           </span>
         </span>
       </div>
-      <div className="h-[18px] truncate text-[13px] font-medium text-ink">{useLine()}</div>
+      <div className="h-[18px] truncate text-[13px] font-medium leading-[18px] text-ink">
+        {useLine()}
+      </div>
       {recording ? (
         <RecordCounter since={recording.startedAtMs} className={COUNTER} />
       ) : (

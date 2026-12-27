@@ -7,11 +7,20 @@ export const REC = { width: 64, height: 44 };
 export const KEYS_HEIGHT = 76;
 export const KEYS_TOP = 10;
 export const DISPLAY_HEIGHT = 88;
+/**
+ * For every text in the display window and under the keys: their places have a fixed size, so
+ * text enlarged by the system's setting would be cut off.
+ */
+export const DISPLAY_TEXT = { allowFontScaling: false } as const;
 /** How far REC's bottom edge is from the bottom of the deck. The key never moves. */
 export const REC_BOTTOM = KEYS_HEIGHT - KEYS_TOP - REC.height;
 
 export function Legend({ children }: { children: string }) {
-  return <Mono className="text-[9px] font-mono-medium uppercase text-muted">{children}</Mono>;
+  return (
+    <Mono {...DISPLAY_TEXT} className="text-[9px] font-mono-medium uppercase text-muted">
+      {children}
+    </Mono>
+  );
 }
 
 /** The display's lamp and word: one fixed slot; only the colour and the word change. */
@@ -19,7 +28,7 @@ export function Lamp({ color, word }: { color: string; word: string }) {
   return (
     <View className="w-[72px] flex-row items-center gap-2">
       <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
-      <Mono className="font-mono-medium text-caption uppercase" numberOfLines={1}>
+      <Mono {...DISPLAY_TEXT} className="font-mono-medium text-caption uppercase" numberOfLines={1}>
         {word}
       </Mono>
     </View>

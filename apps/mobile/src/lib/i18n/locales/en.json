@@ -52,12 +52,12 @@
   },
   "record": {
     "hold": "Hold to record",
-    "tooShort": "Too short. Hold the key to record.",
+    "tooShort": "Too short. Hold to record.",
     "endedSaved": "Recording ended and saved.",
     "cancelled": "Recording discarded.",
     "stop": "Stop and save",
-    "permissionDenied": "Microphone not allowed. Tap here to open settings.",
-    "lowStorage": "Not enough free space to record.",
+    "permissionDenied": "Microphone off. Tap to allow.",
+    "lowStorage": "Not enough space to record.",
     "discard": "Discard recording",
     "lockedLabel": "Locked: recording hands-free",
     "lockLabel": "Slide up to lock",
@@ -261,8 +261,8 @@
     "backLabel": "Slide up to go back",
     "autoplayDays": "Play the next day automatically",
     "missed": {
-      "offline": "Not on this device. Plays when online.",
-      "failed": "Could not fetch it. Try again in a moment."
+      "offline": "Not here. Plays when online.",
+      "failed": "Could not fetch it. Try again."
     }
   },
   "trash": {
