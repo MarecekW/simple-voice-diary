@@ -57,7 +57,7 @@ export class EntriesRepo {
     const last = tx
       .select({ position: max(entryTags.position) })
       .from(entryTags)
-      .where(eq(entryTags.entryId, entryId))
+      .where(and(eq(entryTags.userId, userId), eq(entryTags.entryId, entryId)))
       .get();
     tx.insert(entryTags)
       .values({ entryId, userId, nameNorm, position: (last?.position ?? -1) + 1 })

@@ -8,6 +8,8 @@ const SLIDE = "transform 180ms ease-out";
 /** How near an edge of the scrolled part a pointer scrolls it, and how far with each frame. */
 const EDGE = 36;
 const SCROLL_STEP = 6;
+/** How far a pointer goes before it moves a row: a press alone gives no order. */
+const MOVED = 4;
 
 interface Drag {
   key: string;
@@ -15,6 +17,8 @@ interface Drag {
   /** Where in the row it was taken. */
   grab: number;
   pointerY: number;
+  takenAt: number;
+  hasMoved: boolean;
   height: number;
   place: number;
   frame: number;
@@ -73,7 +77,7 @@ export function useRowDrag({
     if (d === null || !el || !list) return;
     const from = d.keys.indexOf(d.key);
     const scroller = list.closest<HTMLElement>(".overflow-y-auto");
-    if (scroller) {
+    if (scroller && d.hasMoved) {
       const box = scroller.getBoundingClientRect();
       if (d.pointerY < box.top + EDGE && d.place > 0) scroller.scrollTop -= SCROLL_STEP;
       if (d.pointerY > box.bottom - EDGE && d.place < d.keys.length - 1)
@@ -83,11 +87,12 @@ export function useRowDrag({
     // counts from the list, which is positioned for that.
     const top = d.pointerY - d.grab - list.getBoundingClientRect().top;
     el.style.transform = `translateY(${String(top - el.offsetTop)}px)`;
-    d.place = placeOf(
-      d.keys.map(() => d.height),
-      from,
-      top - from * d.height,
-    );
+    if (d.hasMoved)
+      d.place = placeOf(
+        d.keys.map(() => d.height),
+        from,
+        top - from * d.height,
+      );
     d.keys.forEach((key, i) => {
       const other = rows.current.get(key);
       if (!other || key === d.key) return;
@@ -135,6 +140,8 @@ export function useRowDrag({
           keys,
           grab: e.clientY - el.getBoundingClientRect().top,
           pointerY: e.clientY,
+          takenAt: e.clientY,
+          hasMoved: false,
           height: header.offsetHeight,
           place: keys.indexOf(key),
           frame: 0,
@@ -144,7 +151,10 @@ export function useRowDrag({
         drag.current.frame = requestAnimationFrame(follow);
       },
       onPointerMove: (e: PointerEvent) => {
-        if (drag.current) drag.current.pointerY = e.clientY;
+        const d = drag.current;
+        if (d === null) return;
+        d.pointerY = e.clientY;
+        d.hasMoved ||= Math.abs(e.clientY - d.takenAt) > MOVED;
       },
       onPointerUp: () => {
         end((d, from) => {

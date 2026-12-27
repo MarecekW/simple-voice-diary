@@ -26,18 +26,22 @@ const SLIDE_MS = 180;
 /** How near an edge of the page a finger scrolls it, and how far with each frame. */
 const EDGE = 72;
 const SCROLL_STEP = 7;
+/** How far a finger goes before it moves a row: a hold alone gives no order. */
+const MOVED = 4;
 const NONE = -1;
 
 export type PageScroll = { ref: AnimatedRef<ScrollView>; y: SharedValue<number> };
 
 export function useDragList({
   keys,
+  disabled,
   open,
   scroll,
   onLift,
   onOrder,
 }: {
   keys: readonly string[];
+  disabled: boolean;
   /** The row whose fold is open; it is shut as a row is lifted. */
   open: string | undefined;
   scroll: PageScroll;
@@ -54,11 +58,14 @@ export function useDragList({
    */
   const [turn, setTurn] = useState(0);
   const liftedIn = useSharedValue(NONE);
+  /** Counted, as a lift and its drop may reach React together and leave `lifted` as it was. */
+  const [drops, setDrops] = useState(0);
   /** A row's height with its fold shut; all have the same. */
   const height = useSharedValue(0);
   const from = useSharedValue(NONE);
   const to = useSharedValue(NONE);
   const settling = useSharedValue(false);
+  const hasMoved = useSharedValue(false);
   const finger = useSharedValue(0);
   const fingerY = useSharedValue(0);
   const scrolledAt = useSharedValue(0);
@@ -71,11 +78,13 @@ export function useDragList({
     () =>
       from.get() === NONE || settling.get()
         ? to.get()
-        : placeOf(
-            new Array<number>(count).fill(height.get()),
-            from.get(),
-            finger.get() + scroll.y.get() - scrolledAt.get() + foldAbove.get(),
-          ),
+        : !hasMoved.get()
+          ? from.get()
+          : placeOf(
+              new Array<number>(count).fill(height.get()),
+              from.get(),
+              finger.get() + scroll.y.get() - scrolledAt.get() + foldAbove.get(),
+            ),
     (place) => {
       if (place === to.get()) return;
       to.set(place);
@@ -83,7 +92,7 @@ export function useDragList({
     },
   );
   const frame = useFrameCallback(() => {
-    if (from.get() === NONE || settling.get()) return;
+    if (from.get() === NONE || settling.get() || !hasMoved.get()) return;
     const page = measure(scroll.ref);
     if (page === null) return;
     const up = fingerY.get() < page.pageY + EDGE && to.get() > 0;
@@ -103,12 +112,13 @@ export function useDragList({
     onLift();
     frame.setActive(true);
   };
-  const drop = (at: number, place: number): void => {
-    if (lifted !== undefined && at !== place) {
-      setTurn(turn + 1);
-      onOrder(moved(lifted.keys, at, place));
+  const drop = (order: readonly string[], at: number, place: number): void => {
+    if (at !== place) {
+      setTurn((now) => now + 1);
+      onOrder(moved(order, at, place));
     }
     setLifted(undefined);
+    setDrops((now) => now + 1);
   };
   const order = keys.join("\n");
   // What the places were counted in has changed under the finger: a tag came or went.
@@ -125,18 +135,22 @@ export function useDragList({
     to.set(NONE);
     finger.set(0);
     settling.set(false);
-  }, [isLifted, frame, from, to, finger, settling]);
+    hasMoved.set(false);
+  }, [isLifted, drops, hasMoved, frame, from, to, finger, settling]);
 
   const gestureFor = (key: string, index: number) => {
     const isBelowOpen = open !== undefined && keys.indexOf(open) < index;
     return Gesture.Pan()
       .activateAfterLongPress(HOLD_MS)
       .minDistance(ONLY_BY_HOLD)
-      .enabled(count > 1 && (lifted === undefined || lifted.key === key))
+      .enabled(!disabled && count > 1 && (lifted === undefined || lifted.key === key))
       .onStart((e) => {
+        // The drop before is not drawn yet.
+        if (from.get() !== NONE) return;
         foldAbove.set(isBelowOpen ? fold.get() : 0);
         scrolledAt.set(scroll.y.get());
         finger.set(0);
+        hasMoved.set(false);
         fingerY.set(e.absoluteY);
         to.set(index);
         liftedIn.set(turn);
@@ -144,17 +158,21 @@ export function useDragList({
         scheduleOnRN(lift, key);
       })
       .onUpdate((e) => {
+        if (from.get() !== index || settling.get()) return;
         finger.set(e.translationY);
+        if (Math.abs(e.translationY) > MOVED) hasMoved.set(true);
         fingerY.set(e.absoluteY);
       })
-      .onFinalize(() => {
+      .onFinalize((_e, isLetGo) => {
         if (from.get() !== index || settling.get()) return;
         settling.set(true);
-        const place = to.get();
+        // Taken from the finger, by a call say: back to where it was.
+        const place = isLetGo ? to.get() : index;
+        to.set(place);
         const rest =
           (place - index) * height.get() - (scroll.y.get() - scrolledAt.get()) - foldAbove.get();
         finger.set(
-          withTiming(rest, { duration: SLIDE_MS }, () => scheduleOnRN(drop, index, place)),
+          withTiming(rest, { duration: SLIDE_MS }, () => scheduleOnRN(drop, keys, index, place)),
         );
       });
   };

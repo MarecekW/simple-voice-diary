@@ -30,3 +30,4 @@ export * from "./version/compare";
 export * from "./tags/colors";
 export * from "./tags/order";
 export * from "./tags/paints";
+export * from "./read-again";

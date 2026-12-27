@@ -97,6 +97,7 @@ export function EntryTags({
   };
   const list = useDragList({
     keys: shown,
+    disabled: deleted,
     open: opened,
     scroll,
     onLift: () => setOpened(undefined),
@@ -147,7 +148,7 @@ export function EntryTags({
               tag={tagOf(name)}
               open={opened === name}
               disabled={deleted}
-              movable={shown.length > 1}
+              movable={!deleted && shown.length > 1}
               drawn={list.foldOf(name)}
               hold={(header) => (
                 <DragHold list={list} rowKey={name} index={index}>

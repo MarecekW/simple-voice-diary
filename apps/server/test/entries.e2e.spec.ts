@@ -179,6 +179,14 @@ describe("entries", () => {
       expect(res.body.entry.tags[0]).toBe("tag 29");
     });
 
+    it("ignores a name no tag can have, as any it does not know", async () => {
+      await createEntry(t, me.token, id(1));
+      await put(id(1), { tagsAdd: ["a", "b"] });
+      const res = await put(id(1), { tagsOrder: ["\u202Ex", "b", "a"] });
+      expect(res.status).toBe(200);
+      expect(res.body.entry.tags).toEqual(["b", "a"]);
+    });
+
     it("refuses more than the allowed number of tags and changes nothing", async () => {
       await createEntry(t, me.token, id(1));
       await put(id(1), { tagsAdd: Array.from({ length: 30 }, (_, i) => `tag ${i}`) });

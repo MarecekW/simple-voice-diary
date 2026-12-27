@@ -111,7 +111,8 @@ export const PutEntrySchema = z
       .meta({ description: "Tags as typed." }),
     tagsRemove: z.array(KnownTag).max(LIMITS.tagsPerEntry).optional(),
     tagsOrder: z
-      .array(KnownTag)
+      // Any name: an unknown one is ignored, and one refused would hold back the whole edit.
+      .array(z.string().min(1).max(400))
       // A device can hold more than an entry may have, until it has heard of a removal elsewhere.
       .max(LIMITS.tagsPerEntry * 2)
       .optional()

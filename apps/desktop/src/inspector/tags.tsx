@@ -193,14 +193,13 @@ function TagRow({
   const { t } = useTranslation();
   return (
     <div
-      className="border-b border-border"
       onKeyDown={(e) => {
         if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
         e.preventDefault();
         onMove(e.key === "ArrowUp" ? -1 : 1);
       }}
     >
-      <div className="flex">
+      <div className="flex border-b border-border">
         {grip && (
           <span
             {...grip}
@@ -241,7 +240,7 @@ function TagRow({
         </button>
       </div>
       <Fold open={isOpen}>
-        <div className="flex flex-col gap-1.5 px-3 pb-3 pt-1.5">
+        <div className="flex flex-col gap-1.5 border-b border-border px-3 pb-3 pt-1.5">
           <div className="grid grid-cols-5 gap-1.5">
             {[...PALE_TAG_COLORS, ...STRONG_TAG_COLORS].map((color) => (
               <button
