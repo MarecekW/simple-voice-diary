@@ -17,7 +17,7 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg";
 
 /** One table of sizes, so a control beside a button can match it exactly. */
-const BUTTON_SIZES: Record<
+export const BUTTON_SIZES: Record<
   ButtonSize,
   { height: number; paddingX: number; text: string; icon: number }
 > = {

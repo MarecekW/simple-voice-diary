@@ -8,6 +8,7 @@ import { playback } from "../player/state";
 import { appState } from "./app-state";
 import { core } from "./ipc";
 import { press } from "./keys";
+import { searchActions } from "./search";
 import { type Place, uiActions } from "./ui";
 
 const RATES = [1, 1.25, 1.5, 2];
@@ -80,14 +81,26 @@ export async function installMenus(mac: boolean): Promise<void> {
       await PredefinedMenuItem.new({ item: "Quit" }),
     ],
   });
+  const find = await item(
+    t("menus.find"),
+    () => {
+      void core.openDiary();
+      searchActions.open();
+    },
+    "CmdOrCtrl+F",
+  );
   // The fields need the system's editing keys (⌘C, ⌘V…), which come from this menu.
   const edit = await Submenu.new({
     text: t("menus.edit"),
-    items: await Promise.all(
-      (["Undo", "Redo", "Separator", "Cut", "Copy", "Paste", "SelectAll"] as const).map((name) =>
-        PredefinedMenuItem.new({ item: name }),
-      ),
-    ),
+    items: [
+      ...(await Promise.all(
+        (["Undo", "Redo", "Separator", "Cut", "Copy", "Paste", "SelectAll"] as const).map((name) =>
+          PredefinedMenuItem.new({ item: name }),
+        ),
+      )),
+      await separator(),
+      find,
+    ],
   });
   const menus = [
     ...(mac ? [app] : []),
@@ -129,6 +142,7 @@ export async function installMenus(mac: boolean): Promise<void> {
     void record.setText(t(recording ? "menubar.stop" : "menubar.record"));
     void saveAndName.setEnabled(open && recording);
     void discard.setEnabled(open && recording);
+    void find.setEnabled(open && !recording);
   };
   follow();
   appState.subscribe(follow);

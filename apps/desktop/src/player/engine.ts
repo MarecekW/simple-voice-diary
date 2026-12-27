@@ -56,6 +56,8 @@ export interface PlayerDeps {
   sourceOf: (item: PlayItem) => Promise<PlaySource | null>;
   /** Asked, at the end of a day, for the day that follows the entry just played. */
   followingDay: (lastId: string) => PlayItem[];
+  /** Asked before each entry of a longer queue: one deleted since the queue was made is passed over. */
+  isDeleted: (id: string) => boolean;
   settings: () => PlaybackPrefs;
   /** Where the two autoplay switches are kept, on this computer. */
   stored: { get(key: string): string | null; set(key: string, value: string): void };
@@ -91,6 +93,7 @@ export class Player {
       entryId: null,
       position: 0,
       count: 0,
+      source: null,
       elapsed: 0,
       duration: 0,
       seekable: false,
@@ -129,7 +132,10 @@ export class Player {
   }
 
   /** Starts playing these entries in order, replacing whatever was playing. */
-  play(items: PlayItem[], options: { from?: number; at?: number; alone?: boolean } = {}): void {
+  play(
+    items: PlayItem[],
+    options: { from?: number; at?: number; alone?: boolean; source?: string } = {},
+  ): void {
     if (items.length === 0) return;
     this.run += 1;
     this.alone = options.alone ?? false;
@@ -139,8 +145,14 @@ export class Player {
     this.queue = items;
     this.index = (options.from ?? 0) - 1;
     this.startAt = options.at ?? 0;
-    this.set({ count: items.length, status: "loading", elapsed: 0, duration: 0 });
-    void this.advance(this.run, false);
+    this.set({
+      count: items.length,
+      source: options.source ?? null,
+      status: "loading",
+      elapsed: 0,
+      duration: 0,
+    });
+    void this.advance(this.run);
   }
 
   pause(): void {
@@ -174,6 +186,7 @@ export class Player {
       entryId: null,
       position: 0,
       count: 0,
+      source: null,
       elapsed: 0,
       duration: 0,
       seekable: false,
@@ -189,7 +202,7 @@ export class Player {
   next(): void {
     if (this.state.status === "idle") return;
     this.restart();
-    void this.advance(this.run, true, true);
+    void this.advance(this.run, { after: true, byHand: true });
   }
 
   /**
@@ -199,12 +212,15 @@ export class Player {
   previous(): void {
     if (this.state.status === "idle") return;
     this.restart();
+    const back = this.index;
     this.index = Math.max(-1, this.index - (this.state.elapsed > BACK_RESTARTS_AFTER ? 1 : 2));
-    void this.advance(this.run, false);
+    void this.advance(this.run, { back });
   }
 
   private restart(): void {
     this.run += 1;
+    // A place to go on from was for the entry that was loading.
+    this.startAt = 0;
     this.holdWhenLoaded = false;
     this.output.pause();
     this.output.stopStep();
@@ -275,16 +291,34 @@ export class Player {
 
   private finished(): void {
     if (this.state.status !== "playing") return;
-    if (this.state.autoplay) void this.advance(this.run, true);
+    if (this.state.autoplay) void this.advance(this.run, { after: true });
     else this.stop();
   }
 
   /**
    * Plays the next entry of the queue that has audio; ends when there is none left. `byHand`:
-   * NEXT was pressed, which goes into the next day whatever "next day" is set to.
+   * NEXT was pressed, which goes into the next day whatever "next day" is set to. `back`: BACK was
+   * pressed at this place in the queue, so one that cannot be played is passed over toward the start.
    */
-  private async advance(forRun: number, afterAnEntry: boolean, byHand = false): Promise<void> {
-    let after = afterAnEntry;
+  private async advance(
+    forRun: number,
+    {
+      after = false,
+      byHand = false,
+      back,
+    }: { after?: boolean; byHand?: boolean; back?: number } = {},
+  ): Promise<void> {
+    const left = this.current;
+    const passOver = () => {
+      this.startAt = 0;
+      if (back === undefined) return;
+      if (this.index > 0) this.index -= 2;
+      else {
+        // Nothing before it can be played: the one it went back from starts again.
+        this.index = back - 1;
+        back = undefined;
+      }
+    };
     while (forRun === this.run) {
       const previous = this.current;
       this.index += 1;
@@ -302,6 +336,10 @@ export class Player {
         this.stop();
         return;
       }
+      if (this.queue.length > 1 && this.deps.isDeleted(item.id)) {
+        passOver();
+        continue;
+      }
       this.set({
         status: "loading",
         entryId: item.id,
@@ -314,8 +352,8 @@ export class Player {
       });
       // The pause marks the step from one entry to the next; the next one loads meanwhile.
       const found = this.deps.sourceOf(item);
-      if (after && previous) {
-        const kind = previous.day === item.day ? "entry" : "day";
+      if (after && left) {
+        const kind = left.day === item.day ? "entry" : "day";
         const prefs = this.deps.settings();
         const untilMs = stepMs(kind, prefs);
         if (untilMs > 0) {
@@ -337,6 +375,7 @@ export class Player {
           if (this.state.missedAt === now) this.set({ missedAt: null });
         }, MISSED_SHOWN_MS);
         after = false;
+        passOver();
         continue;
       }
       await this.start(item, source, forRun);

@@ -1,7 +1,7 @@
 // The diary as one endless list: the newest entry at the top, a heading for each
 // day, and a date scrubber at the right edge that names the day while the list moves and can
 // be grabbed, as in a photos app.
-import { cardHeight, itemAt, type AudioFile, type Tag, type TimelineItem } from "@repo/core";
+import { itemAt, type AudioFile, type SearchQuery, type Tag, type TimelineItem } from "@repo/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -26,11 +26,13 @@ import { EntryRow, ROW_GAP, TIME_COLUMN, type RowRect } from "~/components/entry
 import { RowHeight } from "~/components/row-height";
 import { Mono, Text } from "~/components/ui/text";
 import { useNotPlayableOffline } from "~/lib/cache";
+import { cardHeightFor } from "~/lib/card-room";
 import { formatDay, useElapsed } from "~/lib/dates";
+import { useTextScale } from "~/lib/text-scale";
 import { useRefresh } from "~/lib/use-refresh";
 
 // Every row's height is known before it is drawn (a heading, the now-line, or a card whose
-// height comes from the recording's length), so the list can jump anywhere at once.
+// height comes from the recording's length and what is written on it), so the list can jump anywhere at once.
 const DAY_HEIGHT = 48;
 const NOW_HEIGHT = 24;
 /** The line under the oldest entry that says the list ends here. */
@@ -42,6 +44,8 @@ const THUMB = 44;
 const SCRUB_FROM = 1.5;
 /** How often the recording in progress is measured again. */
 const LIVE_STEP_MS = 1000;
+/** All its card says is that it is being recorded. */
+const LIVE_CARD = { hasTagLine: false, hasNote: false } as const;
 
 /**
  * A row whose height changes (the playing entry enlarged, the recording growing as it is
@@ -94,7 +98,8 @@ function LiveRow({
   children: (elapsedMs: number, height: number) => ReactNode;
 }) {
   const elapsedMs = useElapsed(since);
-  const height = cardHeight(elapsedMs + LIVE_STEP_MS) + GAP;
+  const textScale = useTextScale();
+  const height = cardHeightFor(elapsedMs + LIVE_STEP_MS, { ...LIVE_CARD, textScale }) + GAP;
   return (
     <Grow height={height} steady>
       {children(elapsedMs, height - GAP)}
@@ -209,6 +214,7 @@ function useLinger(ms: number): { moving: boolean; stir: () => void; settle: () 
 
 export function Timeline({
   items,
+  search,
   audio,
   lengths,
   tags,
@@ -225,6 +231,8 @@ export function Timeline({
 }: {
   /** Newest first, as `timelineItems` gives them. */
   items: TimelineItem[];
+  /** What the items were looked for by; undefined for the whole diary. */
+  search: SearchQuery | undefined;
   audio: Map<string, AudioFile>;
   /** Each entry's length, from this device's recording or the server's measurement. */
   lengths: Map<string, number>;
@@ -249,6 +257,7 @@ export function Timeline({
   const notPlayable = useNotPlayableOffline();
   const { t, i18n } = useTranslation();
   const refreshControl = useRefresh(onRefresh);
+  const textScale = useTextScale();
   const data = items;
   // The recording in progress is laid out at its smallest; its own row grows by itself
   // (`LiveRow`) and pushes the rows under it down.
@@ -258,10 +267,18 @@ export function Timeline({
     item === undefined
       ? 0
       : item.kind === "day"
-        ? DAY_HEIGHT
+        ? DAY_HEIGHT * textScale
         : item.kind === "now"
-          ? NOW_HEIGHT
-          : cardHeight(lengthOf(item.placed.entry.id) ?? 0) + GAP;
+          ? NOW_HEIGHT * textScale
+          : item.placed.entry.id === liveId
+            ? cardHeightFor(0, { ...LIVE_CARD, textScale }) + GAP
+            : cardHeightFor(lengthOf(item.placed.entry.id) ?? 0, {
+                hasTagLine:
+                  item.placed.recordedLater ||
+                  item.placed.entry.tags.some((name) => tags.has(name)),
+                hasNote: item.placed.entry.note !== null,
+                textScale,
+              }) + GAP;
   const offsets: number[] = [];
   let total = 0;
   for (const item of data) {
@@ -305,6 +322,25 @@ export function Timeline({
     });
   }, [list, playingId]);
 
+  // Something else is looked for: from the top again, faded in. Back in the whole diary: where
+  // it was left, or at the top when a recording closed the search and stands there.
+  const view = search === undefined ? "" : JSON.stringify({ ...search, text: search.text.trim() });
+  const shownView = useRef(view);
+  const diaryAt = useRef(0);
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
+  useEffect(() => {
+    if (shownView.current === view) return;
+    if (shownView.current === "") diaryAt.current = scrollY.get();
+    shownView.current = view;
+    list.current?.scrollToOffset({
+      offset: view === "" && liveId === undefined ? diaryAt.current : 0,
+      animated: false,
+    });
+    fade.set(0.25);
+    fade.set(withTiming(1, { duration: 220 }));
+  }, [view, liveId, list, scrollY, fade]);
+
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
   });
@@ -328,10 +364,16 @@ export function Timeline({
           offset: offsets[index] ?? 0,
           index,
         })}
+        style={fadeStyle}
         contentContainerStyle={{ paddingBottom: PADDING }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListFooterComponent={
           <View className="items-center justify-center px-8" style={{ height: END_HEIGHT }}>
-            <Text className="text-center text-caption text-muted">{t("timeline.end")}</Text>
+            {/* What was found is not where the diary begins. */}
+            {search === undefined ? (
+              <Text className="text-center text-caption text-muted">{t("timeline.end")}</Text>
+            ) : null}
           </View>
         }
         showsVerticalScrollIndicator={false}
@@ -346,7 +388,7 @@ export function Timeline({
         onMomentumScrollEnd={settle}
         renderItem={({ item }) =>
           item.kind === "day" ? (
-            <View className="flex-row items-end gap-3 px-4 pb-2" style={{ height: DAY_HEIGHT }}>
+            <View className="flex-row items-end gap-3 px-4 pb-2" style={{ height: heightOf(item) }}>
               {/* The day, large, as the list's landmark. Today is called so, with its date beside it. */}
               <Text className="font-bold text-title">{dayLabel(item.date)}</Text>
               {item.date === today ? (
@@ -356,10 +398,10 @@ export function Timeline({
               ) : null}
             </View>
           ) : item.kind === "now" ? (
-            <View className="flex-row items-center px-4" style={{ height: NOW_HEIGHT }}>
+            <View className="flex-row items-center px-4" style={{ height: heightOf(item) }}>
               <Mono
                 className="font-mono-medium text-caption text-accent"
-                style={{ width: TIME_COLUMN }}
+                style={{ width: TIME_COLUMN * textScale }}
               >
                 {nowTime}
               </Mono>
@@ -390,6 +432,7 @@ export function Timeline({
                 pending={audio.get(item.placed.entry.id)?.state === "pending"}
                 conflict={audio.get(item.placed.entry.id)?.state === "conflict"}
                 tags={item.placed.entry.tags.flatMap((name) => tags.get(name) ?? [])}
+                find={search}
                 play={item.placed.entry.id === playingId ? playState : undefined}
                 away={notPlayable(item.placed.entry.id)}
                 onPress={() => onPlay(item.placed.entry.id)}

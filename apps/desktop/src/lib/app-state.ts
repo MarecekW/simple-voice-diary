@@ -1,5 +1,6 @@
 // What the core says about itself (`AppState`), kept current by its `state` event, and the
 // diary's records, read again whenever it says `changed`.
+import { readAgain } from "@repo/core";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 
 import type { AppState } from "../generated/AppState";
@@ -24,10 +25,20 @@ export const queryClient = new QueryClient({
 
 const DIARY = ["diary"] as const;
 
+/** Resolves once what the core has now is what the views show. */
+export function readDiaryAgain(): Promise<void> {
+  const diary = { queryKey: DIARY };
+  return readAgain({
+    start: () => queryClient.invalidateQueries(diary),
+    isReading: () => queryClient.isFetching(diary) > 0,
+    join: () => queryClient.refetchQueries(diary, { cancelRefetch: false }),
+  });
+}
+
 /** Starts listening; resolves once the first state is in, so the first frame is right. */
 export async function connectToCore(): Promise<void> {
   await events.state((state) => appState.set(state));
-  await events.changed(() => void queryClient.invalidateQueries({ queryKey: DIARY }));
+  await events.changed(() => void readDiaryAgain());
   appState.set(await core.appState());
 }
 

@@ -22,6 +22,13 @@
       "when": 1794402377127,
       "tag": "0002_mutation_target",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798406832861,
+      "tag": "0003_tag_order",
+      "breakpoints": true
     }
   ]
 }

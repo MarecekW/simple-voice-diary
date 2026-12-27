@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { Check, Square } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useId } from "react";
+import { dragRegion } from "./drag-region";
 
 export type KeyKind = "hard" | "accent" | "record" | "info" | "flat" | "ghost";
 
@@ -73,7 +74,7 @@ export function Key({
       type="button"
       {...rest}
       className={clsx(
-        "key group relative flex shrink-0 select-none flex-col rounded-block outline-none transition-opacity duration-[180ms] ease-out disabled:opacity-45",
+        "key group relative flex shrink-0 select-none flex-col rounded-block transition-opacity duration-[180ms] ease-out disabled:opacity-45",
         raised ? "key-raised" : "",
         fills && "flex-1",
         className,
@@ -291,9 +292,6 @@ export function Field({
     </div>
   );
 }
-
-/** A part of the window's own chrome: dragging it moves the window. */
-export const dragRegion = { "data-tauri-drag-region": true } as const;
 
 /** The bar at the top of a place: its name, and the place's own keys at the right. */
 export function PlaceBar({ title, children }: { title: string; children?: ReactNode }) {

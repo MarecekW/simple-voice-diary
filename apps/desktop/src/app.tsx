@@ -14,6 +14,7 @@ import { installMenus } from "./lib/menus";
 import { followFailures } from "./lib/toast";
 import { useSettings } from "./lib/settings";
 import { useStore } from "./lib/store";
+import { useDarkClass } from "./lib/theme";
 import { ui, uiActions } from "./lib/ui";
 import { AdminPlace } from "./places/admin";
 import { DevicesPlace } from "./places/devices";
@@ -39,18 +40,10 @@ const PLACES = {
 /** The theme the account chose, or the system's. */
 function useTheme() {
   const theme = useSettings().theme;
+  useDarkClass(theme);
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () =>
-      document.documentElement.classList.toggle(
-        "dark",
-        theme === "dark" || (theme === "system" && media.matches),
-      );
-    apply();
     // The system's title bar (Windows, Linux) and window buttons follow the app's choice.
     void getCurrentWindow().setTheme(theme === "system" ? null : theme);
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
   }, [theme]);
 }
 

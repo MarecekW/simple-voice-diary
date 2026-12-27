@@ -23,7 +23,7 @@ use diary_audio::Recorder;
 use diary_sync::rules::CaptureMarker;
 use diary_sync::{EngineOptions, HttpTransport, SyncEngine, SyncTransport};
 
-pub use account::{Answer, ServerFound};
+pub use account::{Answer, Edit, ServerFound};
 use files::Files;
 pub use recording::Ending;
 pub use sync::AudioSource;

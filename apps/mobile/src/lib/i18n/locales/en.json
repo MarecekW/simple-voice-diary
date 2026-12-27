@@ -89,6 +89,7 @@
     "conflict": "Different recording on server",
     "recordedLater": "Recorded later",
     "title": "Entry",
+    "editTitle": "Edit entry",
     "name": "Name",
     "note": "Note",
     "notePlaceholder": "Anything you want to remember about it",
@@ -96,9 +97,11 @@
     "noTags": "No tags yet.",
     "addTag": "Add a tag",
     "add": "Add",
-    "pickTag": "Choose a colour for {tag}",
+    "addThis": "Add {tag}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "pickTag": "Colour of {tag}: {colour}",
     "removeTag": "Remove {tag}",
-    "colourNone": "No colour",
     "details": "Details",
     "when": "Time",
     "setTime": "Set this time",
@@ -116,6 +119,7 @@
     "saveAudio": "Save audio",
     "audioNotHere": "Its audio is not on this device",
     "colours": {
+      "none": "No colour",
       "sage": "Sage green",
       "sky": "Sky blue",
       "lavender": "Lavender",
@@ -128,8 +132,6 @@
       "gold": "Gold"
     },
     "change": "Change",
-    "colourPale": "Pale",
-    "colourStrong": "Strong",
     "done": "Done",
     "notOnPhone": "Plays when online",
     "tagsFull": "{count} tags is the most an entry can have."
@@ -167,6 +169,17 @@
   "timeline": {
     "scrubber": "Scroll by date",
     "end": "This is where it begins."
+  },
+  "search": {
+    "open": "Search",
+    "close": "Close the search",
+    "clear": "Clear",
+    "lookIn": "Look in",
+    "name": "Name",
+    "note": "Note",
+    "count": "{count, plural, one {# entry} other {# entries}}",
+    "nothing": "Nothing found",
+    "play": "Play what was found"
   },
   "menu": {
     "open": "Menu",
@@ -263,7 +276,8 @@
     "missed": {
       "offline": "Not here. Plays when online.",
       "failed": "Could not fetch it. Try again."
-    }
+    },
+    "found": "{position}/{count} · {source}"
   },
   "trash": {
     "title": "Recently deleted",

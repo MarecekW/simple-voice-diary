@@ -38,6 +38,12 @@ export const TagInput = z
     return n.length > 0 && n.length <= LIMITS.tagMaxLength;
   }, `A tag is 1–${LIMITS.tagMaxLength} characters`);
 
+/**
+ * Not held to the length limit: it only names a tag the entry has, which may be older than the
+ * limit and must still be removable.
+ */
+const KnownTag = z.string().min(1).max(400).refine(noControl, "No control characters");
+
 export const EntryId = Uuid;
 
 /** An entry as every client sees it: in PUT responses, in pulled changes and in the export. */
@@ -53,7 +59,9 @@ export const EntrySchema = z
     recordedTz: z.string(),
     title: z.string().nullable(),
     note: z.string().nullable(),
-    tags: z.array(z.string()).meta({ description: "Normalized tag names, sorted." }),
+    tags: z
+      .array(z.string())
+      .meta({ description: "Normalized tag names, in the order the user gave them." }),
     deletedAt: z.string().nullable().meta({ description: "Set while the entry is in the trash." }),
     audioStatus: z.enum(["awaiting_upload", "processing", "ready", "failed"]),
     audioDurationMs: z.int().nullable(),
@@ -101,12 +109,17 @@ export const PutEntrySchema = z
       .max(LIMITS.tagsPerEntry)
       .optional()
       .meta({ description: "Tags as typed." }),
-    // Not held to the length limit: it only names a tag the entry has, which may be older
-    // than the limit and must still be removable.
-    tagsRemove: z
-      .array(z.string().min(1).max(400).refine(noControl, "No control characters"))
-      .max(LIMITS.tagsPerEntry)
-      .optional(),
+    tagsRemove: z.array(KnownTag).max(LIMITS.tagsPerEntry).optional(),
+    tagsOrder: z
+      // Any name: an unknown one is ignored, and one refused would hold back the whole edit.
+      .array(z.string().min(1).max(400))
+      // A device can hold more than an entry may have, until it has heard of a removal elsewhere.
+      .max(LIMITS.tagsPerEntry * 2)
+      .optional()
+      .meta({
+        description:
+          "Applied after the adds and removes: these tags first, in this order. Names the entry does not have are ignored; tags not named follow in the order they had.",
+      }),
   })
   .meta({ id: "PutEntryDto" });
 export type PutEntry = z.infer<typeof PutEntrySchema>;

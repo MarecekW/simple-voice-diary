@@ -12,6 +12,20 @@ module.exports = defineConfig([
   {
     files: ["**/*.ts", "**/*.tsx"],
     rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "expo-router",
+              importNames: ["router"],
+              // Android makes the screen anew when the text size changes, and the old one, going
+              // after the new one has come, unbinds the shared router: the next use of it throws.
+              message: "Use useRouter() in the component.",
+            },
+          ],
+        },
+      ],
       // i18next's documented setup is `i18n.use(...)` on the default export.
       "import/no-named-as-default-member": "off",
       // Gesture Handler deprecates `Gesture.Pan()` in favour of hooks; the app's pan gestures

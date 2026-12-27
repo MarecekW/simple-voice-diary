@@ -141,7 +141,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Normalized names. Compared as a set."
+          "description": "Normalized names, in the entry's order."
         },
         "deletedAt": {
           "type": ["string", "null"],
@@ -217,7 +217,7 @@
           "items": {
             "type": "string"
           },
-          "description": "As typed (trimmed). Compared as a set. Absent when empty."
+          "description": "As typed (trimmed), in the order added. Absent when empty."
         },
         "tagsRemove": {
           "type": "array",
@@ -225,6 +225,13 @@
             "type": "string"
           },
           "description": "Normalized. Compared as a set. Absent when empty."
+        },
+        "tagsOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Normalized names of all the entry's tags, in their order. Absent when the order is not changed."
         },
         "sent": {
           "type": "boolean",
@@ -437,6 +444,12 @@
               }
             },
             "tagsRemove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "tagsOrder": {
               "type": "array",
               "items": {
                 "type": "string"

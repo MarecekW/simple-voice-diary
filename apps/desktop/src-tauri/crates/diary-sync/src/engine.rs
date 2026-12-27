@@ -139,7 +139,15 @@ impl SyncEngine {
                 fields,
                 tags_add,
                 tags_remove,
-            } => store.edit(id, fields, tags_add, tags_remove, &mut next),
+                tags_order,
+            } => store.edit(
+                id,
+                fields,
+                tags_add,
+                tags_remove,
+                tags_order.as_deref(),
+                &mut next,
+            ),
             LocalAction::DeleteEntry { id } => store.set_deleted(id, Some(&now), &mut next),
             LocalAction::RestoreEntry { id } => store.set_deleted(id, None, &mut next),
             LocalAction::AudioRecorded {
@@ -391,6 +399,9 @@ impl SyncEngine {
                 }
                 if let Some(removes) = &item.tags_remove {
                     body.insert("tagsRemove".into(), removes.clone().into());
+                }
+                if let Some(order) = &item.tags_order {
+                    body.insert("tagsOrder".into(), order.clone().into());
                 }
                 let mut request = SyncRequest::new(Method::Put, path);
                 request.body = Some(Value::Object(body));

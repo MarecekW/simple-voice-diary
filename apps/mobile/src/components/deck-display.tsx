@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 
 import { DISPLAY_HEIGHT, DISPLAY_TEXT } from "~/components/deck-parts";
 import { Mono } from "~/components/ui/text";
+import { ONLY_BY_HOLD } from "~/lib/hold";
 import { getPlayerHead, getPlayerSnapshot, subscribePlayer } from "~/lib/player";
 import { getStrip, stripBegin, stripDrag, stripEnd, subscribeStrip } from "~/lib/strip-controller";
 import { usePalette } from "~/lib/theme";
@@ -37,6 +38,7 @@ const onStripKeys = (y: number): boolean => y < -STRIP_GAP / 2;
 const stripGesture = Gesture.Pan()
   .runOnJS(true)
   .activateAfterLongPress(220)
+  .minDistance(ONLY_BY_HOLD)
   .onStart(stripBegin)
   .onUpdate((e) => stripDrag(e.x, stripWidth(), onStripKeys(e.y)))
   .onFinalize(stripEnd);

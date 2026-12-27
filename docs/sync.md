@@ -33,7 +33,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 
 **tags:** `user_id, name_norm, name, color null, updated_at`, keyed by `(user_id, name_norm)`; there are no tag ids. `name_norm` is NFC → Unicode lower-case (in code: SQLite's `lower()` is ASCII-only) → trimmed and whitespace-collapsed. Diacritics are kept (`Ľubo` ≠ `Lubo`). `name` is the display form from first use. A row exists while an entry uses the tag. The rules are cases in `spec/rules/tag-names.json` that the server and both apps pass.
 
-**entry_tags:** `entry_id, name_norm`, sent to clients as `tags: [name_norm]` inside the entry snapshot.
+**entry_tags:** `entry_id, name_norm, position`, sent to clients as `tags: [name_norm]` inside the entry snapshot, in the order of `position`. The order belongs to the entry; the first tag with a colour gives the entry its colour.
 
 **applied_mutations:** `user_id, mutation_id, created_at`: pushes already applied, so a retry is a no-op. Pruned after 90 days.
 
@@ -45,12 +45,13 @@ The server's tables, the sync protocol, the rules both client engines follow and
 
 ## Entries: push
 
-`PUT /api/v1/entries/:id` with `{ mutationId, fields?, tagsAdd?, tagsRemove? }`, answered with `{ entry }`, the full current snapshot.
+`PUT /api/v1/entries/:id` with `{ mutationId, fields?, tagsAdd?, tagsRemove?, tagsOrder? }`, answered with `{ entry }`, the full current snapshot.
 
 - **Last write wins per field.** Fields are applied in arrival order, with no base version and no conflict copy. The same field edited on two offline devices ends with the value pushed later.
 - **Idempotent by `mutationId`**, a UUID made when the outbox item is created. A mutation already applied changes nothing and returns the current entry, so a lost response and a retry can never overwrite a newer edit or re-add a removed tag. A mutation id belongs to one entry and one operation; reusing it for another answers `422 mutation.reused`.
 - An unknown id is created (the client's id makes creation idempotent). `recordedAt`/`recordedTz` are set on creation; sent again with another value they are ignored.
-- **Tags are deltas.** `tagsAdd` and `tagsRemove` apply as set union and difference, so two offline devices adding different tags both win. `tagsAdd` carries each tag as typed (trimmed), so the server takes the display name from first use; `tagsRemove` carries normalized names.
+- **Tags are deltas.** `tagsAdd` and `tagsRemove` apply as set union and difference, so two offline devices adding different tags both win. `tagsAdd` carries each tag as typed (trimmed), so the server takes the display name from first use; `tagsRemove` carries normalized names. An added tag goes to the end.
+- **The order is a wish, not a list of tags.** `tagsOrder` carries normalized names and is applied after the deltas: the entry's tags it names come first, in its order, then the others as they stood. It never adds or removes a tag, so an order made on one device cannot undo what another device did to the tags. The later order wins.
 - Server-owned and server-derived fields are refused. At most 30 tags (`422 entry.too_many_tags`, nothing applied). Timestamps must be real dates (30 February is refused, not rolled over). Titles and tags may not contain control characters or direction overrides; notes may contain line breaks and tabs. Lengths: 80 characters for a name, 30 for a tag, 20,000 for a note, told to clients in `GET /auth/me` → `limits`.
 - **One immediate transaction, checked in this order:** mutation already applied → current entry; the id belongs to another user → `404`; purged or in the trash → `409 entry.deleted`; then apply. A mutation that changes nothing bumps no version and logs no change.
 - A purged entry keeps a **tombstone**: every later write to its id (edit, upload, restore, delete) answers `409 entry.deleted`, so an old device or a resync can never bring it back. An unknown id without the four time fields needed to create it answers the same.
@@ -66,7 +67,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 - A tag comes into existence by being added to an entry; there is no create call.
 - The name travels in the body, never the path (a `/` in a name breaks behind some proxies).
 - `POST /tags/color` `{ name, color }` sets or clears a colour. Colours are token names: five pale (`sage`, `sky`, `lavender`, `peach`, `sand`) and five strong with light text (`forest`, `ocean`, `violet`, `rust`, `gold`), so every client draws the same one.
-- `POST /tags/rename` `{ from, to }` renames a tag on every entry; renaming onto an existing tag merges them, and the existing one's display name and colour win. A new name may not contain control characters; an existing tag is found by whatever name it has.
+- `POST /tags/rename` `{ from, to }` renames a tag on every entry; renaming onto an existing tag merges them, and the existing one's display name and colour win. A renamed tag keeps its place on each entry; of two merged ones, the place nearer the front is kept. A new name may not contain control characters; an existing tag is found by whatever name it has.
 - `POST /tags/delete` `{ name }` removes a tag from every entry.
 - Rename and delete are online only (not queued), and each affected entry logs a change.
 
@@ -117,12 +118,12 @@ The server's tables, the sync protocol, the rules both client engines follow and
 
 The TypeScript engine (`packages/core/src/sync`, the phone) and the Rust engine (`apps/desktop/src-tauri/crates/diary-sync`, the desktop) follow the same rules.
 
-- **The outbox.** Every local change is written to the outbox in the same transaction as the local data, so the UI updates at once. Unsent edits to one entry **coalesce** into one item with one `mutationId`. For tags the last operation on a tag wins: an add followed by a remove stays a remove (dropping both would lose the remove if another device had added the tag), so a tag is never in both lists of one request.
+- **The outbox.** Every local change is written to the outbox in the same transaction as the local data, so the UI updates at once. Unsent edits to one entry **coalesce** into one item with one `mutationId`. For tags the last operation on a tag wins: an add followed by a remove stays a remove (dropping both would lose the remove if another device had added the tag), so a tag is never in both lists of one request. Of several orders the last one is sent, with the tags the device shows at that time. Adding a tag back whose removal was not sent yet also sends the order, as the server still has the tag in its old place.
 - **A sync is push, then pull, then upload audio**; a request that fails ends it. Each can also run alone, as real triggers do (a timer pulling while an item waits for a retry). Triggers: app start, coming to the front, the network coming back, after a recording, every 60 s in the foreground; the desktop keeps running in the menu bar.
 - **Is the server there?** Before each sync the client asks `GET /healthz` (answered within 4 s or not at all) and then knows one of three things: reachable; the device is offline; the device is online but the server does not answer (down, or the VPN to it is off). While it cannot be reached nothing else is tried, and the client waits longer each time before asking again by itself: 15 s, 30 s, 1, 2, then 5 minutes (`spec/rules/backoff.json`). Coming back to the app, the network returning, or a sync the user asks for tries at once. Neither state is an error.
 - **Concurrency.** `apply` waits only for other database writes, never for the network: saving a recording never blocks behind a slow upload. Network operations never overlap, and they resolve when a request fails or is refused; they reject only for a bug.
 - **Push.** An item is marked `sent` in a committed write before it is sent; a sent item is frozen and retried with the same `mutationId`, and a later edit becomes a new item. Items for one entry go in order.
-- **Pull.** Each page is applied, unsent fields and tag deltas are re-applied on top, and the cursor advances, in **one transaction per page**. A failed page leaves the cursor where it was. The local tag table gains rows only from what the server sends; an entry may name a tag the device does not know yet, shown by its normalized name.
+- **Pull.** Each page is applied, unsent fields, tag deltas and the unsent order are re-applied on top, and the cursor advances, in **one transaction per page**. A failed page leaves the cursor where it was. The local tag table gains rows only from what the server sends; an entry may name a tag the device does not know yet, shown by its normalized name.
 - **Audio** lives in app-private persistent storage, never a cache directory. Uploads skip entries the server has not confirmed (`version` 0), are never started twice for one file, and back off like any item. A capture is deleted only after the server reports `ready` **and** the cache plan allows it (`spec/rules/cache-plan.json`: the last 60 days and whatever is played are kept).
 - **Deletes and restores.** A pending local delete behaves like a pending field: a pull that brings the entry back live does not undo it. An unsent delete and an unsent restore cancel, but never the pending create.
 - **Signing in as another user** switches to that user's database. Nothing of the previous user is shown or sent, and all of it is there when they sign in again.
@@ -155,9 +156,9 @@ A vector (`spec/sync/vectors/<name>.json`, format in `spec/sync/vectors.schema.j
 
 - **Scripted server:** each rule answers one request with that method and path; rules for the same request line are used in order. A request with no rule, or a rule never used, fails the step. Replies match requests, never steps.
 - **Requests:** exactly the listed requests, in any order unless a `before` pair demands one. The query is exact; listed headers must be present (names case-insensitive); the JSON body is exact, and no listed body means no body.
-- **State:** only what a step lists is checked. `entries` lists partial entries and the set of ids must match; `outbox` is exact and ordered; `tags` and `audio` are exact and unordered; tag lists compare as sets; empty `fields`, `tagsAdd` and `tagsRemove` equal absent.
+- **State:** only what a step lists is checked. `entries` lists partial entries and the set of ids must match; `outbox` is exact and ordered; `tags` and `audio` are exact and unordered; `tags`, `tagsAdd` and `tagsOrder` compare in order, `tagsRemove` as a set; empty `fields`, `tagsAdd`, `tagsRemove` and `tagsOrder` equal absent.
 
-**Wire details the vectors pin:** a push sends `fields`, `tagsAdd` and `tagsRemove` only when non-empty; every pull sends `limit=500`; the first sends `since=0` and no epoch; an upload sends `Content-Type`, `X-Content-SHA256` and `X-Duration-Ms` (the body is not part of the vector).
+**Wire details the vectors pin:** a push sends `fields`, `tagsAdd`, `tagsRemove` and `tagsOrder` only when non-empty; every pull sends `limit=500`; the first sends `since=0` and no epoch; an upload sends `Content-Type`, `X-Content-SHA256` and `X-Duration-Ms` (the body is not part of the vector).
 
 A change in a vector's meaning changes every runner in the same commit; a new kind of step or state changes the schema and both vector models with the same meaning.
 

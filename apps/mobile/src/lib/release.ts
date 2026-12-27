@@ -6,7 +6,7 @@ import { compareVersions } from "@repo/core";
  * The oldest server this app works with. Raised by
  * `node scripts/version.mjs bump --needs-server` when the app relies on something new there.
  */
-export const MIN_SERVER_VERSION = "0.1.5";
+export const MIN_SERVER_VERSION = "0.1.7";
 
 /** The project's home: the source code, the issues and the releases. */
 export const REPO_URL = "https://github.com/MarecekW/simple-voice-diary";

@@ -132,8 +132,12 @@ export class TagsController {
         if (target === undefined) this.repo.upsertTag(tx, result);
         const tagged = this.repo.entryIdsWithTag(auth.userId, from, tx);
         for (const entryId of tagged) {
+          // The new name stands where the old one did; of two merged, where the first one was.
+          const names = this.repo.tagNames(auth.userId, entryId, tx);
           this.repo.removeTag(tx, auth.userId, entryId, from);
           this.repo.addTag(tx, auth.userId, entryId, to);
+          const renamed = new Set(names.map((name) => (name === from ? to : name)));
+          this.repo.placeTags(tx, auth.userId, entryId, [...renamed]);
           this.touchEntry(tx, auth.userId, entryId, now);
         }
         outcome = { merged: target !== undefined, entries: tagged.length };

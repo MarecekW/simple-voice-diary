@@ -24,9 +24,9 @@ class VectorFailure extends Error {
   }
 }
 
-const SET_KEYS = new Set(["tags", "tagsAdd", "tagsRemove"]);
+const SET_KEYS = new Set(["tagsRemove"]);
 
-/** Canonical form for comparison: sorted object keys, set-like arrays sorted, undefined dropped. */
+/** Canonical form for comparison: sorted object keys, the arrays that are sets sorted, undefined dropped. */
 function canonical(value: unknown, key?: string): unknown {
   if (Array.isArray(value)) {
     const items = value.map((v) => canonical(v));
@@ -47,13 +47,13 @@ const same = (a: unknown, b: unknown): boolean =>
   JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 const show = (v: unknown): string => JSON.stringify(canonical(v));
 
-/** Outbox items compare equal when empty `fields`/`tagsAdd`/`tagsRemove` are absent. */
+/** Outbox items compare equal when empty `fields` and tag lists are absent. */
 function normalizeOutboxItem(item: Record<string, unknown>): Record<string, unknown> {
   const isEmpty = (v: unknown): boolean =>
     v === undefined ||
     (Array.isArray(v) && v.length === 0) ||
     (v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0);
-  const optional = new Set(["fields", "tagsAdd", "tagsRemove"]);
+  const optional = new Set(["fields", "tagsAdd", "tagsRemove", "tagsOrder"]);
   // `parked: false` and no `parked` mean the same.
   const kept = Object.entries(item).filter(
     ([k, v]) => !(optional.has(k) && isEmpty(v)) && !(k === "parked" && v !== true),

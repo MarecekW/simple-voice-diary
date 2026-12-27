@@ -33,24 +33,24 @@ describe("ScriptedServer", () => {
 });
 
 describe("checkRequests", () => {
-  const a = put("/api/v1/entries/e1", { mutationId: "m-1", tagsAdd: ["b", "a"] });
+  const a = put("/api/v1/entries/e1", { mutationId: "m-1", tagsRemove: ["b", "a"] });
   const audio: SyncRequest = {
     method: "PUT",
     path: "/api/v1/entries/e1/audio",
     headers: { "content-type": "audio/aac", "x-content-sha256": "aa" },
   };
 
-  it("accepts any order, compares tag lists as sets and header names case-insensitively", () => {
+  it("accepts any order, takes the tags to remove as a set, and header names case-insensitively", () => {
     const expected = [
       { request: "PUT /api/v1/entries/e1/audio", headers: { "X-Content-SHA256": "aa" } },
-      { request: "PUT /api/v1/entries/e1", body: { mutationId: "m-1", tagsAdd: ["a", "b"] } },
+      { request: "PUT /api/v1/entries/e1", body: { mutationId: "m-1", tagsRemove: ["a", "b"] } },
     ];
     expect(checkRequests([a, audio], expected)).toEqual([]);
   });
 
   it("enforces `before` pairs", () => {
     const expected = [
-      { request: "PUT /api/v1/entries/e1", body: { mutationId: "m-1", tagsAdd: ["a", "b"] } },
+      { request: "PUT /api/v1/entries/e1", body: { mutationId: "m-1", tagsRemove: ["a", "b"] } },
       { request: "PUT /api/v1/entries/e1/audio" },
     ];
     expect(checkRequests([a, audio], expected, [[0, 1]])).toEqual([]);
@@ -120,7 +120,8 @@ describe("checkExpect", () => {
   };
 
   it("checks only the listed parts and fields", () => {
-    expect(checkExpect(state, { entries: [{ id: "e1", tags: ["a", "b"] }] })).toEqual([]);
+    expect(checkExpect(state, { entries: [{ id: "e1", tags: ["b", "a"] }] })).toEqual([]);
+    expect(checkExpect(state, { entries: [{ id: "e1", tags: ["a", "b"] }] })).toHaveLength(1);
     expect(checkExpect(state, { cursor: { since: 3, epoch: "ep-1" }, auth: "signedIn" })).toEqual(
       [],
     );

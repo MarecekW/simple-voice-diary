@@ -1,11 +1,15 @@
 // The keys of the diary window that are no menu's: Space, the arrows, Return, Escape, ⌘⌫. They
 // stand aside while a field is typed in, so a space typed into a name is a space.
+import { endByTab, isByTab } from "./by-tab";
+import { newestFirst, placeEntry } from "@repo/core";
+
 import type { Entry } from "../generated/Entry";
 import { endTyping } from "../inspector/inline-edit";
 import { player, playback } from "../player/state";
 import { appState, diaryNow } from "./app-state";
 import { chromeActions } from "./chrome";
 import { core } from "./ipc";
+import { foundNow } from "./search";
 import { ui, uiActions } from "./ui";
 
 export type Key =
@@ -27,9 +31,11 @@ function listed(): Entry[] {
   const { entries } = diaryNow();
   switch (ui.get().place) {
     case "diary":
-      return entries
+      return (foundNow() ?? entries)
         .filter((e) => e.deletedAt === null)
-        .sort((a, b) => b.pinnedAt.localeCompare(a.pinnedAt));
+        .map((e) => placeEntry(e, Date.now()))
+        .sort(newestFirst)
+        .map((placed) => placed.entry);
     case "trash":
       return entries
         .filter((e) => e.deletedAt !== null)
@@ -191,6 +197,15 @@ export function listenToKeys(mac: boolean): () => void {
     if (typingNow) return;
     const key = keyFor(event, mac);
     if (key === null) return;
+    // From here on Return is for the entry the arrows are on.
+    if (key === "up" || key === "down") endByTab();
+    // A button reached with Tab is pressed with Space and Return, as everywhere.
+    if (
+      (event.key === " " || event.key === "Enter") &&
+      event.target instanceof HTMLButtonElement &&
+      isByTab()
+    )
+      return;
     if (event.repeat && !REPEATS.has(key)) {
       event.preventDefault();
       return;

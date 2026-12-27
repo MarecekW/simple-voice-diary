@@ -1,5 +1,5 @@
-import type { LocalState, ServerAudio, UserSettings } from "@repo/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { readAgain, type LocalState, type ServerAudio, type UserSettings } from "@repo/core";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 
 import {
@@ -27,6 +27,16 @@ export type Diary = LocalState & {
   serverAudio: Record<string, ServerAudio>;
   settings: UserSettings;
 };
+
+/** Resolves once the views show what the local database has now. */
+export function readDiaryAgain(client: QueryClient): Promise<void> {
+  const diary = { queryKey: ["diary"] };
+  return readAgain({
+    start: () => client.invalidateQueries(diary),
+    isReading: () => client.isFetching(diary) > 0,
+    join: () => client.refetchQueries(diary, { cancelRefetch: false }),
+  });
+}
 
 /** The local diary. The database is the source of truth; the engine says when it changed. */
 export function useDiary(): Diary | undefined {

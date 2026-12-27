@@ -231,7 +231,11 @@ fn a_folder_of_0_1_4_is_kept_whole_and_taken_up_at_the_next_sign_in() {
     assert!(data.outbox.iter().all(|i| i.parked.is_none()));
     let local = h.core.engine.snapshot().unwrap();
     assert_eq!(local.auth, diary_sync::Auth::SignedIn);
-    assert_eq!(local.cursor.since, 12, "no pull from zero");
+    assert_eq!(
+        (local.cursor.since, local.cursor.epoch),
+        (1, None),
+        "all is read once more, for the order of tags given on other devices"
+    );
     // The interrupted recording is this account's entry now, its audio waiting to upload.
     assert!(data.entries.iter().any(|e| e.id == UNSENT));
     assert!(data.entries.iter().any(|e| e.id == INTERRUPTED));

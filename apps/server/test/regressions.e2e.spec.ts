@@ -1,6 +1,6 @@
 // Regression tests: each pins down a behaviour that is easy to break.
 import Database from "better-sqlite3";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -224,5 +224,28 @@ describe("a data directory written by a newer version", () => {
     } finally {
       rmSync(dataDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the migration that gives tags an order", () => {
+  it("numbers the tags of every entry by name, as they were shown until then", () => {
+    const file = (name: string) =>
+      readFileSync(new URL(`../drizzle/${name}.sql`, import.meta.url), "utf8");
+    const db = new Database(":memory:");
+    for (const step of ["0000_initial", "0001_v1_tables", "0002_mutation_target"])
+      db.exec(file(step));
+    db.pragma("foreign_keys = OFF");
+    db.exec(
+      `insert into entry_tags (entry_id, user_id, name_norm)
+       values ('e1', 'u', 'walk'), ('e1', 'u', 'family'), ('e2', 'u', 'walk')`,
+    );
+    db.exec(file("0003_tag_order"));
+    expect(
+      db.prepare("select entry_id, name_norm, position from entry_tags order by 1, 3").raw().all(),
+    ).toEqual([
+      ["e1", "family", 0],
+      ["e1", "walk", 1],
+      ["e2", "walk", 0],
+    ]);
   });
 });

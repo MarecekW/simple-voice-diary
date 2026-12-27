@@ -44,7 +44,9 @@ export class EntriesService {
 
   put(userId: string, id: string, body: PutEntry): Entry {
     // What happened, for the log: names of fields, never their contents.
-    let outcome: { created: boolean; fields: string[]; tagsChanged: boolean } | undefined;
+    let outcome:
+      | { created: boolean; fields: string[]; tagsChanged: boolean; tagsReordered: boolean }
+      | undefined;
     const entry = this.db.transaction(
       (tx) => {
         const applied = this.alreadyApplied(tx, userId, id, body.mutationId, "put");
@@ -114,7 +116,8 @@ export class EntriesService {
           body.tagsRemove ?? [],
           now,
         );
-        if (tagsChanged) changed = true;
+        const tagsReordered = this.applyTagOrder(tx, userId, id, body.tagsOrder ?? []);
+        if (tagsChanged || tagsReordered) changed = true;
         outcome = {
           created: row === undefined,
           fields:
@@ -124,6 +127,7 @@ export class EntriesService {
                   (key) => fields[key] !== undefined && fields[key] !== row[key],
                 ),
           tagsChanged,
+          tagsReordered,
         };
 
         // A mutation that changes nothing bumps no version and emits no change.
@@ -144,7 +148,9 @@ export class EntriesService {
     id: string,
     body: PutEntry,
     entry: Entry,
-    outcome: { created: boolean; fields: string[]; tagsChanged: boolean } | undefined,
+    outcome:
+      | { created: boolean; fields: string[]; tagsChanged: boolean; tagsReordered: boolean }
+      | undefined,
   ): void {
     const tags = {
       tagsAdded: body.tagsAdd?.length ?? 0,
@@ -167,12 +173,19 @@ export class EntriesService {
       }
       return;
     }
-    if (outcome.fields.length === 0 && !outcome.tagsChanged) {
+    if (outcome.fields.length === 0 && !outcome.tagsChanged && !outcome.tagsReordered) {
       this.logger.debug({ event: "entries.unchanged", userId, entryId: id }, "Nothing changed");
       return;
     }
     this.logger.log(
-      { event: "entries.updated", userId, entryId: id, fields: outcome.fields, ...tags },
+      {
+        event: "entries.updated",
+        userId,
+        entryId: id,
+        fields: outcome.fields,
+        ...tags,
+        tagsReordered: outcome.tagsReordered,
+      },
       "Entry updated",
     );
   }
@@ -307,6 +320,17 @@ export class EntriesService {
       );
     }
     return changed;
+  }
+
+  /** Tells whether the order changed. */
+  private applyTagOrder(tx: Tx, userId: string, entryId: string, order: string[]): boolean {
+    if (order.length === 0) return false;
+    const now = this.repo.tagNames(userId, entryId, tx);
+    const named = order.map(normalizeTagName).filter((name) => now.includes(name));
+    const next = [...new Set([...named, ...now])];
+    if (next.every((name, i) => name === now[i])) return false;
+    this.repo.placeTags(tx, userId, entryId, next);
+    return true;
   }
 
   /** A tag row disappears with its last use (and its color with it). */

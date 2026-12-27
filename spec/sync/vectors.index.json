@@ -23,6 +23,8 @@
     "sign-in-as-different-user",
     "sync-cycle-order",
     "tag-deltas",
+    "tag-order",
+    "tag-order-and-other-devices",
     "two-devices-same-field",
     "unknown-tag-in-a-page",
     "unsent-delete-and-restore-cancel"

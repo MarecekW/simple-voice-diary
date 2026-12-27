@@ -1,6 +1,13 @@
 // One entry in the timeline: its time in a column of its own at the left, and a card as tall as the
 // recording is long. While it plays, a line travels up it.
-import { formatDuration, isStrongTagColor, nameless, type PlacedEntry } from "@repo/core";
+import {
+  formatDuration,
+  isStrongTagColor,
+  nameless,
+  noteFrom,
+  type PlacedEntry,
+  toggleTag,
+} from "@repo/core";
 import { clsx } from "clsx";
 import { CloudOff } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +17,7 @@ import type { Tag } from "../generated/Tag";
 import { useAppState, useDiary } from "../lib/app-state";
 import { useFrame } from "../lib/frame";
 import { useLastOpen } from "../lib/last-open";
+import { searchActions } from "../lib/search";
 import { useStore } from "../lib/store";
 import { tagBackground } from "../lib/tag-colors";
 import { ui, uiActions } from "../lib/ui";
@@ -27,6 +35,7 @@ import {
   lengthOf,
   noteOf,
 } from "./layout";
+import { Marked } from "./marked";
 import { entryMenu, isAway } from "./menu";
 
 /** The lamp's colour of a card that plays: green while playing, amber while paused. */
@@ -85,6 +94,9 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
   const away = isAway(state, entry.id);
   const isSelected = useStore(ui, (s) => s.selection === entry.id);
   const status = useStore(player, (s) => (s.entryId === entry.id ? s.status : "idle"));
+  const search = useStore(ui, (s) => s.search);
+  const isRecording = useAppState((s) => s.recording !== null || s.starting);
+  const noteFind = search.inNote ? search.text : "";
   const [isHovered, setHovered] = useState(false);
 
   const length = lengthOf(entry.id, audio, serverAudio);
@@ -188,7 +200,7 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
                   lit ?? ink,
                 )}
               >
-                {entry.title}
+                <Marked text={entry.title} find={search.inName ? search.text : ""} />
               </span>
             ) : (
               <span aria-label={t("day.untitled")}>
@@ -221,29 +233,8 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
               </span>
             </span>
           </span>
-          {second && (
-            <span className="relative flex h-[18px] shrink-0 items-center gap-1.5">
-              {tags.map((tag) => (
-                <span
-                  key={tag.name}
-                  className={clsx(
-                    "rounded-pill px-2 py-px text-[11px]",
-                    tint !== null
-                      ? "bg-card text-ink"
-                      : clsx(
-                          tagBackground(tag.color) ?? "bg-sunken",
-                          isStrongTagColor(tag.color) ? "text-on-tag-strong" : "text-ink",
-                        ),
-                  )}
-                >
-                  {tag.displayName}
-                </span>
-              ))}
-              {placed.recordedLater && (
-                <span className={clsx("text-caption", faint)}>{t("entry.recordedLater")}</span>
-              )}
-            </span>
-          )}
+          {/* The room of the tags, which stand over the card: each is a key of its own. */}
+          {second && <span className="h-[18px] shrink-0" />}
           {/* The note, as many lines of it as the card has room for. */}
           {note !== null && (
             <span
@@ -255,7 +246,7 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
                 overflow: "hidden",
               }}
             >
-              {note}
+              <Marked text={noteFrom(note, noteFind)} find={noteFind} />
             </span>
           )}
           {/* Where the recording is on its way to the server: in the card's bottom corner. */}
@@ -281,6 +272,40 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
           )}
           style={{ borderWidth: edgeWidth, height }}
         />
+        {second && (
+          <span
+            className={clsx(
+              "pointer-events-none absolute left-3 right-3 top-8 flex h-[18px] items-center gap-1.5 overflow-hidden transition-opacity duration-[220ms]",
+              away ? "opacity-60" : "opacity-100",
+            )}
+          >
+            {tags.map((tag) => (
+              <button
+                key={tag.name}
+                type="button"
+                aria-label={t("search.forTag", { tag: tag.displayName })}
+                // Looked for already, or something is being recorded.
+                disabled={isRecording || search.tags.includes(tag.name)}
+                onClick={() => searchActions.look(toggleTag(search, tag.name))}
+                className={clsx(
+                  "group/tag pointer-events-auto relative shrink-0 overflow-hidden rounded-pill px-2 py-px text-[11px]",
+                  tint !== null
+                    ? "bg-card text-ink"
+                    : clsx(
+                        tagBackground(tag.color) ?? "bg-sunken",
+                        isStrongTagColor(tag.color) ? "text-on-tag-strong" : "text-ink",
+                      ),
+                )}
+              >
+                <span className="absolute inset-0 bg-current opacity-0 transition-opacity duration-[120ms] group-hover/tag:group-enabled/tag:opacity-[0.14]" />
+                <span className="relative">{tag.displayName}</span>
+              </button>
+            ))}
+            {placed.recordedLater && (
+              <span className={clsx("text-caption", faint)}>{t("entry.recordedLater")}</span>
+            )}
+          </span>
+        )}
         {/* What can be done with the entry, behind three dots, in the card's own ink. */}
         <span className="absolute right-[68px] top-1">
           <DotsKey

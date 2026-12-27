@@ -17,6 +17,7 @@ import entryTone from "../../../mobile/assets/sounds/tone-entry.m4a";
 import { appState, diaryNow, recordingOrStarting } from "../lib/app-state";
 import { formatDay } from "../lib/dates";
 import { core, events } from "../lib/ipc";
+import { foundToPlay } from "../lib/search";
 import { currentSettings } from "../lib/settings";
 import { Player, type PlayItem, type PlaySource } from "./engine";
 import { type Playback, playback, player } from "./state";
@@ -87,19 +88,28 @@ export function startPlayer(): void {
       const day = dayAfter(entries, lastId, Date.now());
       return day === undefined ? [] : items(dayQueue(entries, day, Date.now()));
     },
+    isDeleted: (id) => diaryNow().entries.find((e) => e.id === id)?.deletedAt != null,
     settings: currentSettings,
     stored,
     publish: (state) => player.set(state),
   });
   player.set(engine.state);
 
+  /** From this entry on: through what was found, else to the end of its day. */
+  const playFrom = (entryId: string) => {
+    const found = foundToPlay(entryId);
+    // One that was not found (its menu opened in the console) plays as in the diary.
+    if (found !== null && found.ids.length > 0)
+      engine.play(items(found.ids), { alone: true, source: found.source });
+    else engine.play(items(queueFrom(diaryNow().entries, entryId, Date.now())));
+  };
+
   const implementation: Playback = {
     playOrPause(entryId) {
       if (recordingOrStarting()) return;
       const state = engine.state;
       if (state.entryId !== entryId) {
-        const { entries } = diaryNow();
-        engine.play(items(queueFrom(entries, entryId, Date.now())));
+        playFrom(entryId);
       } else if (state.status === "paused") {
         implementation.resume();
       } else {
@@ -113,11 +123,13 @@ export function startPlayer(): void {
       if (entry === undefined) return;
       // A deleted entry plays for itself; nothing follows it.
       if (entry.deletedAt !== null) engine.play(items([entryId]), { alone: true });
-      else engine.play(items(queueFrom(entries, entryId, Date.now())));
+      else playFrom(entryId);
     },
     playLatest() {
       if (recordingOrStarting()) return;
-      engine.play(items(latestDayQueue(diaryNow().entries, Date.now())));
+      const found = foundToPlay();
+      if (found !== null) engine.play(items(found.ids), { alone: true, source: found.source });
+      else engine.play(items(latestDayQueue(diaryNow().entries, Date.now())));
     },
     playPause() {
       const status = engine.state.status;
@@ -176,7 +188,8 @@ export function startPlayer(): void {
 
   // A recording started from anywhere (the hotkey, the tray) stops what plays.
   appState.subscribe(() => {
-    if (recordingOrStarting() && engine.state.status !== "idle") engine.stop();
+    if (!recordingOrStarting()) return;
+    if (engine.state.status !== "idle") engine.stop();
   });
   mediaSession(engine, implementation);
 }

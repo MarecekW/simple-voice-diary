@@ -1,11 +1,11 @@
 // What opens under the app's mark in the menu bar: a small console of its own, for what is done
 // without opening the diary. A display that says what the machine is doing; one row of keys, PLAY,
-// REC (the largest), the trash and the pencil; and under a rule the way to the diary and out of the
-// app. PLAY only goes on with what the display names: what to play is chosen in the window, where
+// REC (the largest), the trash and the pencil; and in the display's corner the way to the diary.
+// PLAY only goes on with what the display names: what to play is chosen in the window, where
 // the list says what it is.
 import { clsx } from "clsx";
-import { Circle, Pause, Pencil, Play, Square, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Circle, Pause, Pencil, Play, Square, Trash2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LevelMeter, PlayCounter, RecordCounter } from "../console/meters";
@@ -22,7 +22,9 @@ import {
 import { useAppState, useDiary } from "../lib/app-state";
 import { formatTime } from "../lib/dates";
 import { core } from "../lib/ipc";
+import { useSettings } from "../lib/settings";
 import { useStore } from "../lib/store";
+import { useDarkClass } from "../lib/theme";
 import { playback, player } from "../player/state";
 import { Key } from "../ui/kit";
 import { syncLamp } from "../ui/sync";
@@ -68,6 +70,15 @@ function Display() {
             {t(sync.word)}
           </span>
         </span>
+        <button
+          type="button"
+          aria-label={t("menubar.open")}
+          title={t("menubar.open")}
+          onClick={() => void core.openDiary()}
+          className="-my-1 -mr-1 flex size-6 items-center justify-center rounded-control text-muted transition-colors duration-150 hover:bg-border hover:text-ink"
+        >
+          <ArrowUpRight className="size-3.5" strokeWidth={2.2} />
+        </button>
       </div>
       <div className="h-[18px] truncate text-[13px] font-medium leading-[18px] text-ink">
         {useLine()}
@@ -111,12 +122,11 @@ function PlayKey() {
 
 export function Panel() {
   const { t } = useTranslation();
+  useDarkClass(useSettings().theme);
   const account = useAppState((s) => s.account);
   const isRecording = useAppState((s) => s.recording !== null);
   const starting = useAppState((s) => s.starting);
   const isOpen = account !== null && !account.mustChangePassword;
-  // Quit was pressed once: a second press quits. The key is red and says so meanwhile.
-  const [confirmingQuit, setConfirmingQuit] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => fitWindow(box.current), []);
   useEffect(() => {
@@ -166,29 +176,6 @@ export function Panel() {
       ) : (
         <p className="text-caption text-muted">{t("menubar.signedOut")}</p>
       )}
-      <div className="h-px bg-border" />
-      <div className="flex gap-2">
-        <Key kind="flat" height={30} inset={8} fills onClick={() => void core.openDiary()}>
-          {t("menubar.open")}
-        </Key>
-        {/* Asked twice, as signing out is: a stray click would end recording from anywhere. */}
-        <Key
-          kind={confirmingQuit ? "record" : "flat"}
-          height={30}
-          inset={8}
-          fills
-          onClick={() => {
-            if (confirmingQuit) void core.quit();
-            else setConfirmingQuit(true);
-          }}
-          // Moving away is "no": the key does not stay armed.
-          onMouseLeave={() => {
-            setConfirmingQuit(false);
-          }}
-        >
-          {t(confirmingQuit ? "menubar.quitConfirm" : "menu.quit")}
-        </Key>
-      </div>
     </div>
   );
 }

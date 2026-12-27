@@ -1,5 +1,5 @@
-//! The few words the Rust side shows itself (the Linux tray menu), from the same catalogs as the
-//! windows: the desktop's wording over the phone's.
+//! The few words the Rust side shows itself (the menu of the mark in the menu bar or tray), from
+//! the same catalogs as the windows: the desktop's wording over the phone's.
 
 use serde_json::Value;
 
@@ -24,8 +24,10 @@ impl Words {
                 .and_then(Value::as_str)
                 .map(str::to_owned)
         };
-        // Off the Mac (only the Linux tray asks): its wording for a computer that is not one.
-        find(&self.desktop["pc"])
+        // Off the Mac: its wording for a computer that is not one.
+        (!cfg!(target_os = "macos"))
+            .then(|| find(&self.desktop["pc"]))
+            .flatten()
             .or_else(|| find(&self.desktop))
             .or_else(|| find(&self.phone))
             .unwrap_or_else(|| key.to_owned())

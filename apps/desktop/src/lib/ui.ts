@@ -1,5 +1,7 @@
 // What the window shows: the place in front, the entry the keyboard acts on, the entry in the
 // inspector.
+import { NO_SEARCH, type SearchQuery } from "@repo/core";
+
 import { chromeActions } from "./chrome";
 import { createStore } from "./store";
 
@@ -11,9 +13,12 @@ interface Ui {
   selection: string | null;
   /** The entry in the inspector, the column beside the list where an entry is edited. */
   inspected: string | null;
+  /** What is looked for in the diary. */
+  search: SearchQuery;
 }
 
-export const ui = createStore<Ui>({ place: "diary", selection: null, inspected: null });
+const START: Ui = { place: "diary", selection: null, inspected: null, search: NO_SEARCH };
+export const ui = createStore<Ui>(START);
 
 export const uiActions = {
   go(place: Place) {
@@ -38,6 +43,6 @@ export const uiActions = {
   /** Everything back to the start (after signing out). */
   reset() {
     chromeActions.close();
-    ui.set({ place: "diary", selection: null, inspected: null });
+    ui.set(START);
   },
 };

@@ -468,7 +468,7 @@ export interface components {
             pinnedTz: string;
             recordedAt: string;
             recordedTz: string;
-            /** @description Normalized tag names, sorted. */
+            /** @description Normalized tag names, in the order the user gave them. */
             tags: string[];
             title: string | null;
             updatedAt: string;
@@ -581,6 +581,8 @@ export interface components {
             mutationId: string;
             /** @description Tags as typed. */
             tagsAdd?: string[];
+            /** @description Applied after the adds and removes: these tags first, in this order. Names the entry does not have are ignored; tags not named follow in the order they had. */
+            tagsOrder?: string[];
             tagsRemove?: string[];
         };
         RegisterDto: {

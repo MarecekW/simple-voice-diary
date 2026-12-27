@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { Panel } from "./beside/panel";
 import { connectToCore, queryClient } from "./lib/app-state";
+import { markTab } from "./lib/by-tab";
+import { isDragRegion } from "./ui/drag-region";
 import { followPlayer } from "./player/relay";
 import { startPlayer } from "./player/start";
 
@@ -29,6 +31,28 @@ if (import.meta.env.DEV || import.meta.env.TAURI_ENV_DEBUG === "true") {
   }
 }
 
+// The web view's own menu (Reload) has no place in the app. In a field it is cut, copy and paste,
+// and over a text that was selected, copy.
+window.addEventListener("contextmenu", (e) => {
+  const at = e.target instanceof Element ? e.target : null;
+  const isText =
+    at?.closest("input, textarea") != null ||
+    (at?.closest(".select-text") != null && window.getSelection()?.isCollapsed === false);
+  if (!isText) e.preventDefault();
+});
+
+// A press on a part that drags the window leaves the field being typed in, as one anywhere else
+// does: the window's drag takes the press for itself, so it is seen here first.
+window.addEventListener(
+  "mousedown",
+  (e) => {
+    if (isDragRegion(e.target) && document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
+  },
+  { capture: true },
+);
+
+markTab();
 if (kind === null) startPlayer();
 
 const Root = kind === "panel" ? Panel : App;

@@ -16,6 +16,7 @@ export type {
   OutboxItem,
   Tag,
 } from "./sync/vector";
+export * from "./search/search";
 export * from "./text/clean";
 export { audioFileBase } from "./text/file-names";
 export { formatSize } from "./text/sizes";
@@ -27,3 +28,6 @@ export * from "./playback/cache";
 export * from "./playback/step";
 export * from "./version/compare";
 export * from "./tags/colors";
+export * from "./tags/order";
+export * from "./tags/paints";
+export * from "./read-again";

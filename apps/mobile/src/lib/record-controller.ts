@@ -8,7 +8,6 @@ import {
   type RecordEvent,
   type RecordState,
 } from "@repo/core";
-import { router } from "expo-router";
 
 import { tendCache } from "~/lib/cache";
 import { onBeforeSignOut } from "~/lib/engine";
@@ -53,6 +52,11 @@ export type RecordSnapshot = {
   liveEntry: Marker | undefined;
 };
 
+/** Opens an entry to be named. The diary screen says how; the recorder knows no screens. */
+let openEntry: ((entryId: string) => void) | undefined;
+export function setOpenEntry(provider: typeof openEntry): void {
+  openEntry = provider;
+}
 let snapshot: RecordSnapshot = {
   state: IDLE,
   hint: "hint",
@@ -138,8 +142,7 @@ async function perform(effect: RecordEffect): Promise<void> {
     // microphone) there is no entry to open or to announce.
     const saved = (await finish("save")) === "saved";
     // Slid to the right: the entry is opened at once, to give it a name and tags.
-    if (saved && effect.edit === true && entryId !== undefined)
-      router.push({ pathname: "/entry/[id]", params: { id: entryId } });
+    if (saved && effect.edit === true && entryId !== undefined) openEntry?.(entryId);
     set({ liveEntry: undefined });
     if (saved) {
       // Counted at once as audio on the phone, not at the next sync: it plays, and can be

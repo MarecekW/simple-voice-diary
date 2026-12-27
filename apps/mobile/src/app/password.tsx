@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import { useChangePassword } from "~/lib/use-change-password";
 
 /** Change the account's password. The server then signs the other devices out. */
 export default function PasswordScreen() {
+  const router = useRouter();
   const { t } = useTranslation();
   const session = useSession();
   const form = useChangePassword(session, {

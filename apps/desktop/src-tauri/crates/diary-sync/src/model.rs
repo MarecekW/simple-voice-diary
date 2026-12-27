@@ -52,7 +52,7 @@ pub struct Entry {
     pub recorded_tz: String,
     pub title: Option<String>,
     pub note: Option<String>,
-    /// Normalized tag names, in name order.
+    /// Normalized tag names, in the order the user gave them.
     pub tags: Vec<String>,
     pub deleted_at: Option<String>,
     pub audio_status: AudioStatus,
@@ -240,6 +240,10 @@ pub struct OutboxItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub tags_remove: Option<Vec<String>>,
+    /// Normalized names of all the entry's tags in their order, when that is to change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tags_order: Option<Vec<String>>,
     /// True once sent at least once; the item is then never changed, only retried.
     pub sent: bool,
     /// True when the server refused the item as invalid; kept and reported, never retried by itself.
@@ -318,11 +322,14 @@ pub enum LocalAction {
     CreateEntry(NewEntry),
     /// `fields` may hold `pinnedAt`, `pinnedTz`, `title` and `note` (a string, or null to
     /// clear); other keys are ignored. `tags_add` as typed; `tags_remove` in any form.
+    /// `tags_order` puts those first and in its order; tags of the entry not named follow as
+    /// they stood.
     EditEntry {
         id: String,
         fields: Fields,
         tags_add: Vec<String>,
         tags_remove: Vec<String>,
+        tags_order: Option<Vec<String>>,
     },
     DeleteEntry {
         id: String,

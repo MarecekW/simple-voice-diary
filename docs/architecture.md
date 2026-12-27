@@ -201,7 +201,7 @@ They play at half volume on a second player, in the pause between entries (the u
 
 **Recording, playing and the gestures live outside React**, in module services (`lib/recorder.ts`, `lib/player.ts`, `lib/record-controller.ts`, `lib/strip-controller.ts`) with `subscribe`/`getSnapshot` for the screens. Gesture callbacks only call into these modules: they are compiled as worklets and would otherwise hold stale copies of module state.
 
-**Rules are pure functions in `packages/core`, with tests; the phone does the I/O**: the record gesture, crash recovery, the timeline and card heights, what to play, the speed-and-rewind controls, what audio to keep. Native calls stay thin and are tried by hand on a device.
+**Rules are pure functions in `packages/core`, with tests; the phone does the I/O**: the record gesture, crash recovery, the timeline and card heights, the search, what to play, the speed-and-rewind controls, what audio to keep. Native calls stay thin and are tried by hand on a device.
 
 **What moves is moved on the UI thread.** The playhead reads a shared value the player writes; lifting, sliding and fading are transforms and opacity, and nothing re-renders React per frame. A text is never rewritten per frame either: on Android each new text of a `TextInput` keeps the one before it alive until the stack overflows, so the recording counter is digit wheels moved by transforms. Views that appear inside a gesture's view stay mounted and fade.
 
@@ -249,7 +249,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **Two sync engines.** The Rust engine (`diary-sync`) is held to the TypeScript one by the shared vectors. Running the TypeScript engine inside Rust through an embedded JavaScript runtime would mean providing `fetch`, timers and async I/O by hand, a bundling step and debugging across two runtimes; Electron would bring a Chromium per install.
 
-**The web view reuses `packages/core`** for what is not storage: calendar, timeline, play queue, text rules, version compare.
+**The web view reuses `packages/core`** for what is not storage: calendar, timeline, search, play queue, text rules, version compare.
 
 **Contracts.** The API types are generated from `spec/api/openapi.json` at build time (`typify`, `diary-api/build.rs`); the app's own IPC types are exported to TypeScript (ts-rs) and drift-checked; server lists the UI only shows are typed by `@repo/api-client`.
 
@@ -277,7 +277,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **A recording is never lost to the app's lifecycle.** Quitting, signing out and the computer going to sleep save the recording in progress first (on Linux a logind delay lock, held while awake, holds the sleep back until then). Markers name their account, and the sweep at launch adopts only the signed-in account's files.
 
-**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, open the diary, quit; what to play is chosen in the window, which plays it and does what the panel asks); on Linux the tray shows a menu. The global hotkey is not available on Wayland, where windows also cannot place themselves.
+**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, and an arrow in the display that opens the diary; what to play is chosen in the window, which plays it and does what the panel asks). Under the right mouse button the mark has a system menu: open the diary, quit. On Linux, whose trays report no click, that menu is all there is, and it can record. The global hotkey is not available on Wayland, where windows also cannot place themselves.
 
 **Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
 

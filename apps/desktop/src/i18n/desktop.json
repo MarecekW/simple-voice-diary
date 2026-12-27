@@ -43,6 +43,7 @@
     "seen": "Last seen"
   },
   "entry": {
+    "moveTag": "Drag to move {tag}, or Alt with the up and down arrows",
     "tagsFullMac": "{count, number} tags is the most an entry can have.",
     "notOnMac": "Not on this Mac: plays when online",
     "shareMac": "Share…",
@@ -50,16 +51,12 @@
     "audioNotOnMac": "Its audio is not on this Mac",
     "actions": "Actions for this entry",
     "deleted": "Deleted",
-    "noColor": "No colour",
-    "pale": "Pale",
-    "removeTag": "Remove the tag",
     "status": {
       "awaiting_upload": "Waiting to upload",
       "failed": "Audio failed",
       "processing": "Processing",
       "ready": "Ready"
     },
-    "strong": "Strong",
     "time": "Time"
   },
   "menu": {
@@ -119,6 +116,7 @@
     "diary": "Diary",
     "discard": "Discard the Recording",
     "editEntry": "Edit the Selected Entry",
+    "find": "Find",
     "forward15": "Forward 15 Seconds  →",
     "go": "Go",
     "next": "Next Entry  ⌘→",
@@ -137,6 +135,12 @@
   },
   "password": {
     "saved": "Password changed."
+  },
+  "search": {
+    "forTag": "Search for {tag}",
+    "found": "{count} · {length}",
+    "removeTag": "Stop looking for {tag}",
+    "shortcut": "⌘F"
   },
   "rail": {
     "devices": "Devices",
@@ -183,7 +187,6 @@
   },
   "menubar": {
     "open": "Open the diary",
-    "quitConfirm": "Click again",
     "signedOut": "Not signed in. Open the diary to sign in.",
     "record": "Record",
     "stop": "Stop and save"
@@ -254,6 +257,9 @@
     "menus": {
       "next": "Next Entry  Ctrl+→",
       "previous": "Previous Entry  Ctrl+←"
+    },
+    "search": {
+      "shortcut": "Ctrl+F"
     },
     "sync": {
       "serverTooOldNote": "The server needs an update: it runs version {server}, and this app needs {min} or later. Recording still works on this computer, and everything is sent once the server is updated.",

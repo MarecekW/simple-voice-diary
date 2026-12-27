@@ -11,6 +11,8 @@ export interface PlayerState {
   /** Its place in the queue, from 1, and the queue's length. */
   position: number;
   count: number;
+  /** What was searched for, when the queue is what a search found. */
+  source: string | null;
   /** Seconds into the entry, and its length once known (0 before). */
   elapsed: number;
   duration: number;
@@ -33,6 +35,7 @@ export const player = createStore<PlayerState>({
   entryId: null,
   position: 0,
   count: 0,
+  source: null,
   elapsed: 0,
   duration: 0,
   seekable: false,
@@ -46,13 +49,13 @@ export const player = createStore<PlayerState>({
 
 /** What the views ask of playback; never while recording (nothing plays into a microphone). */
 export interface Playback {
-  /** A click on an entry: from it to the end of its day; on the one in the player, pause or go on. */
+  /** A click on an entry: from it to the end of its day, or through what the search found; on the one in the player, pause or go on. */
   playOrPause(entryId: string): void;
   /** Return on the selected entry: from its start. A deleted entry plays for itself. */
   playFromStart(entryId: string): void;
-  /** PLAY with nothing in the player: the latest day from its start. */
+  /** PLAY with nothing in the player: what the search found, else the latest day, from its start. */
   playLatest(): void;
-  /** The PLAY/PAUSE key and Space: pause, go on, or with nothing loaded the latest day. */
+  /** The PLAY/PAUSE key and Space: pause, go on, or with nothing loaded what `playLatest` plays. */
   playPause(): void;
   /** One entry for itself (Recently deleted): nothing follows it. */
   playAlone(entryId: string): void;

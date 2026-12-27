@@ -45,6 +45,7 @@ import { Sheet } from "~/components/ui/sheet";
 import { Mono, Text } from "~/components/ui/text";
 import { Toggle } from "~/components/ui/toggle";
 import { grip, tick } from "~/lib/haptics";
+import { ONLY_BY_HOLD } from "~/lib/hold";
 import {
   getPlayerHead,
   next,
@@ -176,6 +177,7 @@ function NextKey({ disabled }: { disabled: boolean }) {
     .runOnJS(true)
     .enabled(!disabled)
     .activateAfterLongPress(250)
+    .minDistance(ONLY_BY_HOLD)
     .onStart(() => {
       grip();
       setHeld(true);
@@ -240,6 +242,7 @@ export function Deck({
   playingTitle,
   playingPlace,
   canPlay,
+  playLabel,
   onPlay,
   onNextDay,
   onRandomDay,
@@ -249,7 +252,9 @@ export function Deck({
   /** Which entry of its day is playing, and the day: "5/25 · Wed, Nov 11". */
   playingPlace: string | undefined;
   canPlay: boolean;
-  /** PLAY with nothing paused: play the latest day from its start. */
+  /** What PLAY starts with nothing paused, in words. */
+  playLabel: string;
+  /** PLAY with nothing paused: what was found, or the latest day from its start. */
   onPlay: () => void;
   /** Play the day after the one being played. Unset when there is none, or nothing plays. */
   onNextDay: (() => void) | undefined;
@@ -400,7 +405,7 @@ export function Deck({
               icon={Play}
               color={palette.ok}
               legend={t("deck.play")}
-              label={t("deck.playLabel")}
+              label={playback.status === "paused" ? t("deck.play") : playLabel}
               disabled={!canPlay && playback.status !== "paused"}
               onPress={playback.status === "paused" ? resume : onPlay}
             />

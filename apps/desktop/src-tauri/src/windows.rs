@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use tauri::image::Image;
+use tauri::menu::{Menu, MenuBuilder, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
@@ -37,7 +38,7 @@ pub struct Windows {
 const SAME_PRESS: Duration = Duration::from_millis(400);
 
 const PANEL_WIDTH: f64 = 300.0;
-const PANEL_HEIGHT: f64 = 290.0;
+const PANEL_HEIGHT: f64 = 216.0;
 /// The room between the menu bar and the panel, as the system leaves under its own.
 const PANEL_GAP: f64 = 6.0;
 
@@ -113,22 +114,28 @@ impl Windows {
             .icon(mark(false).ok_or(tauri::Error::InvalidIcon(std::io::Error::other("tray")))?)
             .icon_as_template(true)
             .show_menu_on_left_click(false)
+            .menu(&mark_menu(app)?)
+            .on_menu_event(|app, event| mark_menu_chosen(app, event.id().as_ref()))
             .on_tray_icon_event(|tray, event| {
-                if let TrayIconEvent::Click {
-                    button: MouseButton::Left,
+                let TrayIconEvent::Click {
+                    button,
                     button_state,
                     rect,
                     ..
                 } = event
-                {
-                    let app = tray.app_handle();
-                    match button_state {
-                        MouseButtonState::Down => mark_pressed(app),
-                        MouseButtonState::Up => toggle_panel(app, rect),
-                    }
+                else {
+                    return;
+                };
+                let app = tray.app_handle();
+                match (button, button_state) {
+                    (MouseButton::Left, MouseButtonState::Down) => mark_pressed(app),
+                    (MouseButton::Left, MouseButtonState::Up) => toggle_panel(app, rect),
+                    // The menu opens where the panel stands.
+                    (MouseButton::Right, MouseButtonState::Down) => close_panel(app),
+                    _ => {}
                 }
-            });
-        let tray = linux_menu(app, tray)?.build(app)?;
+            })
+            .build(app)?;
         tray.set_visible(show_in_menu_bar)?;
         Ok(Self {
             tray: Some(tray),
@@ -359,58 +366,32 @@ pub fn close_panel_on_other_clicks(app: &AppHandle) {
     }
 }
 
-/// Linux trays give no click and no place, so there the mark has a menu instead of the
-/// panel: record, open the diary, quit.
-#[cfg(target_os = "linux")]
-fn linux_menu(
-    app: &AppHandle,
-    tray: TrayIconBuilder<tauri::Wry>,
-) -> tauri::Result<TrayIconBuilder<tauri::Wry>> {
-    use tauri::menu::{MenuBuilder, MenuItem};
+/// The mark's menu, under the right mouse button: open the diary, quit. Linux trays give no click
+/// and no place, so there it stands in for the panel and can record as well.
+fn mark_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let words = crate::words::Words::load();
-    let menu = MenuBuilder::new(app)
-        .item(&MenuItem::with_id(
-            app,
-            "record",
-            words.get("menubar.record"),
-            true,
-            None::<&str>,
-        )?)
-        .item(&MenuItem::with_id(
-            app,
-            "open",
-            words.get("menubar.open"),
-            true,
-            None::<&str>,
-        )?)
+    let item =
+        |id: &str, word: &str| MenuItem::with_id(app, id, words.get(word), true, None::<&str>);
+    let menu = MenuBuilder::new(app);
+    #[cfg(target_os = "linux")]
+    let menu = menu.item(&item("mark-record", "menubar.record")?);
+    menu.item(&item("mark-open", "menubar.open")?)
         .separator()
-        .item(&MenuItem::with_id(
-            app,
-            "quit",
-            words.get("menu.quit"),
-            true,
-            None::<&str>,
-        )?)
-        .build()?;
-    Ok(tray
-        .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "record" => {
-                if let Some(core) = app.try_state::<std::sync::Arc<crate::core::Core>>() {
-                    let core = std::sync::Arc::clone(&core);
-                    std::thread::spawn(move || core.toggle_recording());
-                }
-            }
-            "open" => crate::show_main(app),
-            "quit" => app.exit(0),
-            _ => {}
-        }))
+        .item(&item("mark-quit", "menu.quit")?)
+        .build()
 }
 
-#[cfg(not(target_os = "linux"))]
-fn linux_menu(
-    _app: &AppHandle,
-    tray: TrayIconBuilder<tauri::Wry>,
-) -> tauri::Result<TrayIconBuilder<tauri::Wry>> {
-    Ok(tray)
+fn mark_menu_chosen(app: &AppHandle, id: &str) {
+    match id {
+        #[cfg(target_os = "linux")]
+        "mark-record" => {
+            if let Some(core) = app.try_state::<std::sync::Arc<crate::core::Core>>() {
+                let core = std::sync::Arc::clone(&core);
+                std::thread::spawn(move || core.toggle_recording());
+            }
+        }
+        "mark-open" => crate::show_main(app),
+        "mark-quit" => app.exit(0),
+        _ => {}
+    }
 }

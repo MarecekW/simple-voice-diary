@@ -17,6 +17,7 @@ import { playback, player } from "../player/state";
 import { DotsKey, rowMenuHandlers } from "../ui/chrome";
 import { PlaceBar } from "../ui/kit";
 import { Figure, Heading, TableLine, TablePlate } from "../ui/table";
+import { RefreshKey } from "../ui/refresh-key";
 
 function TrashRow({ entry, isLast }: { entry: Entry; isLast: boolean }) {
   const { t } = useTranslation();
@@ -101,7 +102,9 @@ export function TrashPlace() {
     .sort((a, b) => ((b.deletedAt ?? "") > (a.deletedAt ?? "") ? 1 : -1));
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <PlaceBar title={t("trash.title")} />
+      <PlaceBar title={t("trash.title")}>
+        <RefreshKey />
+      </PlaceBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex max-w-[860px] flex-col gap-3 p-5">
           <p className="text-caption text-muted">{t("trash.note")}</p>
