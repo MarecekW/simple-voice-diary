@@ -2,6 +2,7 @@
 // did, for `--self-test`. A script cannot click the app, so the app checks itself.
 import { invoke } from "@tauri-apps/api/core";
 
+import keyTone from "../../../mobile/assets/sounds/key.m4a";
 import silence from "../../../mobile/assets/sounds/silence.m4a";
 import dayTone from "../../../mobile/assets/sounds/tone-day.m4a";
 import entryTone from "../../../mobile/assets/sounds/tone-entry.m4a";
@@ -62,6 +63,21 @@ async function check(url: string) {
   audio.pause();
   report.error = audio.error?.message ?? null;
   return report;
+}
+
+/** Whether the app may play a sound it ships: heard to its end, or (the long ones) begun. */
+async function plays(url: string): Promise<string> {
+  const audio = new Audio(url);
+  audio.volume = 0.02;
+  try {
+    await audio.play();
+    await wait(300);
+    return audio.currentTime > 0 ? "ok" : "did not advance";
+  } catch (error) {
+    return String(error);
+  } finally {
+    audio.pause();
+  }
 }
 
 /**
@@ -134,6 +150,12 @@ export async function runSelfTest(): Promise<void> {
     ),
     adts: await check(plan.adts),
     m4a: await check(plan.m4a),
+    sounds: {
+      key: await plays(keyTone),
+      entry: await plays(entryTone),
+      day: await plays(dayTone),
+      silence: await plays(silence),
+    },
     queue: await checkQueue(plan),
   };
   await invoke("self_test_done", { report });
