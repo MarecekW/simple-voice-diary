@@ -6,7 +6,7 @@ use crate::CLIENT_VERSION;
 
 /// The oldest server this app works with. Raised by
 /// `node scripts/version.mjs bump --needs-server` when the app relies on something new there.
-pub const MIN_SERVER_VERSION: &str = "0.1.5";
+pub const MIN_SERVER_VERSION: &str = "0.1.7";
 
 /// The project's home: the source code, the issues and the releases.
 pub const REPO_URL: &str = "https://github.com/MarecekW/simple-voice-diary";
@@ -92,7 +92,10 @@ mod tests {
             VersionStanding::UpdateAvailable("0.3.0".into())
         );
         assert_eq!(standing("0.2.0", "0.2.0"), VersionStanding::Current);
-        assert_eq!(standing("0.1.5", "0.2.0"), VersionStanding::Current);
+        assert_eq!(
+            standing(MIN_SERVER_VERSION, "99.0.0"),
+            VersionStanding::Current
+        );
     }
 
     #[test]

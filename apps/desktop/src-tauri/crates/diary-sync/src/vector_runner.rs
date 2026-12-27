@@ -69,6 +69,7 @@ struct Step {
     fields: Option<Fields>,
     tags_add: Option<Vec<String>>,
     tags_remove: Option<Vec<String>>,
+    tags_order: Option<Vec<String>>,
     entry_id: Option<String>,
     sha256: Option<String>,
     duration_ms: Option<i64>,
@@ -91,6 +92,7 @@ impl Step {
                 fields: self.fields.clone().unwrap_or_default(),
                 tags_add: self.tags_add.clone().unwrap_or_default(),
                 tags_remove: self.tags_remove.clone().unwrap_or_default(),
+                tags_order: self.tags_order.clone(),
             },
             "deleteEntry" => LocalAction::DeleteEntry { id: id()? },
             "restoreEntry" => LocalAction::RestoreEntry { id: id()? },
@@ -108,9 +110,9 @@ impl Step {
     }
 }
 
-const SET_KEYS: [&str; 3] = ["tags", "tagsAdd", "tagsRemove"];
+const SET_KEYS: [&str; 1] = ["tagsRemove"];
 
-/// Canonical form for comparison: set-like arrays sorted. (Object keys have no order here.)
+/// Canonical form for comparison: the arrays that are sets sorted. (Object keys have no order here.)
 fn canonical(value: &Value, key: Option<&str>) -> Value {
     match value {
         Value::Array(items) => {
@@ -130,23 +132,22 @@ fn canonical(value: &Value, key: Option<&str>) -> Value {
     }
 }
 
-/// Outbox items compare equal when empty `fields`/`tagsAdd`/`tagsRemove` are absent, and
+/// Outbox items compare equal when empty `fields` and tag lists are absent, and
 /// `parked: false` and no `parked` mean the same.
 fn normalized(item: &OutboxItem) -> OutboxItem {
-    let tags = |names: &Option<Vec<String>>| {
-        names.as_ref().filter(|n| !n.is_empty()).map(|n| {
-            let mut sorted = n.clone();
-            sorted.sort();
-            sorted
-        })
-    };
+    let tags = |names: &Option<Vec<String>>| names.clone().filter(|n| !n.is_empty());
+    let mut removes = tags(&item.tags_remove);
+    if let Some(names) = &mut removes {
+        names.sort();
+    }
     OutboxItem {
         mutation_id: item.mutation_id.clone(),
         op: item.op,
         entry_id: item.entry_id.clone(),
         fields: item.fields.clone().filter(|f| !f.is_empty()),
         tags_add: tags(&item.tags_add),
-        tags_remove: tags(&item.tags_remove),
+        tags_remove: removes,
+        tags_order: tags(&item.tags_order),
         sent: item.sent,
         parked: (item.parked == Some(true)).then_some(true),
     }

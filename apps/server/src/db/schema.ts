@@ -115,6 +115,8 @@ export const entryTags = sqliteTable(
       .references(() => entries.id),
     userId: text("user_id").notNull(),
     nameNorm: text("name_norm").notNull(),
+    /** Its place among the entry's tags; there may be gaps. */
+    position: integer("position").notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.entryId, t.nameNorm] }),

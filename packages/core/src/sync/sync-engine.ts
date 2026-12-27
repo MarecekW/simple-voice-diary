@@ -133,6 +133,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         applyFields(s, entryId, item.fields ?? {});
         for (const raw of item.tagsAdd ?? []) s.addEntryTag(entryId, normalizeTagName(raw));
         for (const name of item.tagsRemove ?? []) s.removeEntryTag(entryId, name);
+        if (item.tagsOrder !== undefined) s.orderEntryTags(entryId, item.tagsOrder);
       }
     }
   }
@@ -188,12 +189,23 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         const added = addTags(s, action.id, action.tagsAdd ?? []);
         const removed = (action.tagsRemove ?? []).map(normalizeTagName);
         for (const name of removed) s.removeEntryTag(action.id, name);
+        const reordered =
+          action.tagsOrder !== undefined &&
+          s.orderEntryTags(action.id, action.tagsOrder.map(normalizeTagName));
 
         const open = openItem(s, action.id);
         const target = open?.op === "put" ? open : undefined;
         // Last operation on a tag wins: an add followed by a remove stays a remove.
         const adds = new Map((target?.tagsAdd ?? []).map((raw) => [normalizeTagName(raw), raw]));
         const removes = new Set(target?.tagsRemove ?? []);
+        // A tag taken off and put back stands last here, but would keep its place on the server:
+        // the order goes with it. And an order that waits is kept as it is seen now, or it would
+        // put a tag added since where an older one of that name stood.
+        const sendOrder =
+          reordered ||
+          target?.tagsOrder !== undefined ||
+          added.some((raw) => removes.has(normalizeTagName(raw)));
+        const tagsOrder = sendOrder ? s.entryTags(action.id) : undefined;
         for (const raw of added) {
           adds.set(normalizeTagName(raw), raw);
           removes.delete(normalizeTagName(raw));
@@ -204,8 +216,8 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
         }
         const merged = { ...(target?.fields ?? {}), ...fields };
         if (target !== undefined)
-          s.updateOutboxContent(target.seq, merged, [...adds.values()], [...removes]);
-        else if (Object.keys(merged).length > 0 || adds.size > 0 || removes.size > 0) {
+          s.updateOutboxContent(target.seq, merged, [...adds.values()], [...removes], tagsOrder);
+        else if (Object.keys(merged).length > 0 || adds.size > 0 || removes.size > 0 || sendOrder) {
           s.addOutbox({
             mutationId: deps.nextMutationId(),
             op: "put",
@@ -213,6 +225,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
             fields: merged,
             tagsAdd: [...adds.values()],
             tagsRemove: [...removes],
+            tagsOrder,
             sent: false,
           });
         }
@@ -282,6 +295,7 @@ export function createSyncEngine(deps: SyncEngineDeps): SyncEngine {
     if (item.fields !== undefined) body.fields = item.fields;
     if (item.tagsAdd !== undefined) body.tagsAdd = item.tagsAdd;
     if (item.tagsRemove !== undefined) body.tagsRemove = item.tagsRemove;
+    if (item.tagsOrder !== undefined) body.tagsOrder = item.tagsOrder;
     return { method: "PUT", path, body };
   }
 

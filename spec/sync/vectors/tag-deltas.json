@@ -79,7 +79,7 @@
         "entries": [
           {
             "id": "e1",
-            "tags": ["walk", "ľubo"]
+            "tags": ["ľubo", "walk"]
           }
         ],
         "outbox": [

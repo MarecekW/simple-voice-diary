@@ -1,5 +1,5 @@
 import type { LocalState, ServerAudio, UserSettings } from "@repo/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 
 import {
@@ -27,6 +27,19 @@ export type Diary = LocalState & {
   serverAudio: Record<string, ServerAudio>;
   settings: UserSettings;
 };
+
+/** Resolves once the views show what the local database has now. */
+export async function readDiaryAgain(client: QueryClient): Promise<void> {
+  await client.invalidateQueries({ queryKey: ["diary"] });
+  // The views are told in a turn of their own after a read has ended. And one that a newer read
+  // overtakes ends at once, without its data: then that one is waited for.
+  const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+  await turn();
+  while (client.isFetching({ queryKey: ["diary"] }) > 0) {
+    await client.refetchQueries({ queryKey: ["diary"] }, { cancelRefetch: false });
+    await turn();
+  }
+}
 
 /** The local diary. The database is the source of truth; the engine says when it changed. */
 export function useDiary(): Diary | undefined {

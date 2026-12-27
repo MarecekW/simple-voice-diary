@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -34,11 +35,14 @@ function slide(height: SharedValue<number>, open: boolean, full: number): void {
 export function Fold({
   open,
   still = false,
+  drawn,
   children,
 }: {
   open: boolean;
   /** Open from the start, without sliding there. */
   still?: boolean;
+  /** Told how tall it is drawn as it slides; at rest and open it keeps the full height. */
+  drawn?: SharedValue<number>;
   children: ReactNode;
 }) {
   const height = useSharedValue(open && still ? AUTO : 0);
@@ -48,6 +52,12 @@ export function Fold({
     wanted.current = open;
     scheduleOnUI(slide, height, open, full.current);
   }, [open, height]);
+  useAnimatedReaction(
+    () => height.get(),
+    (now) => {
+      if (now !== AUTO) drawn?.set(now);
+    },
+  );
   const style = useAnimatedStyle(() => ({ height: height.get() === AUTO ? "auto" : height.get() }));
   // While the height is a number the content lies free of it, or it would be measured as low as
   // the fold still is.

@@ -207,6 +207,7 @@ fn a_local_action_does_not_wait_for_a_request_in_flight_and_an_edit_made_meanwhi
             fields,
             tags_add: vec![],
             tags_remove: vec![],
+            tags_order: None,
         })
         .unwrap();
     let sent: Vec<bool> = engine

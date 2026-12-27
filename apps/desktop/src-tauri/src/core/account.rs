@@ -74,6 +74,19 @@ pub fn server_url(typed: &str) -> Option<String> {
     )
 }
 
+/// What an edit of an entry changes.
+#[derive(Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Edit {
+    #[ts(type = "Record<string, string | null>")]
+    pub fields: Fields,
+    pub tags_add: Vec<String>,
+    pub tags_remove: Vec<String>,
+    /// All the entry's tags in their new order; null when that stays.
+    pub tags_order: Option<Vec<String>>,
+}
+
 impl Core {
     /// Opens the signed-in user's database, recovers, and syncs. At launch and after sign-in.
     pub(super) fn open_diary(self: &Arc<Self>) {
@@ -282,19 +295,14 @@ impl Core {
         true
     }
 
-    pub fn edit(
-        self: &Arc<Self>,
-        entry_id: &str,
-        fields: Fields,
-        tags_add: Vec<String>,
-        tags_remove: Vec<String>,
-    ) -> bool {
+    pub fn edit(self: &Arc<Self>, entry_id: &str, edit: Edit) -> bool {
         self.change(
             LocalAction::EditEntry {
                 id: entry_id.into(),
-                fields,
-                tags_add,
-                tags_remove,
+                fields: edit.fields,
+                tags_add: edit.tags_add,
+                tags_remove: edit.tags_remove,
+                tags_order: edit.tags_order,
             },
             Failure::Edit,
         )

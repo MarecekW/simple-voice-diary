@@ -125,6 +125,48 @@ describe("two devices and the real server", () => {
 
   const convert = () => t.app.get(JobRunner).drain();
 
+  it("carries the order of an entry's tags, and keeps a tag added elsewhere meanwhile", async () => {
+    const tags = async (device: Device) => (await device.entry(E1))?.tags;
+    await phone.engine.apply({
+      action: "createEntry",
+      entry: { id: E1, ...NEW, tags: ["walk", "family", "bus"] },
+    });
+    await phone.engine.sync();
+    await mac.engine.sync();
+    expect(await tags(mac)).toEqual(["walk", "family", "bus"]);
+
+    phone.online = false;
+    await phone.engine.apply({
+      action: "editEntry",
+      id: E1,
+      tagsOrder: ["bus", "walk", "family"],
+    });
+    await mac.engine.apply({
+      action: "editEntry",
+      id: E1,
+      tagsAdd: ["work"],
+      tagsRemove: ["walk"],
+    });
+    await mac.engine.sync();
+    phone.online = true;
+    await phone.engine.sync();
+    await mac.engine.sync();
+    expect(await tags(phone)).toEqual(["bus", "family", "work"]);
+    expect(await tags(mac)).toEqual(["bus", "family", "work"]);
+  });
+
+  it("shows here the order just sent when a tag is taken off and put back", async () => {
+    await phone.engine.apply({
+      action: "createEntry",
+      entry: { id: E1, ...NEW, tags: ["a", "b"] },
+    });
+    await phone.engine.sync();
+    await phone.engine.apply({ action: "editEntry", id: E1, tagsRemove: ["a"] });
+    await phone.engine.apply({ action: "editEntry", id: E1, tagsAdd: ["a"] });
+    await phone.engine.sync();
+    expect((await phone.entry(E1))?.tags).toEqual(["b", "a"]);
+  });
+
   it("carries a recording from one device to the other, with its converted audio", async () => {
     const bytes = adts(2);
     phone.files.set(E1, bytes);

@@ -98,6 +98,8 @@
     "addTag": "Add a tag",
     "add": "Add",
     "addThis": "Add {tag}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
     "pickTag": "Colour of {tag}: {colour}",
     "removeTag": "Remove {tag}",
     "details": "Details",

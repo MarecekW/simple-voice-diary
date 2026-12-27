@@ -43,6 +43,7 @@
     "seen": "Last seen"
   },
   "entry": {
+    "moveTag": "Drag to move {tag}, or Alt with the up and down arrows",
     "tagsFullMac": "{count, number} tags is the most an entry can have.",
     "notOnMac": "Not on this Mac: plays when online",
     "shareMac": "Share…",

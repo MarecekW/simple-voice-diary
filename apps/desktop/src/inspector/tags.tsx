@@ -1,7 +1,9 @@
 // The tags of one entry, a row each: its colour, its name and the cross that takes it off. A click
-// opens the tag's colours right under it. Then the way to add one: typed, or a known one clicked.
+// opens the tag's colours right under it, its grip drags the row to another place: the first tag
+// with a colour gives it to the card. Then the way to add one: typed, or a known one clicked.
 import {
   cleanLine,
+  inOrder,
   isStrongTagColor,
   normalizeTagName,
   PALE_TAG_COLORS,
@@ -10,17 +12,19 @@ import {
   tagsLike,
 } from "@repo/core";
 import { clsx } from "clsx";
-import { Check, ChevronDown, Plus, X } from "lucide-react";
+import { Check, ChevronDown, GripVertical, Plus, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Account } from "../generated/Account";
 import type { Entry } from "../generated/Entry";
 import type { Tag } from "../generated/Tag";
+import { readDiaryAgain } from "../lib/app-state";
 import { tagBackground } from "../lib/tag-colors";
 import { tagPaints } from "../lib/tag-paints";
 import { Fold, FOLD_MS } from "../ui/fold";
 import { Key, Panel } from "../ui/kit";
+import { useRowDrag } from "../ui/row-drag";
 import { TagDot } from "../ui/tag-dot";
 import { edit } from "./edit";
 import { fitting } from "./text";
@@ -51,6 +55,21 @@ export function Tags({ entry, tags, account }: { entry: Entry; tags: Tag[]; acco
   const isFull = entry.tags.length >= account.tagsPerEntry;
   const isDeleted = entry.deletedAt !== null;
 
+  /** An order just given, shown until the diary has been read with it. */
+  const [given, setGiven] = useState<readonly string[] | null>(null);
+  const shown = given === null ? entry.tags : inOrder(entry.tags, given);
+  const reorder = (order: string[]) => {
+    setGiven(order);
+    void edit(entry.id, { tagsOrder: order })
+      .then(readDiaryAgain)
+      .finally(() => setGiven((now) => (now === order ? null : now)));
+  };
+  const rowDrag = useRowDrag({
+    keys: shown,
+    onLift: () => setOpened(null),
+    onOrder: reorder,
+  });
+
   const add = (raw: string) => {
     const display = fitting(tagDisplayName(cleanLine(raw)), account.tagMaxLength);
     // The server takes so many tags on an entry and no more.
@@ -77,17 +96,30 @@ export function Tags({ entry, tags, account }: { entry: Entry; tags: Tag[]; acco
         {entry.tags.length === 0 && (
           <p className="px-3 pt-3 text-caption text-muted">{t("entry.noTags")}</p>
         )}
-        {entry.tags.map((name) => (
-          <Fold key={name} open={!leaving.includes(name)} appears={!first.includes(name)}>
-            <TagRow
-              tag={tagOf(name)}
-              isOpen={opened === name}
-              onOpen={() => setOpened((now) => (now === name ? null : name))}
-              onRemove={() => remove(name)}
-              onPaint={(color) => void paints.paint(name, color)}
-            />
-          </Fold>
-        ))}
+        <div className="relative">
+          {shown.map((name) => (
+            <div
+              key={name}
+              ref={rowDrag.row(name)}
+              className={clsx(
+                "bg-card",
+                rowDrag.lifted === name && "relative z-10 shadow-[0_4px_14px_rgb(0_0_0/0.28)]",
+              )}
+            >
+              <Fold open={!leaving.includes(name)} appears={!first.includes(name)}>
+                <TagRow
+                  tag={tagOf(name)}
+                  isOpen={opened === name}
+                  grip={shown.length > 1 ? rowDrag.grip(name) : null}
+                  onOpen={() => setOpened((now) => (now === name ? null : name))}
+                  onMove={(by) => rowDrag.move(name, by)}
+                  onRemove={() => remove(name)}
+                  onPaint={(color) => void paints.paint(name, color)}
+                />
+              </Fold>
+            </div>
+          ))}
+        </div>
         <div className="flex flex-col gap-2.5 p-3">
           <div className="flex gap-2">
             <input
@@ -143,20 +175,41 @@ export function Tags({ entry, tags, account }: { entry: Entry; tags: Tag[]; acco
 function TagRow({
   tag,
   isOpen,
+  grip,
   onOpen,
+  onMove,
   onRemove,
   onPaint,
 }: {
   tag: Tag;
   isOpen: boolean;
+  /** What makes the grip drag the row; null when there is nowhere to move it. */
+  grip: ReturnType<ReturnType<typeof useRowDrag>["grip"]> | null;
   onOpen: () => void;
+  onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onPaint: (color: string | null) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="border-b border-border">
+    <div
+      className="border-b border-border"
+      onKeyDown={(e) => {
+        if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+        e.preventDefault();
+        onMove(e.key === "ArrowUp" ? -1 : 1);
+      }}
+    >
       <div className="flex">
+        {grip && (
+          <span
+            {...grip}
+            title={t("entry.moveTag", { tag: tag.displayName })}
+            className="flex w-7 shrink-0 cursor-grab touch-none items-center justify-center border-r border-border text-muted transition-colors duration-150 hover:bg-sunken hover:text-ink active:cursor-grabbing"
+          >
+            <GripVertical className="size-3.5" />
+          </span>
+        )}
         <button
           type="button"
           aria-expanded={isOpen}

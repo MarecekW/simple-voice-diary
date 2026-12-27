@@ -44,6 +44,13 @@ const MIGRATIONS: &[&str] = &[
         entry_id text primary key, sha256 text not null, duration_ms integer not null, state text not null
       );
       create table kv (key text primary key, value text not null);",
+    // The order of an entry's tags. An app without it may already have read past an order given
+    // on another device, so all is read once more: a cursor without an epoch is answered with a
+    // resync, which also sends again what the server turns out not to have.
+    r#"alter table entry_tags add column position integer not null default 0;
+      alter table outbox add column tags_order text;
+      update kv set value = '{"since":1,"epoch":null}'
+        where key = 'cursor' and json_extract(value, '$.since') > 0;"#,
 ];
 
 /// Brings a database to the newest schema, one step at a time from wherever it stands.
@@ -113,6 +120,7 @@ struct RawOutbox {
     fields: Option<String>,
     tags_add: Option<String>,
     tags_remove: Option<String>,
+    tags_order: Option<String>,
     sent: bool,
     parked: bool,
     deleted_at: Option<String>,
@@ -252,7 +260,7 @@ impl Store<'_> {
         let mut tags: HashMap<String, Vec<String>> = HashMap::new();
         let mut statement = self
             .db
-            .prepare("select entry_id, name from entry_tags order by name")?;
+            .prepare("select entry_id, name from entry_tags order by position, name")?;
         let rows = statement.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?;
         for row in rows {
             let (id, name) = row?;
@@ -290,12 +298,7 @@ impl Store<'_> {
                 to_text(extra)?,
             ],
         )?;
-        self.db
-            .execute("delete from entry_tags where entry_id = ?", [&entry.id])?;
-        for name in &entry.tags {
-            self.add_entry_tag(&entry.id, name)?;
-        }
-        Ok(())
+        self.set_entry_tags(&entry.id, &entry.tags)
     }
 
     /// Inserts or replaces an entry from the server's snapshot of it. Returns the entry's id.
@@ -399,17 +402,45 @@ impl Store<'_> {
     pub fn entry_tags(&self, id: &str) -> Result<Vec<String>, SyncError> {
         let mut statement = self
             .db
-            .prepare("select name from entry_tags where entry_id = ? order by name")?;
+            .prepare("select name from entry_tags where entry_id = ? order by position, name")?;
         let rows = statement.query_map([id], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    fn set_entry_tags(&self, id: &str, names: &[String]) -> Result<(), SyncError> {
+        self.db
+            .execute("delete from entry_tags where entry_id = ?", [id])?;
+        for name in names {
+            self.add_entry_tag(id, name)?;
+        }
+        Ok(())
+    }
+
+    /// Puts a tag at the end of the entry's; one it has keeps its place.
     pub fn add_entry_tag(&self, id: &str, name: &str) -> Result<(), SyncError> {
         self.db.execute(
-            "insert or ignore into entry_tags (entry_id, name) values (?, ?)",
+            "insert or ignore into entry_tags (entry_id, name, position)
+             values (?1, ?2, (select coalesce(max(position) + 1, 0) from entry_tags where entry_id = ?1))",
             [id, name],
         )?;
         Ok(())
+    }
+
+    /// Puts the tags in `order` first and the entry's others after them as they stood; tells
+    /// whether that changed anything.
+    fn order_entry_tags(&self, id: &str, order: &[String]) -> Result<bool, SyncError> {
+        let now = self.entry_tags(id)?;
+        let mut next: Vec<String> = Vec::with_capacity(now.len());
+        for name in order.iter().filter(|n| now.contains(n)).chain(&now) {
+            if !next.contains(name) {
+                next.push(name.clone());
+            }
+        }
+        if next == now {
+            return Ok(false);
+        }
+        self.set_entry_tags(id, &next)?;
+        Ok(true)
     }
 
     pub fn remove_entry_tag(&self, id: &str, name: &str) -> Result<(), SyncError> {
@@ -485,6 +516,7 @@ impl Store<'_> {
                     fields: row.get("fields")?,
                     tags_add: row.get("tags_add")?,
                     tags_remove: row.get("tags_remove")?,
+                    tags_order: row.get("tags_order")?,
                     sent: row.get("sent")?,
                     parked: row.get("parked")?,
                     deleted_at: row.get("deleted_at")?,
@@ -505,6 +537,7 @@ impl Store<'_> {
                         fields: raw.fields.map(|t| from_text(&t)).transpose()?,
                         tags_add: raw.tags_add.map(|t| from_text(&t)).transpose()?,
                         tags_remove: raw.tags_remove.map(|t| from_text(&t)).transpose()?,
+                        tags_order: raw.tags_order.map(|t| from_text(&t)).transpose()?,
                         sent: raw.sent,
                         parked: raw.parked.then_some(true),
                     },
@@ -528,8 +561,8 @@ impl Store<'_> {
 
     pub fn add_outbox(&self, item: &OutboxItem, deleted_at: Option<&str>) -> Result<(), SyncError> {
         self.db.execute(
-            "insert into outbox (mutation_id, op, entry_id, fields, tags_add, tags_remove, sent, parked, deleted_at)
-             values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "insert into outbox (mutation_id, op, entry_id, fields, tags_add, tags_remove, tags_order, sent, parked, deleted_at)
+             values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             params![
                 item.mutation_id,
                 item.op.as_str(),
@@ -537,6 +570,7 @@ impl Store<'_> {
                 json_or_null_map(item.fields.as_ref())?,
                 json_or_null_list(item.tags_add.as_deref())?,
                 json_or_null_list(item.tags_remove.as_deref())?,
+                json_or_null_list(item.tags_order.as_deref())?,
                 item.sent,
                 item.parked == Some(true),
                 deleted_at,
@@ -551,13 +585,15 @@ impl Store<'_> {
         fields: &Fields,
         tags_add: &[String],
         tags_remove: &[String],
+        tags_order: Option<&[String]>,
     ) -> Result<(), SyncError> {
         self.db.execute(
-            "update outbox set fields = ?, tags_add = ?, tags_remove = ? where seq = ?",
+            "update outbox set fields = ?, tags_add = ?, tags_remove = ?, tags_order = ? where seq = ?",
             params![
                 json_or_null_map(Some(fields))?,
                 json_or_null_list(Some(tags_add))?,
                 json_or_null_list(Some(tags_remove))?,
+                json_or_null_list(tags_order)?,
                 seq
             ],
         )?;
@@ -710,6 +746,7 @@ impl Store<'_> {
         fields: Fields,
         tags_add: Vec<String>,
         tags_remove: Vec<String>,
+        tags_order: Option<Vec<String>>,
     ) -> Result<(), SyncError> {
         self.add_outbox(
             &OutboxItem {
@@ -719,6 +756,7 @@ impl Store<'_> {
                 fields: Some(fields),
                 tags_add: Some(tags_add),
                 tags_remove: Some(tags_remove),
+                tags_order,
                 sent: false,
                 parked: None,
             },
@@ -748,6 +786,7 @@ impl Store<'_> {
             creation_fields(&entry),
             tags_add,
             Vec::new(),
+            None,
         )
     }
 
@@ -757,6 +796,7 @@ impl Store<'_> {
         fields: &Fields,
         tags_add: &[String],
         tags_remove: &[String],
+        tags_order: Option<&[String]>,
         next_mutation_id: &mut dyn FnMut() -> String,
     ) -> Result<(), SyncError> {
         let changed: Fields = fields
@@ -770,6 +810,13 @@ impl Store<'_> {
         for name in &removed {
             self.remove_entry_tag(id, name)?;
         }
+        let reordered = match tags_order {
+            Some(order) => {
+                let order: Vec<String> = order.iter().map(|t| normalize_tag_name(t)).collect();
+                self.order_entry_tags(id, &order)?
+            }
+            None => false,
+        };
 
         let target = self.open_item(id)?.filter(|t| t.item.op == Operation::Put);
         // Last operation on a tag wins: an add followed by a remove stays a remove.
@@ -781,6 +828,19 @@ impl Store<'_> {
             .as_ref()
             .and_then(|t| t.item.tags_remove.clone())
             .unwrap_or_default();
+        // A tag taken off and put back stands last here, but would keep its place on the server:
+        // the order goes with it. And an order that waits is kept as it is seen now, or it would
+        // put a tag added since where an older one of that name stood.
+        let send_order = reordered
+            || target.as_ref().is_some_and(|t| t.item.tags_order.is_some())
+            || added
+                .iter()
+                .any(|raw| removes.contains(&normalize_tag_name(raw)));
+        let order = if send_order {
+            Some(self.entry_tags(id)?)
+        } else {
+            None
+        };
         for raw in &added {
             let name = normalize_tag_name(raw);
             match adds.iter().position(|a| normalize_tag_name(a) == name) {
@@ -801,9 +861,9 @@ impl Store<'_> {
             .unwrap_or_default();
         merged.extend(changed);
         if let Some(target) = target {
-            self.update_outbox_content(target.seq, &merged, &adds, &removes)
-        } else if !merged.is_empty() || !adds.is_empty() || !removes.is_empty() {
-            self.add_put(id, next_mutation_id(), merged, adds, removes)
+            self.update_outbox_content(target.seq, &merged, &adds, &removes, order.as_deref())
+        } else if !merged.is_empty() || !adds.is_empty() || !removes.is_empty() || send_order {
+            self.add_put(id, next_mutation_id(), merged, adds, removes, order)
         } else {
             Ok(())
         }
@@ -838,6 +898,7 @@ impl Store<'_> {
                     fields: None,
                     tags_add: None,
                     tags_remove: None,
+                    tags_order: None,
                     sent: false,
                     parked: None,
                 },
@@ -917,6 +978,9 @@ impl Store<'_> {
                     }
                     for name in row.item.tags_remove.iter().flatten() {
                         self.remove_entry_tag(&id, name)?;
+                    }
+                    if let Some(order) = &row.item.tags_order {
+                        self.order_entry_tags(&id, order)?;
                     }
                 }
             }
@@ -1005,6 +1069,7 @@ impl Store<'_> {
                 creation_fields(entry),
                 tags_add,
                 Vec::new(),
+                None,
             )?;
             self.update_entry(
                 &entry.id,
@@ -1124,5 +1189,31 @@ mod tests {
         migrate(&mut fresh).unwrap();
         assert_eq!(version(&old), MIGRATIONS.len() as i64);
         assert_eq!(schema(&old), schema(&fresh));
+    }
+
+    #[test]
+    fn all_is_read_once_more_for_the_order_of_tags_given_on_other_devices() {
+        for (before, after) in [
+            (
+                r#"{"since":900,"epoch":"ep-1"}"#,
+                r#"{"since":1,"epoch":null}"#,
+            ),
+            (
+                r#"{"since":0,"epoch":"ep-1"}"#,
+                r#"{"since":0,"epoch":"ep-1"}"#,
+            ),
+        ] {
+            let mut old = Connection::open_in_memory().unwrap();
+            super::make_schema_of_0_1_4(&old).unwrap();
+            old.execute("insert into kv (key, value) values ('cursor', ?)", [before])
+                .unwrap();
+            migrate(&mut old).unwrap();
+            let cursor: String = old
+                .query_row("select value from kv where key = 'cursor'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap();
+            assert_eq!(cursor, after);
+        }
     }
 }

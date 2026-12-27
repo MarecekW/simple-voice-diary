@@ -4,14 +4,14 @@
 use std::sync::Arc;
 
 use diary_api::Method;
-use diary_sync::Fields;
+
 use serde::Deserialize;
 use serde_json::Value;
 use tauri::State;
 use ts_rs::TS;
 
 use crate::core::state::{AppState, Microphone};
-use crate::core::{Answer, AudioSource, Core, DiaryData, Ending, ServerFound};
+use crate::core::{Answer, AudioSource, Core, DiaryData, Edit, Ending, ServerFound};
 use crate::media::MediaServer;
 
 type Shared<'a> = State<'a, Arc<Core>>;
@@ -85,20 +85,10 @@ pub fn request_microphone(core: Shared<'_>) {
     core.request_microphone();
 }
 
-#[derive(Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct Edit {
-    #[ts(type = "Record<string, string | null>")]
-    pub fields: Fields,
-    pub tags_add: Vec<String>,
-    pub tags_remove: Vec<String>,
-}
-
 #[tauri::command]
 pub async fn edit_entry(core: Shared<'_>, entry_id: String, edit: Edit) -> Result<bool, ()> {
     let core = Arc::clone(&core);
-    Ok(blocking(move || core.edit(&entry_id, edit.fields, edit.tags_add, edit.tags_remove)).await)
+    Ok(blocking(move || core.edit(&entry_id, edit)).await)
 }
 
 #[tauri::command]

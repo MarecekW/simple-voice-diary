@@ -11,17 +11,17 @@ const schemaOf = (db: Database.Database): MasterRow[] =>
     .prepare("select type, name, tbl_name, sql from sqlite_master order by type, name")
     .all() as MasterRow[];
 // Taken from a database the 0.1.4 app created. Phones and desktops hold databases in this
-// shape, so it never changes; a new migration step adds to the schema the first test and
-// "keep what a database 0.1.4 left holds" expect once the store has opened the database.
+// shape, so it never changes, and the first step must still make exactly it.
 const v014Schema = (): MasterRow[] =>
   JSON.parse(
     readFileSync(new URL("../../test/schema-v0.1.4.json", import.meta.url), "utf8"),
   ) as MasterRow[];
 
 describe("migrations", () => {
-  it("leave a new database with the schema 0.1.4 created", () => {
+  it("make the schema 0.1.4 created with their first step", () => {
     const db = new Database(":memory:");
-    new Store(memoryDriver(db));
+    db.exec("create table schema_version (version integer not null)");
+    db.exec(MIGRATIONS[0] ?? "");
     expect(schemaOf(db)).toEqual(v014Schema());
   });
 
@@ -46,13 +46,19 @@ describe("migrations", () => {
     },
   );
 
-  it("keep what a database 0.1.4 left holds", () => {
+  /** A database as 0.1.4 to 0.1.6 left it. */
+  const oldDatabase = (): Database.Database => {
     const db = new Database(":memory:");
     const created = v014Schema().filter((o) => o.name !== "sqlite_sequence");
     // Tables before the indexes on them; sqlite makes its own indexes (no `sql`).
     for (const type of ["table", "index"])
       for (const o of created) if (o.type === type && o.sql !== null) db.exec(o.sql);
     db.exec("insert into schema_version (version) values (1)");
+    return db;
+  };
+
+  it("keep what a database 0.1.4 left holds", () => {
+    const db = oldDatabase();
     db.exec(
       `insert into outbox (mutation_id, op, entry_id, sent) values ('m1', 'delete', 'e1', 1);
        insert into tags (name, display_name, color) values ('walk', 'Walk', '#d64545')`,
@@ -60,7 +66,26 @@ describe("migrations", () => {
     const store = new Store(memoryDriver(db));
     expect(store.outbox()).toMatchObject([{ mutationId: "m1", op: "delete", sent: true }]);
     expect(store.tags()).toEqual([{ name: "walk", displayName: "Walk", color: "#d64545" }]);
-    expect(schemaOf(db)).toEqual(v014Schema());
+    const fresh = new Database(":memory:");
+    new Store(memoryDriver(fresh));
+    expect(schemaOf(db)).toEqual(schemaOf(fresh));
+  });
+
+  it("have everything read once more, for the order of tags given on other devices", () => {
+    const cursorAfter = (cursor: string | undefined) => {
+      const db = oldDatabase();
+      db.exec("insert into entry_tags (entry_id, name) values ('e1', 'walk'), ('e1', 'family')");
+      if (cursor !== undefined)
+        db.prepare("insert into kv (key, value) values ('cursor', ?)").run(cursor);
+      const store = new Store(memoryDriver(db));
+      // Until then in the order they were shown in, and a new one at the end.
+      store.addEntryTag("e1", "bus");
+      expect(store.entryTags("e1")).toEqual(["family", "walk", "bus"]);
+      return store.cursor();
+    };
+    expect(cursorAfter('{"since":900,"epoch":"ep-1"}')).toEqual({ since: 1, epoch: null });
+    expect(cursorAfter('{"since":0,"epoch":"ep-1"}')).toEqual({ since: 0, epoch: "ep-1" });
+    expect(cursorAfter(undefined)).toEqual({ since: 0, epoch: null });
   });
 });
 

@@ -11,8 +11,8 @@ import { useTranslation } from "react-i18next";
 import type { Account } from "../generated/Account";
 import type { DiaryData } from "../generated/DiaryData";
 import { appState, queryClient } from "../lib/app-state";
-import { core } from "../lib/ipc";
 import { Key } from "../ui/kit";
+import { edit } from "./edit";
 import { savedNote, savedTitle } from "./text";
 
 export type InlineField = "title" | "note";
@@ -54,11 +54,7 @@ async function saveInline(field: InlineField, entryId: string, typed: string): P
     ...data,
     entries: data.entries.map((e) => (e.id === entryId ? { ...e, [field]: value } : e)),
   });
-  const saved = await core.editEntry(entryId, {
-    fields: { [field]: value },
-    tagsAdd: [],
-    tagsRemove: [],
-  });
+  const saved = await edit(entryId, { fields: { [field]: value } });
   if (!saved) await queryClient.invalidateQueries({ queryKey: ["diary"] });
   return saved;
 }

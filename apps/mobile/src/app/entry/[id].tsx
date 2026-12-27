@@ -3,7 +3,9 @@ import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/d
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import type { ScrollView } from "react-native";
+import { KeyboardAvoidingView, Platform, TextInput, View } from "react-native";
+import Animated, { useAnimatedRef, useScrollOffset } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { EntryTags } from "~/components/entry-tags";
@@ -67,6 +69,8 @@ const unlessBlank = (text: string): string => (text.trim() === "" ? "" : text);
 /** One entry, opened with Edit on a held entry: its name, note, tags and times. */
 export default function EntryScreen() {
   const router = useRouter();
+  const page = useAnimatedRef<ScrollView>();
+  const pageY = useScrollOffset(page);
   const { t, i18n } = useTranslation();
   const palette = usePalette();
   const session = useSession();
@@ -184,7 +188,11 @@ export default function EntryScreen() {
     <SafeAreaView className="flex-1 bg-surface" edges={["left", "right"]}>
       <TopBar title={t(deleted ? "entry.title" : "entry.editTitle")} />
       <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <ScrollView contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
+        <Animated.ScrollView
+          ref={page}
+          contentContainerClassName="gap-3 p-4"
+          keyboardShouldPersistTaps="handled"
+        >
           <Panel title={t("entry.name")}>
             <TextInput
               value={title}
@@ -216,7 +224,12 @@ export default function EntryScreen() {
           </Panel>
 
           <Panel title={t("entry.tags")}>
-            <EntryTags entry={entry} tags={diary?.tags ?? []} session={session} />
+            <EntryTags
+              entry={entry}
+              tags={diary?.tags ?? []}
+              session={session}
+              scroll={{ ref: page, y: pageY }}
+            />
           </Panel>
 
           <Panel title={t("entry.details")}>
@@ -271,7 +284,7 @@ export default function EntryScreen() {
               </View>
             </Panel>
           ) : null}
-        </ScrollView>
+        </Animated.ScrollView>
         {/* A bar that does not scroll, under the thumb: everything above is saved as it is
             typed, so the one thing left to do is to say "done". */}
         <View className="border-t border-border bg-card px-4 py-3">

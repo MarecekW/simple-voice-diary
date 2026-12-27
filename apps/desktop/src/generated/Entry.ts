@@ -7,7 +7,7 @@ export type Entry = { id: string,
  */
 pinnedAt: string, pinnedTz: string, recordedAt: string, recordedTz: string, title: string | null, note: string | null, 
 /**
- * Normalized tag names, in name order.
+ * Normalized tag names, in the order the user gave them.
  */
 tags: Array<string>, deletedAt: string | null, audioStatus: AudioStatus, 
 /**

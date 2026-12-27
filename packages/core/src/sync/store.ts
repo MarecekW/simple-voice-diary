@@ -2,6 +2,7 @@
 // statements run on the phone (expo-sqlite) and in the Node tests (better-sqlite3).
 // Methods here never open a transaction: the engine wraps each logical change in one.
 import type { SqlDriver, SqlValue } from "./sql";
+import { inOrder } from "../tags/order";
 import type { AudioFile, Cursor, Entry, LocalState, OutboxItem, Tag } from "./vector";
 
 // Every step runs once, in order, on databases of any earlier version. A shipped step is
@@ -30,6 +31,13 @@ export const MIGRATIONS: string[] = [
    create index outbox_entry on outbox (entry_id, seq);
    create table audio (entry_id text primary key, sha256 text not null, duration_ms integer not null, state text not null);
    create table kv (key text primary key, value text not null)`,
+  // The order of an entry's tags. An app without it may already have read past an order given on
+  // another device, so all is read once more: a cursor without an epoch is answered with a resync,
+  // which also sends again what the server turns out not to have.
+  `alter table entry_tags add column position integer not null default 0;
+   alter table outbox add column tags_order text;
+   update kv set value = '{"since":1,"epoch":null}'
+     where key = 'cursor' and json_extract(value, '$.since') > 0`,
 ];
 // entries.extra: server-only snapshot fields (local date, duration, size, hash, loudness,
 //   timestamps) as JSON. entries.capture: 'recording' while a capture is in progress (the
@@ -85,6 +93,7 @@ function toOutboxRow(r: Row): OutboxRow {
   if (r.fields !== null) item.fields = JSON.parse(String(r.fields)) as Record<string, unknown>;
   if (r.tags_add !== null) item.tagsAdd = JSON.parse(String(r.tags_add)) as string[];
   if (r.tags_remove !== null) item.tagsRemove = JSON.parse(String(r.tags_remove)) as string[];
+  if (r.tags_order !== null) item.tagsOrder = JSON.parse(String(r.tags_order)) as string[];
   if (Number(r.parked) === 1) item.parked = true;
   return item;
 }
@@ -136,7 +145,7 @@ export class Store {
     // All tags in one query, not one query per entry.
     const tags = new Map<string, string[]>();
     for (const row of this.db.all<{ entry_id: string; name: string }>(
-      "select entry_id, name from entry_tags order by name",
+      "select entry_id, name from entry_tags order by position, name",
     )) {
       const list = tags.get(row.entry_id);
       if (list === undefined) tags.set(row.entry_id, [row.name]);
@@ -216,16 +225,31 @@ export class Store {
   }
   entryTags(id: string): string[] {
     return this.db
-      .all<{ name: string }>("select name from entry_tags where entry_id = ? order by name", [id])
+      .all<{ name: string }>(
+        "select name from entry_tags where entry_id = ? order by position, name",
+        [id],
+      )
       .map((r) => r.name);
   }
   setEntryTags(id: string, names: string[]): void {
     this.db.run("delete from entry_tags where entry_id = ?", [id]);
-    for (const name of new Set(names))
-      this.db.run("insert into entry_tags (entry_id, name) values (?, ?)", [id, name]);
+    for (const name of names) this.addEntryTag(id, name);
   }
+  /** Puts a tag at the end of the entry's; one it has keeps its place. */
   addEntryTag(id: string, name: string): void {
-    this.db.run("insert or ignore into entry_tags (entry_id, name) values (?, ?)", [id, name]);
+    this.db.run(
+      `insert or ignore into entry_tags (entry_id, name, position)
+       values (?, ?, (select coalesce(max(position) + 1, 0) from entry_tags where entry_id = ?))`,
+      [id, name, id],
+    );
+  }
+  /** Puts the entry's tags in `order`; tells whether that changed anything. */
+  orderEntryTags(id: string, order: readonly string[]): boolean {
+    const now = this.entryTags(id);
+    const next = inOrder(now, order);
+    if (next.every((name, i) => name === now[i])) return false;
+    this.setEntryTags(id, next);
+    return true;
   }
   removeEntryTag(id: string, name: string): void {
     this.db.run("delete from entry_tags where entry_id = ? and name = ?", [id, name]);
@@ -277,7 +301,7 @@ export class Store {
         ? null
         : JSON.stringify(v);
     this.db.run(
-      "insert into outbox (mutation_id, op, entry_id, fields, tags_add, tags_remove, sent, parked, deleted_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "insert into outbox (mutation_id, op, entry_id, fields, tags_add, tags_remove, tags_order, sent, parked, deleted_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         item.mutationId,
         item.op,
@@ -285,6 +309,7 @@ export class Store {
         json(item.fields),
         json(item.tagsAdd),
         json(item.tagsRemove),
+        json(item.tagsOrder),
         item.sent ? 1 : 0,
         item.parked === true ? 1 : 0,
         item.deletedAt ?? null,
@@ -296,13 +321,18 @@ export class Store {
     fields: Record<string, unknown>,
     tagsAdd: string[],
     tagsRemove: string[],
+    tagsOrder: string[] | undefined,
   ): void {
-    this.db.run("update outbox set fields = ?, tags_add = ?, tags_remove = ? where seq = ?", [
-      Object.keys(fields).length > 0 ? JSON.stringify(fields) : null,
-      tagsAdd.length > 0 ? JSON.stringify(tagsAdd) : null,
-      tagsRemove.length > 0 ? JSON.stringify(tagsRemove) : null,
-      seq,
-    ]);
+    this.db.run(
+      "update outbox set fields = ?, tags_add = ?, tags_remove = ?, tags_order = ? where seq = ?",
+      [
+        Object.keys(fields).length > 0 ? JSON.stringify(fields) : null,
+        tagsAdd.length > 0 ? JSON.stringify(tagsAdd) : null,
+        tagsRemove.length > 0 ? JSON.stringify(tagsRemove) : null,
+        tagsOrder !== undefined && tagsOrder.length > 0 ? JSON.stringify(tagsOrder) : null,
+        seq,
+      ],
+    );
   }
   markSent(seq: number): void {
     this.db.run("update outbox set sent = 1 where seq = ?", [seq]);

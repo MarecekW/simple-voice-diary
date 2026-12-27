@@ -52,8 +52,18 @@ describe("tag operations", () => {
   it("renames a tag on every entry", async () => {
     const res = await post("rename", { from: "walk", to: "Hike" });
     expect(res.body).toMatchObject({ name: "hike", displayName: "Hike" });
-    expect(await tagsOf(id(1))).toEqual(["family", "hike"]);
+    expect(await tagsOf(id(1))).toEqual(["hike", "family"]);
     expect(await tagsOf(id(2))).toEqual(["hike"]);
+  });
+
+  it("keeps the place of a renamed tag, and of two merged the first one's", async () => {
+    await tag(id(1), ["bus", "work"]);
+    await post("rename", { from: "family", to: "zoo" });
+    expect(await tagsOf(id(1))).toEqual(["walk", "zoo", "bus", "work"]);
+    await post("rename", { from: "work", to: "zoo" });
+    expect(await tagsOf(id(1))).toEqual(["walk", "zoo", "bus"]);
+    await post("rename", { from: "walk", to: "bus" });
+    expect(await tagsOf(id(1))).toEqual(["bus", "zoo"]);
   });
 
   it("refuses a new name with a control or direction character, as on an entry", async () => {
@@ -66,7 +76,7 @@ describe("tag operations", () => {
   it("changes only the display form when the new name is the same tag", async () => {
     const res = await post("rename", { from: "family", to: "FAMILY" });
     expect(res.body).toMatchObject({ name: "family", displayName: "FAMILY" });
-    expect(await tagsOf(id(1))).toEqual(["family", "walk"]);
+    expect(await tagsOf(id(1))).toEqual(["walk", "family"]);
   });
 
   it("merges into an existing tag, whose color and name win", async () => {
@@ -94,6 +104,6 @@ describe("tag operations", () => {
     const other = await addMember(t, me.token, "anna");
     expect((await post("rename", { from: "walk", to: "x" }, other.token)).status).toBe(404);
     expect((await post("delete", { name: "walk" }, other.token)).status).toBe(404);
-    expect(await tagsOf(id(1))).toEqual(["family", "walk"]);
+    expect(await tagsOf(id(1))).toEqual(["walk", "family"]);
   });
 });

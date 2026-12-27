@@ -18,6 +18,10 @@ tagsAdd?: Array<string>,
  */
 tagsRemove?: Array<string>, 
 /**
+ * Normalized names of all the entry's tags in their order, when that is to change.
+ */
+tagsOrder?: Array<string>, 
+/**
  * True once sent at least once; the item is then never changed, only retried.
  */
 sent: boolean, 

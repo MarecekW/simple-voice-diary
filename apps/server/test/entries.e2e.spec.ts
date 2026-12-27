@@ -129,13 +129,14 @@ describe("entries", () => {
   });
 
   describe("tags", () => {
+    const epoch = async () => (await pull(t, me.token, { since: 0 })).body.epoch;
     it("stores normalized names, keeps the first display form, and applies deltas as set operations", async () => {
       await createEntry(t, me.token, id(1));
       const added = await put(id(1), { tagsAdd: ["  Ľubo ", "Walk"] });
-      expect(added.body.entry.tags).toEqual(["walk", "ľubo"]);
+      expect(added.body.entry.tags).toEqual(["ľubo", "walk"]);
       // Two devices adding different tags both win; a duplicate add is a no-op.
       const more = await put(id(1), { tagsAdd: ["family", "WALK"], tagsRemove: ["ľubo"] });
-      expect(more.body.entry.tags).toEqual(["family", "walk"]);
+      expect(more.body.entry.tags).toEqual(["walk", "family"]);
 
       const log = await pull(t, me.token, { since: 0 });
       const tagItems = log.body.changes.filter((c) => c.kind.startsWith("tag."));
@@ -144,6 +145,38 @@ describe("entries", () => {
         ["tag.upsert", "family", "family"],
         ["tag.delete", "ľubo", undefined], // its last use is gone, so the row is too
       ]);
+    });
+
+    it("puts them in the order given, adding and removing none by it", async () => {
+      await createEntry(t, me.token, id(1));
+      const start = await put(id(1), { tagsAdd: ["a", "b", "c"] });
+      const seq = (await pull(t, me.token, { since: 0 })).body.nextSince;
+      const ordered = await put(id(1), { tagsOrder: ["C", "gone", "a", "c"] });
+      expect(ordered.body.entry.tags).toEqual(["c", "a", "b"]);
+      expect(ordered.body.entry.version).toBe(start.body.entry.version + 1);
+      const log = await pull(t, me.token, { since: seq, epoch: await epoch() });
+      expect(log.body.changes.map((c) => [c.kind, c.data?.tags])).toEqual([
+        ["entry.upsert", ["c", "a", "b"]],
+      ]);
+      // The order it has already changes nothing.
+      const same = await put(id(1), { tagsOrder: ["c", "a", "b"] });
+      expect(same.body.entry.version).toBe(ordered.body.entry.version);
+      // With adds and removes: after them.
+      const all = await put(id(1), {
+        tagsAdd: ["d", "e"],
+        tagsRemove: ["a"],
+        tagsOrder: ["e", "b", "a"],
+      });
+      expect(all.body.entry.tags).toEqual(["e", "b", "c", "d"]);
+    });
+
+    it("takes an order of more tags than an entry may have", async () => {
+      await createEntry(t, me.token, id(1));
+      const names = Array.from({ length: 31 }, (_, i) => `tag ${i}`);
+      await put(id(1), { tagsAdd: names.slice(0, 30) });
+      const res = await put(id(1), { tagsOrder: names.toReversed() });
+      expect(res.status).toBe(200);
+      expect(res.body.entry.tags[0]).toBe("tag 29");
     });
 
     it("refuses more than the allowed number of tags and changes nothing", async () => {

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, max } from "drizzle-orm";
 import { DB, type Db, type DbOrTx } from "../db/database.js";
 import { appliedMutations, entries, entryTags, tags } from "../db/schema.js";
 import { type Entry, type Tag } from "./entries.schemas.js";
@@ -47,13 +47,38 @@ export class EntriesRepo {
       .select({ name: entryTags.nameNorm })
       .from(entryTags)
       .where(and(eq(entryTags.userId, userId), eq(entryTags.entryId, entryId)))
+      .orderBy(asc(entryTags.position), asc(entryTags.nameNorm))
       .all()
-      .map((r) => r.name)
-      .sort();
+      .map((r) => r.name);
   }
 
+  /** Puts a tag at the end of the entry's; one it has keeps its place. */
   addTag(tx: DbOrTx, userId: string, entryId: string, nameNorm: string): void {
-    tx.insert(entryTags).values({ entryId, userId, nameNorm }).onConflictDoNothing().run();
+    const last = tx
+      .select({ position: max(entryTags.position) })
+      .from(entryTags)
+      .where(eq(entryTags.entryId, entryId))
+      .get();
+    tx.insert(entryTags)
+      .values({ entryId, userId, nameNorm, position: (last?.position ?? -1) + 1 })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  /** Writes the places of the entry's tags: `names` are all of them, in their new order. */
+  placeTags(tx: DbOrTx, userId: string, entryId: string, names: readonly string[]): void {
+    names.forEach((name, position) => {
+      tx.update(entryTags)
+        .set({ position })
+        .where(
+          and(
+            eq(entryTags.userId, userId),
+            eq(entryTags.entryId, entryId),
+            eq(entryTags.nameNorm, name),
+          ),
+        )
+        .run();
+    });
   }
 
   removeTag(tx: DbOrTx, userId: string, entryId: string, nameNorm: string): void {
@@ -164,6 +189,7 @@ export class EntriesRepo {
       .select()
       .from(entryTags)
       .where(and(eq(entryTags.userId, userId), inArray(entryTags.entryId, ids)))
+      .orderBy(asc(entryTags.position), asc(entryTags.nameNorm))
       .all();
     const names = new Map<string, string[]>();
     for (const t of tagRows) {
@@ -193,7 +219,7 @@ function toSnapshot(row: EntryRow, tagNames: string[]): Entry {
     recordedTz: row.recordedTz,
     title: row.title,
     note: row.note,
-    tags: [...tagNames].sort(),
+    tags: tagNames,
     deletedAt: row.deletedAt,
     audioStatus: row.audioStatus,
     audioDurationMs: row.audioDurationMs,

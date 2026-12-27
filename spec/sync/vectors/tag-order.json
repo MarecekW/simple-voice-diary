@@ -1,0 +1,297 @@
+{
+  "name": "tag-order",
+  "description": "The tags of an entry have an order. A new one goes to the end. An order is sent as the names of all the entry's tags; once an unsent item has one it is rewritten after every edit, so that the server ends with the order shown here. The order an entry already has makes no item, and an order given while an item is on its way becomes a new item.",
+  "clock": "2026-11-11T10:00:00.000Z",
+  "mutationIds": ["m-1", "m-2"],
+  "initial": {
+    "user": "u1",
+    "auth": "signedIn",
+    "cursor": {
+      "since": 10,
+      "epoch": "ep-1"
+    },
+    "entries": [
+      {
+        "id": "e1",
+        "pinnedAt": "2026-11-10T08:00:00.000Z",
+        "pinnedTz": "Europe/Bratislava",
+        "recordedAt": "2026-11-10T08:00:00.000Z",
+        "recordedTz": "Europe/Bratislava",
+        "title": null,
+        "note": null,
+        "tags": ["family", "morning", "walk"],
+        "deletedAt": null,
+        "audioStatus": "ready",
+        "version": 3
+      }
+    ],
+    "tags": [
+      {
+        "name": "family",
+        "displayName": "family",
+        "color": null
+      },
+      {
+        "name": "morning",
+        "displayName": "morning",
+        "color": null
+      },
+      {
+        "name": "walk",
+        "displayName": "walk",
+        "color": null
+      }
+    ],
+    "outbox": [],
+    "audio": []
+  },
+  "steps": [
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsOrder": ["family", "morning", "walk"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["family", "morning", "walk"]
+          }
+        ],
+        "outbox": []
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsOrder": ["Walk", "family", "morning"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["walk", "family", "morning"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "tagsOrder": ["walk", "family", "morning"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsAdd": ["bus"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["walk", "family", "morning", "bus"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "tagsAdd": ["bus"],
+            "tagsOrder": ["walk", "family", "morning", "bus"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsRemove": ["walk"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["family", "morning", "bus"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "tagsAdd": ["bus"],
+            "tagsRemove": ["walk"],
+            "tagsOrder": ["family", "morning", "bus"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsAdd": ["walk"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["family", "morning", "bus", "walk"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "tagsAdd": ["bus", "walk"],
+            "tagsOrder": ["family", "morning", "bus", "walk"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "fail": "network"
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "tagsAdd": ["bus", "walk"],
+            "tagsOrder": ["family", "morning", "bus", "walk"]
+          }
+        }
+      ],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["family", "morning", "bus", "walk"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "tagsAdd": ["bus", "walk"],
+            "tagsOrder": ["family", "morning", "bus", "walk"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "editEntry",
+      "id": "e1",
+      "tagsOrder": ["walk", "bus", "unknown"],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["walk", "bus", "family", "morning"]
+          }
+        ],
+        "outbox": [
+          {
+            "mutationId": "m-1",
+            "op": "put",
+            "entryId": "e1",
+            "sent": true,
+            "tagsAdd": ["bus", "walk"],
+            "tagsOrder": ["family", "morning", "bus", "walk"]
+          },
+          {
+            "mutationId": "m-2",
+            "op": "put",
+            "entryId": "e1",
+            "sent": false,
+            "tagsOrder": ["walk", "bus", "family", "morning"]
+          }
+        ]
+      }
+    },
+    {
+      "action": "push",
+      "server": [
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": null,
+                "note": null,
+                "tags": ["family", "morning", "bus", "walk"],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 4
+              }
+            }
+          }
+        },
+        {
+          "on": "PUT /api/v1/entries/e1",
+          "reply": {
+            "status": 200,
+            "body": {
+              "entry": {
+                "id": "e1",
+                "pinnedAt": "2026-11-10T08:00:00.000Z",
+                "pinnedTz": "Europe/Bratislava",
+                "recordedAt": "2026-11-10T08:00:00.000Z",
+                "recordedTz": "Europe/Bratislava",
+                "title": null,
+                "note": null,
+                "tags": ["walk", "bus", "family", "morning"],
+                "deletedAt": null,
+                "audioStatus": "ready",
+                "version": 5
+              }
+            }
+          }
+        }
+      ],
+      "requests": [
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-1",
+            "tagsAdd": ["bus", "walk"],
+            "tagsOrder": ["family", "morning", "bus", "walk"]
+          }
+        },
+        {
+          "request": "PUT /api/v1/entries/e1",
+          "body": {
+            "mutationId": "m-2",
+            "tagsOrder": ["walk", "bus", "family", "morning"]
+          }
+        }
+      ],
+      "before": [[0, 1]],
+      "expect": {
+        "entries": [
+          {
+            "id": "e1",
+            "tags": ["walk", "bus", "family", "morning"]
+          }
+        ],
+        "outbox": []
+      }
+    }
+  ]
+}

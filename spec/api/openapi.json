@@ -340,7 +340,7 @@
             "type": "string"
           },
           "tags": {
-            "description": "Normalized tag names, sorted.",
+            "description": "Normalized tag names, in the order the user gave them.",
             "items": {
               "type": "string"
             },
@@ -697,6 +697,16 @@
               "type": "string"
             },
             "maxItems": 30,
+            "type": "array"
+          },
+          "tagsOrder": {
+            "description": "Applied after the adds and removes: these tags first, in this order. Names the entry does not have are ignored; tags not named follow in the order they had.",
+            "items": {
+              "maxLength": 400,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 60,
             "type": "array"
           },
           "tagsRemove": {

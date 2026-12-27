@@ -9,6 +9,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { apiFor, attempt } from "~/lib/api";
 import { readState, subscribeDiary, syncAtOnce, syncHistory, syncStatus } from "~/lib/engine";
+import { readDiaryAgain } from "~/lib/diary";
 import { getSession, type Session } from "~/lib/session";
 
 export type TagColor = (typeof PALE_TAG_COLORS)[number] | (typeof STRONG_TAG_COLORS)[number];
@@ -51,7 +52,7 @@ export function tagPaints(
     },
     synced: async () => {
       await sync(true);
-      await client.invalidateQueries({ queryKey: ["diary"] });
+      await readDiaryAgain(client);
     },
   });
 }

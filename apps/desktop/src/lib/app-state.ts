@@ -25,8 +25,17 @@ export const queryClient = new QueryClient({
 const DIARY = ["diary"] as const;
 
 /** Resolves once what the core has now is what the views show. */
-export const readDiaryAgain = (): Promise<void> =>
-  queryClient.invalidateQueries({ queryKey: DIARY });
+export async function readDiaryAgain(): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: DIARY });
+  // The views are told in a turn of their own after a read has ended. And one that a newer read
+  // overtakes ends at once, without its data: then that one is waited for.
+  const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+  await turn();
+  while (queryClient.isFetching({ queryKey: DIARY }) > 0) {
+    await queryClient.refetchQueries({ queryKey: DIARY }, { cancelRefetch: false });
+    await turn();
+  }
+}
 
 /** Starts listening; resolves once the first state is in, so the first frame is right. */
 export async function connectToCore(): Promise<void> {

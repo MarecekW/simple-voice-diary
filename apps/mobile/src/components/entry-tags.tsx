@@ -1,8 +1,11 @@
 // The tags of one entry, a row each: its colour, its name and the cross that takes it off. A tap
-// opens the tag's colours right under it. Then the way to add one: typed, or a known one tapped.
+// opens the tag's colours right under it, a hold lifts the row to another place: the first tag
+// with a colour gives it to the card. Then the way to add one: typed, or a known one tapped.
 import {
   cleanLine,
+  inOrder,
   isStrongTagColor,
+  moved,
   normalizeTagName,
   PALE_TAG_COLORS,
   STRONG_TAG_COLORS,
@@ -12,17 +15,19 @@ import {
   type Tag,
 } from "@repo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus, X } from "lucide-react-native";
-import { useState, useSyncExternalStore } from "react";
+import { Check, ChevronDown, GripVertical, Plus, X } from "lucide-react-native";
+import { useState, type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, withTiming, type SharedValue } from "react-native-reanimated";
 
 import { TAG_COLORS } from "~/components/entry-row";
 import { TagDot } from "~/components/tag-dot";
 import { Button, BUTTON_SIZES } from "~/components/ui/button";
+import { DragHold, DragRow, useDragList, type PageScroll } from "~/components/ui/drag-list";
 import { Fold, FOLD_MS } from "~/components/ui/fold";
 import { Text } from "~/components/ui/text";
+import { readDiaryAgain } from "~/lib/diary";
 import { act, syncNow } from "~/lib/engine";
 import { tick } from "~/lib/haptics";
 import type { Session } from "~/lib/session";
@@ -38,10 +43,12 @@ export function EntryTags({
   entry,
   tags,
   session,
+  scroll,
 }: {
   entry: Entry;
   tags: readonly Tag[];
   session: Session | null;
+  scroll: PageScroll;
 }) {
   const { t } = useTranslation();
   const palette = usePalette();
@@ -76,6 +83,30 @@ export function EntryTags({
   const others = tags.filter((tag) => !entry.tags.includes(tag.name));
   const failed = (): void => toast.error(t("failed.edit"), t("errors.generic"));
 
+  /** An order just given, shown until the diary has been read with it. */
+  const [given, setGiven] = useState<readonly string[] | undefined>();
+  const shown = given === undefined ? entry.tags : inOrder(entry.tags, given);
+  const reorder = (order: string[]): void => {
+    setGiven(order);
+    void act({ action: "editEntry", id: entry.id, tagsOrder: order })
+      .then(() => {
+        void syncNow();
+        return readDiaryAgain(client);
+      }, failed)
+      .finally(() => setGiven((now) => (now === order ? undefined : now)));
+  };
+  const list = useDragList({
+    keys: shown,
+    open: opened,
+    scroll,
+    onLift: () => setOpened(undefined),
+    onOrder: (order) => {
+      // Drawn anew, and already here.
+      setFirst(entry.tags);
+      reorder(order);
+    },
+  });
+
   const add = (raw: string): void => {
     const display = tagDisplayName(cleanLine(raw)).slice(0, limits.tagMaxLength);
     // The server takes so many tags on an entry and no more.
@@ -104,23 +135,41 @@ export function EntryTags({
       {entry.tags.length === 0 ? (
         <Text className="px-3 py-3 text-caption text-muted">{t("entry.noTags")}</Text>
       ) : null}
-      {entry.tags.map((name) => (
-        <Fold key={name} open={!leaving.includes(name)} still={first.includes(name)}>
-          <TagRow
-            tag={tagOf(name)}
-            open={opened === name}
-            disabled={deleted}
-            onOpen={() => {
-              tick();
-              setOpened((now) => (now === name ? undefined : name));
-            }}
-            onRemove={() => remove(name)}
-            onPaint={(color) => {
-              tick();
-              void paints.paint(name, color);
-            }}
-          />
-        </Fold>
+      {shown.map((name, index) => (
+        <DragRow
+          key={`${String(list.turn)} ${name}`}
+          list={list}
+          index={index}
+          isLifted={list.lifted === name}
+        >
+          <Fold open={!leaving.includes(name)} still={first.includes(name)}>
+            <TagRow
+              tag={tagOf(name)}
+              open={opened === name}
+              disabled={deleted}
+              movable={shown.length > 1}
+              drawn={list.foldOf(name)}
+              hold={(header) => (
+                <DragHold list={list} rowKey={name} index={index}>
+                  {header}
+                </DragHold>
+              )}
+              onOpen={() => {
+                tick();
+                setOpened((now) => (now === name ? undefined : name));
+              }}
+              onMove={(by) => {
+                if (index + by >= 0 && index + by < shown.length)
+                  reorder(moved(shown, index, index + by));
+              }}
+              onRemove={() => remove(name)}
+              onPaint={(color) => {
+                tick();
+                void paints.paint(name, color);
+              }}
+            />
+          </Fold>
+        </DragRow>
       ))}
       <View className="gap-2.5 p-3">
         <View className="flex-row items-center gap-2">
@@ -186,14 +235,24 @@ function TagRow({
   tag,
   open,
   disabled,
+  movable,
+  drawn,
+  hold,
   onOpen,
+  onMove,
   onRemove,
   onPaint,
 }: {
   tag: Tag;
   open: boolean;
   disabled: boolean;
+  movable: boolean;
+  drawn: SharedValue<number> | undefined;
+  /** Wraps the part of the row that lifts it when held. */
+  hold: (header: ReactNode) => ReactNode;
   onOpen: () => void;
+  /** One place up (-1) or down (1), for a screen reader. */
+  onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onPaint: (color: TagColor | null) => void;
 }) {
@@ -207,52 +266,69 @@ function TagRow({
     backgroundColor: pressed ? palette.sunken : undefined,
   });
   return (
-    <View className="border-b border-border">
-      <View className="flex-row">
-        <Pressable
-          onPress={onOpen}
-          disabled={disabled}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={t("entry.pickTag", {
-            tag: tag.displayName,
-            colour: t(`entry.colours.${tag.color ?? "none"}` as "entry.colours.none"),
-          })}
-          className="min-h-12 flex-1 flex-row items-center gap-3 pl-3 pr-2"
-          style={face}
-        >
-          <View
-            className="h-6 w-6 items-center justify-center overflow-hidden rounded-control border border-wall-edge"
-            style={{ backgroundColor: token === undefined ? palette.card : palette[token] }}
+    <View>
+      {hold(
+        <View className="flex-row border-b border-border">
+          <Pressable
+            onPress={onOpen}
+            disabled={disabled}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={t("entry.pickTag", {
+              tag: tag.displayName,
+              colour: t(`entry.colours.${tag.color ?? "none"}` as "entry.colours.none"),
+            })}
+            className="min-h-12 flex-1 flex-row items-center gap-3 pl-3 pr-2"
+            accessibilityActions={
+              movable
+                ? [
+                    { name: "up", label: t("entry.moveUp") },
+                    { name: "down", label: t("entry.moveDown") },
+                  ]
+                : []
+            }
+            onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === "up" ? -1 : 1)}
+            style={face}
           >
-            {/* No colour: a line across, so it is not taken for a white one. */}
-            {token === undefined ? (
-              <View
-                className="h-px w-9 bg-wall-edge"
-                style={{ transform: [{ rotate: "-45deg" }] }}
-              />
+            {/* Says that the rows can be moved; the whole row is what is held. */}
+            {movable ? (
+              <View className="-ml-1 -mr-1.5">
+                <GripVertical size={16} color={palette.muted} />
+              </View>
             ) : null}
-          </View>
-          <Text className="flex-1 font-semibold" numberOfLines={1}>
-            {tag.displayName}
-          </Text>
-          <Animated.View style={turn}>
-            <ChevronDown size={18} color={palette.muted} />
-          </Animated.View>
-        </Pressable>
-        <Pressable
-          onPress={onRemove}
-          disabled={disabled}
-          accessibilityRole="button"
-          accessibilityLabel={t("entry.removeTag", { tag: tag.displayName })}
-          className="w-12 items-center justify-center border-l border-border"
-          style={face}
-        >
-          <X size={16} color={palette.muted} />
-        </Pressable>
-      </View>
-      <Fold open={open && !disabled}>
-        <View className="gap-2 px-3 pb-3 pt-2">
+            <View
+              className="h-6 w-6 items-center justify-center overflow-hidden rounded-control border border-wall-edge"
+              style={{ backgroundColor: token === undefined ? palette.card : palette[token] }}
+            >
+              {/* No colour: a line across, so it is not taken for a white one. */}
+              {token === undefined ? (
+                <View
+                  className="h-px w-9 bg-wall-edge"
+                  style={{ transform: [{ rotate: "-45deg" }] }}
+                />
+              ) : null}
+            </View>
+            <Text className="flex-1 font-semibold" numberOfLines={1}>
+              {tag.displayName}
+            </Text>
+            <Animated.View style={turn}>
+              <ChevronDown size={18} color={palette.muted} />
+            </Animated.View>
+          </Pressable>
+          <Pressable
+            onPress={onRemove}
+            disabled={disabled}
+            accessibilityRole="button"
+            accessibilityLabel={t("entry.removeTag", { tag: tag.displayName })}
+            className="w-12 items-center justify-center border-l border-border"
+            style={face}
+          >
+            <X size={16} color={palette.muted} />
+          </Pressable>
+        </View>,
+      )}
+      <Fold open={open && !disabled} drawn={drawn}>
+        <View className="gap-2 border-b border-border px-3 pb-3 pt-2">
           {[PALE_TAG_COLORS, STRONG_TAG_COLORS].map((row) => (
             <View key={row[0]} className="flex-row gap-2">
               {row.map((color) => {

@@ -13,7 +13,7 @@ export type Entry = {
   recordedTz: string;
   title: string | null;
   note: string | null;
-  /** Normalized tag names. */
+  /** Normalized tag names, in the order the user gave them. */
   tags: string[];
   deletedAt: string | null;
   audioStatus: AudioStatus;
@@ -30,6 +30,8 @@ export type OutboxItem = {
   fields?: Record<string, unknown>;
   tagsAdd?: string[];
   tagsRemove?: string[];
+  /** Normalized names of all the entry's tags in their order, when that is to change. */
+  tagsOrder?: string[];
   /** true once sent at least once; the item is then never changed, only retried. */
   sent: boolean;
   /** true when the server refused the item as invalid; kept and reported, never retried by itself. */
@@ -79,6 +81,8 @@ export type LocalAction =
       fields?: Record<string, unknown>;
       tagsAdd?: string[];
       tagsRemove?: string[];
+      /** Those first and in this order; tags of the entry not named follow as they stood. */
+      tagsOrder?: string[];
     }
   | { action: "deleteEntry" | "restoreEntry"; id: string }
   | { action: "audioRecorded"; entryId: string; sha256: string; durationMs: number }
