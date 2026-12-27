@@ -54,6 +54,12 @@ code {
   }
 }
 
+/* A button reached with Tab says so. */
+button:focus-visible {
+  outline: 2px solid rgb(var(--color-accent));
+  outline-offset: 2px;
+}
+
 @keyframes beat {
   50% {
     opacity: 0.35;

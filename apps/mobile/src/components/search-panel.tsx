@@ -2,6 +2,7 @@
 // text is looked for, and how much was found.
 import {
   formatDuration,
+  isSearching,
   tagCounts,
   toggleField,
   toggleTag,
@@ -9,15 +10,13 @@ import {
   type SearchQuery,
   type Tag,
 } from "@repo/core";
-import { Square, SquareCheck } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { TAG_COLORS } from "~/components/entry-row";
 import { Mono, Text } from "~/components/ui/text";
-import { cn } from "~/lib/cn";
 import { tick } from "~/lib/haptics";
 import { usePalette } from "~/lib/theme";
 
@@ -74,24 +73,58 @@ function TagKey({
   );
 }
 
-/** One place the text is looked for, ticked or not. */
-function Place({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+/** One place the text is looked for: a key with a lamp that is lit while it is. */
+function PlaceKey({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const palette = usePalette();
-  const Icon = on ? SquareCheck : Square;
+  const lamp = useAnimatedStyle(() => ({
+    backgroundColor: withTiming(on ? palette.accent : palette.border, { duration: CHANGE_MS }),
+  }));
   return (
     <Pressable
       onPress={() => {
         tick();
         onPress();
       }}
-      hitSlop={{ top: 6, bottom: 6 }}
+      hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      className="min-h-9 flex-row items-center gap-1.5 px-1.5"
+      className="min-h-9 flex-row items-center gap-2 rounded-control border border-wall-edge px-3"
+      style={({ pressed }) => ({ backgroundColor: pressed ? palette.border : palette.card })}
     >
-      <Icon size={16} color={on ? palette.accent : palette.muted} />
-      <Text className={cn("text-caption", on ? "" : "text-muted")}>{label}</Text>
+      <Animated.View className="h-1 w-3.5 rounded-sm" style={lamp} />
+      <Text className="text-caption font-medium">{label}</Text>
     </Pressable>
+  );
+}
+
+/** A line that slides open to its own height, whatever the size of the letters, and shut again. */
+function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  const [full, setFull] = useState(0);
+  const height = useSharedValue(0);
+  useEffect(() => {
+    height.set(withTiming(open ? full : 0, { duration: OPEN_MS }));
+  }, [height, open, full]);
+  const style = useAnimatedStyle(() => ({ height: height.get() }));
+  return (
+    <Animated.View
+      className="overflow-hidden"
+      style={style}
+      pointerEvents={open ? "auto" : "none"}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+    >
+      <View
+        className="absolute inset-x-0 top-0"
+        onLayout={(e) => {
+          // While the lines above move, the same height is rounded now up, now down: taking
+          // that for a new one would start the slide again on every frame.
+          const measured = e.nativeEvent.layout.height;
+          setFull((was) => (Math.abs(was - measured) < 1 ? was : measured));
+        }}
+      >
+        {children}
+      </View>
+    </Animated.View>
   );
 }
 
@@ -116,60 +149,55 @@ export function SearchPanel({
 }) {
   const { t } = useTranslation();
   const counts = tagCounts(found);
-  // Its own height, whatever the size of the letters; it slides out from under the bar.
-  const [full, setFull] = useState(0);
-  const height = useSharedValue(0);
-  useEffect(() => {
-    height.set(withTiming(open ? full : 0, { duration: OPEN_MS }));
-  }, [height, open, full]);
-  const style = useAnimatedStyle(() => ({ height: height.get() }));
+  const asked = open && isSearching(query);
   return (
-    <Animated.View
-      className="overflow-hidden bg-sunken"
-      style={style}
-      pointerEvents={open ? "auto" : "none"}
-      accessibilityElementsHidden={!open}
-      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-    >
-      <View
-        className="absolute inset-x-0 bottom-0 border-b border-border pb-1"
-        onLayout={(e) => setFull(e.nativeEvent.layout.height)}
-      >
-        {tags.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerClassName="gap-2 px-4 pt-1.5"
-          >
-            {tags.map((tag) => (
-              <TagKey
-                key={tag.name}
-                tag={tag}
-                on={query.tags.includes(tag.name)}
-                count={counts.get(tag.name) ?? 0}
-                onPress={() => onChange(toggleTag(query, tag.name))}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        <View className="flex-row items-center px-4">
-          <Text className="pr-1.5 text-caption text-muted">{t("search.lookIn")}</Text>
-          <Place
+    <View className="bg-sunken">
+      <Fold open={open}>
+        <View className="h-1.5" />
+      </Fold>
+      <Fold open={open && tags.length > 0}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="gap-2 px-4 pb-2.5"
+        >
+          {tags.map((tag) => (
+            <TagKey
+              key={tag.name}
+              tag={tag}
+              on={query.tags.includes(tag.name)}
+              count={counts.get(tag.name) ?? 0}
+              onPress={() => onChange(toggleTag(query, tag.name))}
+            />
+          ))}
+        </ScrollView>
+      </Fold>
+      {/* Where to look is a question only once there is a text to look for. */}
+      <Fold open={open && query.text.trim() !== ""}>
+        <View className="flex-row items-center gap-2 px-4 pb-2.5">
+          <Text className="text-caption text-muted">{t("search.lookIn")}</Text>
+          <PlaceKey
             label={t("search.name")}
             on={query.inName}
             onPress={() => onChange(toggleField(query, "inName"))}
           />
-          <Place
+          <PlaceKey
             label={t("search.note")}
             on={query.inNote}
             onPress={() => onChange(toggleField(query, "inNote"))}
           />
-          <Mono className="flex-1 text-right text-caption text-muted" numberOfLines={1}>
-            {t("search.found", { count, length: formatDuration(lengthMs) })}
-          </Mono>
         </View>
-      </View>
-    </Animated.View>
+      </Fold>
+      <Fold open={asked}>
+        <View className="flex-row items-center border-t border-border px-4 py-2">
+          <Text className="flex-1 text-caption font-medium">{t("search.count", { count })}</Text>
+          <Mono className="text-caption text-muted">{formatDuration(lengthMs)}</Mono>
+        </View>
+      </Fold>
+      <Fold open={open}>
+        <View className="h-px bg-border" />
+      </Fold>
+    </View>
   );
 }

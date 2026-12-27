@@ -1,5 +1,5 @@
-//! The few words the Rust side shows itself (the menu of the mark in the menu bar or tray), from the same catalogs as the
-//! windows: the desktop's wording over the phone's.
+//! The few words the Rust side shows itself (the menu of the mark in the menu bar or tray), from
+//! the same catalogs as the windows: the desktop's wording over the phone's.
 
 use serde_json::Value;
 

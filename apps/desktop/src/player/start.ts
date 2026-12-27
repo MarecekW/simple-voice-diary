@@ -17,7 +17,7 @@ import entryTone from "../../../mobile/assets/sounds/tone-entry.m4a";
 import { appState, diaryNow, recordingOrStarting } from "../lib/app-state";
 import { formatDay } from "../lib/dates";
 import { core, events } from "../lib/ipc";
-import { foundToPlay, searchActions } from "../lib/search";
+import { foundToPlay } from "../lib/search";
 import { currentSettings } from "../lib/settings";
 import { Player, type PlayItem, type PlaySource } from "./engine";
 import { type Playback, playback, player } from "./state";
@@ -186,10 +186,9 @@ export function startPlayer(): void {
     });
   }
 
-  // A recording started from anywhere (the hotkey, the tray) stops what plays and closes the search.
+  // A recording started from anywhere (the hotkey, the tray) stops what plays.
   appState.subscribe(() => {
     if (!recordingOrStarting()) return;
-    searchActions.close();
     if (engine.state.status !== "idle") engine.stop();
   });
   mediaSession(engine, implementation);

@@ -100,9 +100,8 @@ describe("looking for entries", () => {
 
   it("is closed by a recording, and not to be opened during one", () => {
     searchActions.look(walk);
-    searchActions.close();
-    expect(ui.get().search).toBe(NO_SEARCH);
     state({ starting: true });
+    expect(ui.get().search).toBe(NO_SEARCH);
     searchActions.open();
     searchActions.look(walk);
     expect(chrome.get().isSearchDropped).toBe(false);

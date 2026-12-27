@@ -29,6 +29,12 @@ if (import.meta.env.DEV || import.meta.env.TAURI_ENV_DEBUG === "true") {
   }
 }
 
+// The web view's own menu (Reload) has no place in the app; in a field it is cut, copy and paste.
+window.addEventListener("contextmenu", (e) => {
+  if (!(e.target instanceof Element && e.target.closest("input, textarea") !== null))
+    e.preventDefault();
+});
+
 if (kind === null) startPlayer();
 
 const Root = kind === "panel" ? Panel : App;

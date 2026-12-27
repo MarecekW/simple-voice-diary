@@ -135,7 +135,9 @@ export function ChromeOverlay() {
         <div
           className={clsx(
             "absolute inset-0 transition-opacity duration-[120ms] ease-out",
-            openMenu ? "pointer-events-auto animate-[fade_120ms_ease-out]" : "opacity-0",
+            openMenu
+              ? "pointer-events-auto animate-[fade_120ms_ease-out]"
+              : "pointer-events-none opacity-0",
           )}
           onMouseDown={() => chromeActions.closeMenu()}
           onContextMenu={(e) => e.preventDefault()}

@@ -55,8 +55,8 @@ pub fn from_args(app: &AppHandle) -> Option<SelfTest> {
     })
 }
 
-/// `--page <name>`: the place, the inspector, a row menu or a dialog to open at launch, for
-/// looking at it without clicking.
+/// `--page <name>`: what to open at launch, for looking at it without clicking (the names are the
+/// page's own, in `debug/page.ts`).
 #[tauri::command]
 pub fn debug_page() -> Option<String> {
     std::env::args().skip_while(|a| a != "--page").nth(1)

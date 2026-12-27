@@ -32,32 +32,72 @@ export function toggleTag(query: SearchQuery, name: string): SearchQuery {
   };
 }
 
-/** `text` without capitals and accents, and where in the original each unit of it came from. */
-function fold(text: string): { folded: string; from: number[] } {
-  let folded = "";
-  const from: number[] = [];
-  let at = 0;
-  for (const char of text) {
-    const plain = char.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    from.push(...Array<number>(plain.length).fill(at));
-    folded += plain;
-    at += char.length;
-  }
-  return { folded, from };
+/** Letters that have no accent to take off, and what is typed for them. */
+const PLAIN: Record<string, string> = {
+  ł: "l",
+  ø: "o",
+  đ: "d",
+  ð: "d",
+  ħ: "h",
+  ı: "i",
+  ß: "ss",
+  æ: "ae",
+  œ: "oe",
+  ς: "σ",
+};
+
+/** `text` without capitals and accents. */
+function fold(text: string): string {
+  const lower = text.toLowerCase();
+  // Most of what is written has nothing more to take off.
+  if (!/[^\p{ASCII}]/u.test(lower)) return lower;
+  return lower
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[łøđðħıßæœς]/gu, (letter) => PLAIN[letter] ?? letter);
 }
 
-const wordsOf = (text: string): string[] => fold(text).folded.split(/\s+/u).filter(Boolean);
+const wordsOf = (text: string): string[] => fold(text).split(/\s+/u).filter(Boolean);
+
+/** Folded once for each entry as it was read: every letter typed looks through all of them. */
+const foldedEntries = new WeakMap<Entry, { name: string; note: string }>();
+function foldedOf(entry: Entry): { name: string; note: string } {
+  let folded = foldedEntries.get(entry);
+  if (folded === undefined) {
+    folded = { name: fold(entry.title ?? ""), note: fold(entry.note ?? "") };
+    foldedEntries.set(entry, folded);
+  }
+  return folded;
+}
 
 /** A stretch of a text: from, and up to but not including. */
 export type Range = readonly [from: number, to: number];
 
 /** Where the words of `query` stand in `text`, in order and never overlapping, to be marked. */
 export function hitsIn(text: string, query: string): Range[] {
-  const { folded, from } = fold(text);
+  const words = wordsOf(query);
+  if (words.length === 0) return [];
+  // Folded letter by letter, to know which letters of the text each folded one came from.
+  let folded = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let at = 0;
+  for (const letter of text) {
+    const end = at + letter.length;
+    const plain = fold(letter);
+    // A mark written after its letter belongs to it.
+    if (plain === "" && to.length > 0) to[to.length - 1] = end;
+    for (const _unit of plain.split("")) {
+      from.push(at);
+      to.push(end);
+    }
+    folded += plain;
+    at = end;
+  }
   const found: [number, number][] = [];
-  for (const word of wordsOf(query)) {
+  for (const word of words) {
     for (let i = folded.indexOf(word); i >= 0; i = folded.indexOf(word, i + word.length))
-      found.push([from[i] ?? 0, from[i + word.length] ?? text.length]);
+      found.push([from[i] ?? 0, to[i + word.length - 1] ?? text.length]);
   }
   found.sort((a, b) => a[0] - b[0]);
   const hits: [number, number][] = [];
@@ -76,9 +116,10 @@ export function searchEntries<E extends Entry>(entries: readonly E[], query: Sea
     if (entry.deletedAt !== null) return false;
     if (!query.tags.every((tag) => entry.tags.includes(tag))) return false;
     if (words.length === 0) return true;
-    const name = query.inName ? fold(entry.title ?? "").folded : "";
-    const note = query.inNote ? fold(entry.note ?? "").folded : "";
-    return words.every((word) => name.includes(word) || note.includes(word));
+    const { name, note } = foldedOf(entry);
+    return words.every(
+      (word) => (query.inName && name.includes(word)) || (query.inNote && note.includes(word)),
+    );
   });
 }
 
@@ -109,13 +150,19 @@ export function foundQueue(found: readonly Entry[], now: number, fromId?: string
 
 /** This far into a note a hit is still in sight on a card. */
 const IN_SIGHT = 30;
+/** How much of what stands before a hit is shown with it. */
+const BEFORE = 10;
 
 /** A note as a card shows it: from just before its first hit, when that is far into it. */
 export function noteFrom(note: string, query: string): string {
   const first = hitsIn(note, query)[0]?.[0] ?? 0;
   if (first <= IN_SIGHT) return note;
-  const start = note.lastIndexOf(" ", first - 10) + 1;
-  return `…${note.slice(start)}`;
+  // From the start of a word when one starts near; else in the middle of a long one.
+  const near = note.slice(first - IN_SIGHT, first - BEFORE + 1);
+  const space = /\s\S*$/u.exec(near)?.index;
+  const rest = note.slice(space === undefined ? first - BEFORE : first - IN_SIGHT + space + 1);
+  // Never from the middle of a letter written as two units.
+  return `…${rest.replace(/^[\uDC00-\uDFFF]/, "")}`;
 }
 
 /** What was looked for, in a few words, for the player's display: `workout + "river"`. */

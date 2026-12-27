@@ -172,12 +172,11 @@
   "search": {
     "open": "Search",
     "close": "Close the search",
-    "placeholder": "Name or note",
     "clear": "Clear",
     "lookIn": "Look in",
     "name": "Name",
     "note": "Note",
-    "found": "{count} · {length}",
+    "count": "{count, plural, one {# entry} other {# entries}}",
     "nothing": "Nothing found",
     "play": "Play what was found"
   },

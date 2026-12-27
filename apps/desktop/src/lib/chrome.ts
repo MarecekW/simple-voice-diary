@@ -55,6 +55,8 @@ interface ChromeState {
   lastMenuPoint: { x: number; y: number } | null;
   /** The tags to look for are dropped down over the diary, under its field. */
   isSearchDropped: boolean;
+  /** Counts how often the search was asked for: each time its field takes the keyboard. */
+  searchAsked: number;
 }
 
 export const chrome = createStore<ChromeState>({
@@ -62,6 +64,7 @@ export const chrome = createStore<ChromeState>({
   dialog: null,
   lastMenuPoint: null,
   isSearchDropped: false,
+  searchAsked: 0,
 });
 
 /** The row under the pointer and its menu, for the right mouse button. */
@@ -83,8 +86,9 @@ export const chromeActions = {
     chrome.set((s) => ({ ...s, dialog: null }));
   },
   dropSearch(isSearchDropped: boolean) {
-    if (chrome.get().isSearchDropped !== isSearchDropped)
-      chrome.set((s) => ({ ...s, isSearchDropped }));
+    if (isSearchDropped)
+      chrome.set((s) => ({ ...s, isSearchDropped, searchAsked: s.searchAsked + 1 }));
+    else if (chrome.get().isSearchDropped) chrome.set((s) => ({ ...s, isSearchDropped }));
   },
   close() {
     chrome.set((s) => ({ ...s, menu: null, dialog: null, isSearchDropped: false }));

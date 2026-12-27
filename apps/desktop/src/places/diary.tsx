@@ -312,7 +312,11 @@ export function DiaryPlace() {
       searchActions.look(toggleTag(NO_SEARCH, tag));
       playback.playLatest();
     });
-    debugPages.set("find", () => searchActions.open());
+    debugPages.set("find", () => {
+      searchActions.open();
+      const named = entries.find((e) => e.deletedAt === null && e.title !== null);
+      searchActions.look({ ...NO_SEARCH, text: named?.title?.split(" ")[0] ?? "" });
+    });
     debugPages.set("menu", () => {
       const entry = newest();
       const state = appState.get();
@@ -332,7 +336,7 @@ export function DiaryPlace() {
   };
   // Something else is looked for: from the top again. Back in the whole diary: where it was left,
   // or at the top when a recording closed the search and stands there.
-  const view = isFound ? JSON.stringify(search) : "";
+  const view = isFound ? JSON.stringify({ ...search, text: search.text.trim() }) : "";
   const shownView = useRef(view);
   const diaryAt = useRef(0);
   useLayoutEffect(() => {
@@ -410,7 +414,9 @@ export function DiaryPlace() {
                     {t(isFound ? "search.nothing" : "day.empty")}
                   </p>
                   {isFound && (
-                    <Key onClick={() => searchActions.look(NO_SEARCH)}>{t("search.clear")}</Key>
+                    <Key onClick={() => searchActions.look({ ...search, text: "", tags: [] })}>
+                      {t("search.clear")}
+                    </Key>
                   )}
                 </div>
               )}

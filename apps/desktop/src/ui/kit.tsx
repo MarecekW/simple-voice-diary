@@ -73,7 +73,7 @@ export function Key({
       type="button"
       {...rest}
       className={clsx(
-        "key group relative flex shrink-0 select-none flex-col rounded-block outline-none transition-opacity duration-[180ms] ease-out disabled:opacity-45",
+        "key group relative flex shrink-0 select-none flex-col rounded-block transition-opacity duration-[180ms] ease-out disabled:opacity-45",
         raised ? "key-raised" : "",
         fills && "flex-1",
         className,

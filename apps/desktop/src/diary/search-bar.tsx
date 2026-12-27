@@ -3,7 +3,6 @@
 import {
   foundQueue,
   formatDuration,
-  isSearching,
   isStrongTagColor,
   searchEntries,
   tagCounts,
@@ -11,7 +10,7 @@ import {
   toggleTag,
 } from "@repo/core";
 import { clsx } from "clsx";
-import { Search, SquareCheck, Square, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -23,7 +22,7 @@ import { useNow } from "../lib/dates";
 import { useStore } from "../lib/store";
 import { tagBackground } from "../lib/tag-colors";
 import { ui } from "../lib/ui";
-import { dragRegion } from "../ui/kit";
+import { dragRegion, Key } from "../ui/kit";
 import { lengthOf } from "./layout";
 
 /** One tag to look for, with how many entries asking for it as well would leave. */
@@ -52,25 +51,28 @@ function TagKey({ tag, isOn, count }: { tag: Tag; isOn: boolean; count: number }
   );
 }
 
-/** One place the text is looked for, ticked or not. */
+/** One place the text is looked for: a key with a lamp that is lit while it is. */
 function LookIn({ label, field }: { label: string; field: "inName" | "inNote" }) {
   const search = useStore(ui, (s) => s.search);
   const isOn = search[field];
-  const Icon = isOn ? SquareCheck : Square;
   return (
-    <button
-      type="button"
+    <Key
+      kind="flat"
+      height={30}
+      inset={10}
+      fontSize={13}
       role="checkbox"
       aria-checked={isOn}
       onClick={() => searchActions.look(toggleField(search, field))}
-      className={clsx(
-        "flex h-7 items-center gap-1.5 text-caption transition-colors duration-150",
-        isOn ? "text-ink" : "text-muted",
-      )}
     >
-      <Icon className={clsx("size-3.5", isOn && "text-accent")} strokeWidth={2} />
+      <span
+        className={clsx(
+          "h-1 w-3.5 rounded-[2px] transition-colors duration-[180ms]",
+          isOn ? "bg-accent" : "bg-border",
+        )}
+      />
       {label}
-    </button>
+    </Key>
   );
 }
 
@@ -79,6 +81,7 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
   const { entries, tags, audio, serverAudio } = useDiary();
   const search = useStore(ui, (s) => s.search);
   const isDropped = useStore(chrome, (s) => s.isSearchDropped);
+  const asked = useStore(chrome, (s) => s.searchAsked);
   const isRecording = useAppState((s) => s.recording !== null || s.starting);
   const found = useFound();
   const now = useNow();
@@ -94,30 +97,41 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
   useEffect(() => {
     if (!isDropped) return;
     field.current?.focus();
-    const elsewhere = (event: MouseEvent) => {
-      if (event.target instanceof Node && bar.current?.contains(event.target)) return;
+    const isElsewhere = (event: MouseEvent) =>
+      !(event.target instanceof Node && bar.current?.contains(event.target) === true);
+    let began = false;
+    const down = (event: MouseEvent) => {
+      began = isElsewhere(event);
+    };
+    // Folded on the way up, not down: the list slides as the tags go, and a click must end on the
+    // card it began on. A text selected past the field's end is not a click elsewhere.
+    const up = (event: MouseEvent) => {
+      if (!began || !isElsewhere(event)) return;
       chromeActions.dropSearch(false);
       field.current?.blur();
     };
-    window.addEventListener("mousedown", elsewhere);
-    return () => window.removeEventListener("mousedown", elsewhere);
-  }, [isDropped]);
+    window.addEventListener("mousedown", down);
+    window.addEventListener("mouseup", up);
+    return () => {
+      window.removeEventListener("mousedown", down);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [isDropped, asked]);
   return (
-    <div ref={bar} className="relative z-10 shrink-0">
-      <div
-        {...dragRegion}
-        className="flex h-[52px] items-center border-b border-border bg-surface px-5"
-      >
+    <div ref={bar} className="shrink-0 border-b border-border bg-surface">
+      <div {...dragRegion} className="flex h-[52px] items-center px-5">
         <div
           className={clsx(
-            "flex h-8 min-w-0 max-w-[760px] flex-1 items-center gap-1.5 rounded-control border bg-card px-2 transition-[border-color,opacity] duration-150",
+            "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border bg-card px-2.5 transition-[border-color,opacity] duration-150",
             isDropped ? "border-accent" : "border-border",
             isRecording && "opacity-50",
           )}
           // A click anywhere in the field is a click in it.
           onMouseDown={(e) => {
-            if (isRecording || (e.target as HTMLElement).closest("button") !== null) return;
+            if (isRecording) return;
+            // The keyboard stays in the field, or goes to it.
             if (e.target !== field.current) e.preventDefault();
+            if ((e.target as HTMLElement).closest("button") !== null) return;
             chromeActions.dropSearch(true);
           }}
         >
@@ -154,6 +168,8 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
             placeholder={search.tags.length === 0 ? t("search.open") : ""}
             onChange={(e) => searchActions.look({ ...search, text: e.target.value })}
             onKeyDown={(e) => {
+              // Return that ends a word being composed (Japanese, say) is not for the search.
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "Backspace" && search.text === "" && search.tags.length > 0) {
                 searchActions.look({ ...search, tags: search.tags.slice(0, -1) });
               } else if (e.key === "Enter" || e.key === "ArrowDown") {
@@ -165,20 +181,35 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
             }}
             className="h-full min-w-16 flex-1 select-text bg-transparent text-body text-ink outline-none placeholder:text-muted"
           />
-          <span className="shrink-0 font-mono text-caption tabular-nums text-muted">
-            {found === null
-              ? t("search.shortcut")
-              : t("search.found", { count: playable.length, length: formatDuration(length) })}
+          {/* One place at the end of the field: the shortcut while nothing is looked for, then how
+              much was found and the key that empties the field. */}
+          <span className="relative flex h-full shrink-0 items-center justify-end">
+            <span
+              className={clsx(
+                // Faded out it still lies over the cross.
+                "pointer-events-none absolute right-0 text-caption text-muted transition-opacity duration-150",
+                found !== null && "opacity-0",
+              )}
+            >
+              {t("search.shortcut")}
+            </span>
+            {found !== null && (
+              <span className="flex animate-[fade_150ms_ease-out] items-center gap-1.5">
+                <span className="font-mono text-caption tabular-nums text-muted">
+                  {t("search.found", { count: playable.length, length: formatDuration(length) })}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("search.clear")}
+                  onClick={() => searchActions.look({ ...search, text: "", tags: [] })}
+                  // The cross itself, not its plate, stands as far from the edge as the lens does.
+                  className="-mr-[5px] flex size-6 items-center justify-center rounded-control text-muted transition-colors duration-150 hover:bg-sunken hover:text-ink"
+                >
+                  <X className="size-3.5" strokeWidth={2.4} />
+                </button>
+              </span>
+            )}
           </span>
-          <button
-            type="button"
-            aria-label={t("search.clear")}
-            disabled={!isSearching(search)}
-            onClick={() => searchActions.look({ ...search, text: "", tags: [] })}
-            className="flex size-6 shrink-0 items-center justify-center rounded-control text-muted transition-[background-color,opacity] duration-150 enabled:hover:bg-sunken disabled:opacity-0"
-          >
-            <X className="size-3.5" strokeWidth={2.4} />
-          </button>
         </div>
       </div>
       <div
@@ -186,27 +217,43 @@ export function SearchBar({ onEnter }: { onEnter: () => void }) {
         inert={!isDropped}
         // The field keeps the keyboard while the pointer picks.
         onMouseDown={(e) => e.preventDefault()}
+        // In the flow, over nothing: what is found stays in sight while it is looked for.
         className={clsx(
-          "absolute left-5 right-5 top-[46px] flex max-w-[760px] flex-col gap-1.5 rounded-card border border-wall-edge bg-card px-3 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.28)] transition-[opacity,transform] duration-150 ease-out",
-          isDropped ? "opacity-100" : "pointer-events-none -translate-y-1.5 opacity-0",
+          "grid transition-[grid-template-rows,opacity] duration-[180ms] ease-out",
+          isDropped ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         )}
       >
-        {tags.length > 0 && (
-          <div className="flex max-h-[132px] flex-wrap gap-1.5 overflow-y-auto">
-            {tags.map((tag) => (
-              <TagKey
-                key={tag.name}
-                tag={tag}
-                isOn={search.tags.includes(tag.name)}
-                count={counts.get(tag.name) ?? 0}
-              />
-            ))}
+        <div className="overflow-hidden">
+          <div className="flex flex-col px-5 pb-2.5 pt-0.5">
+            {tags.length > 0 && (
+              <div className="flex max-h-[132px] flex-wrap gap-1.5 overflow-y-auto">
+                {tags.map((tag) => (
+                  <TagKey
+                    key={tag.name}
+                    tag={tag}
+                    isOn={search.tags.includes(tag.name)}
+                    count={counts.get(tag.name) ?? 0}
+                  />
+                ))}
+              </div>
+            )}
+            {/* Where to look is a question only once there is a text to look for. */}
+            <div
+              inert={search.text.trim() === ""}
+              className={clsx(
+                "grid transition-[grid-template-rows] duration-[180ms] ease-out",
+                search.text.trim() === "" ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
+              )}
+            >
+              <div className="overflow-hidden">
+                <div className="flex items-center gap-2 pt-2">
+                  <span className="text-caption text-muted">{t("search.lookIn")}</span>
+                  <LookIn label={t("search.name")} field="inName" />
+                  <LookIn label={t("search.note")} field="inNote" />
+                </div>
+              </div>
+            </div>
           </div>
-        )}
-        <div className="flex items-center gap-3.5">
-          <span className="text-caption text-muted">{t("search.lookIn")}</span>
-          <LookIn label={t("search.name")} field="inName" />
-          <LookIn label={t("search.note")} field="inNote" />
         </div>
       </div>
     </div>

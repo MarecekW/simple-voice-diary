@@ -141,6 +141,7 @@
   },
   "search": {
     "forTag": "Search for {tag}",
+    "found": "{count} · {length}",
     "removeTag": "Stop looking for {tag}",
     "shortcut": "⌘F"
   },

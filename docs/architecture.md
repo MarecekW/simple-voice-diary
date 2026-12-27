@@ -201,7 +201,7 @@ They play at half volume on a second player, in the pause between entries (the u
 
 **Recording, playing and the gestures live outside React**, in module services (`lib/recorder.ts`, `lib/player.ts`, `lib/record-controller.ts`, `lib/strip-controller.ts`) with `subscribe`/`getSnapshot` for the screens. Gesture callbacks only call into these modules: they are compiled as worklets and would otherwise hold stale copies of module state.
 
-**Rules are pure functions in `packages/core`, with tests; the phone does the I/O**: the record gesture, crash recovery, the timeline and card heights, what to play, the speed-and-rewind controls, what audio to keep. Native calls stay thin and are tried by hand on a device.
+**Rules are pure functions in `packages/core`, with tests; the phone does the I/O**: the record gesture, crash recovery, the timeline and card heights, the search, what to play, the speed-and-rewind controls, what audio to keep. Native calls stay thin and are tried by hand on a device.
 
 **What moves is moved on the UI thread.** The playhead reads a shared value the player writes; lifting, sliding and fading are transforms and opacity, and nothing re-renders React per frame. A text is never rewritten per frame either: on Android each new text of a `TextInput` keeps the one before it alive until the stack overflows, so the recording counter is digit wheels moved by transforms. Views that appear inside a gesture's view stay mounted and fade.
 
@@ -249,7 +249,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **Two sync engines.** The Rust engine (`diary-sync`) is held to the TypeScript one by the shared vectors. Running the TypeScript engine inside Rust through an embedded JavaScript runtime would mean providing `fetch`, timers and async I/O by hand, a bundling step and debugging across two runtimes; Electron would bring a Chromium per install.
 
-**The web view reuses `packages/core`** for what is not storage: calendar, timeline, play queue, text rules, version compare.
+**The web view reuses `packages/core`** for what is not storage: calendar, timeline, search, play queue, text rules, version compare.
 
 **Contracts.** The API types are generated from `spec/api/openapi.json` at build time (`typify`, `diary-api/build.rs`); the app's own IPC types are exported to TypeScript (ts-rs) and drift-checked; server lists the UI only shows are typed by `@repo/api-client`.
 

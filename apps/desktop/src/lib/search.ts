@@ -11,7 +11,7 @@ import {
 import { useMemo } from "react";
 
 import type { Entry } from "../generated/Entry";
-import { diaryNow, recordingOrStarting, useDiary } from "./app-state";
+import { appState, diaryNow, recordingOrStarting, useDiary } from "./app-state";
 import { chromeActions } from "./chrome";
 import { useStore } from "./store";
 import { ui, uiActions } from "./ui";
@@ -83,3 +83,8 @@ export const searchActions = {
     if (ui.get().search !== NO_SEARCH) ui.set((s) => ({ ...s, search: NO_SEARCH }));
   },
 };
+
+// A recording started from anywhere (the hotkey, the tray) closes the search.
+appState.subscribe(() => {
+  if (recordingOrStarting()) searchActions.close();
+});

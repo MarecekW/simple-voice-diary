@@ -1,9 +1,10 @@
 import { NO_SEARCH, type SearchQuery } from "@repo/core";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { ChevronLeft, Menu, Search, X } from "lucide-react-native";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "~/components/ui/button";
@@ -29,12 +30,18 @@ export type BarSearch = {
  * looked for, the diary's bar is the field it is typed in.
  */
 export function TopBar({ title, search }: { title?: string; search?: BarSearch }) {
+  const router = useRouter();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
   const update = useAppUpdate();
+  // What the search is made of stands right under its field: the line is under all of it.
+  const lined = search?.query === undefined;
+  const lineStyle = useAnimatedStyle(() => ({
+    borderBottomColor: withTiming(lined ? palette.border : palette.sunken, { duration: SWAP_MS }),
+  }));
   return (
-    <View className="border-b border-border bg-sunken" style={{ paddingTop: insets.top }}>
+    <Animated.View className="border-b bg-sunken" style={[{ paddingTop: insets.top }, lineStyle]}>
       <View className="h-12 flex-row items-center gap-1 pr-1.5" style={{ paddingLeft: 4 }}>
         {title !== undefined ? (
           <>
@@ -96,7 +103,7 @@ export function TopBar({ title, search }: { title?: string; search?: BarSearch }
           </Animated.View>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -113,6 +120,13 @@ function SearchField({
   const { t } = useTranslation();
   const palette = usePalette();
   const empty = query.text === "" && query.tags.length === 0;
+  const [focused, setFocused] = useState(false);
+  const edge = useAnimatedStyle(() => ({
+    borderColor: withTiming(focused ? palette.accent : palette.wallEdge, { duration: SWAP_MS }),
+  }));
+  const clear = useAnimatedStyle(() => ({
+    opacity: withTiming(empty ? 0 : 1, { duration: SWAP_MS }),
+  }));
   return (
     <Animated.View
       key="search"
@@ -129,28 +143,39 @@ function SearchField({
         accessibilityLabel={t("search.close")}
         onPress={() => onChange(undefined)}
       />
-      <TextInput
-        autoFocus
-        value={query.text}
-        onChangeText={(text) => onChange({ ...query, text })}
-        placeholder={t("search.placeholder")}
-        placeholderTextColor={palette.muted}
-        accessibilityLabel={t("search.open")}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        textAlignVertical="center"
-        style={{ includeFontPadding: false }}
-        className="h-10 flex-1 rounded-control border border-border bg-surface px-3 py-0 font-sans text-body text-ink"
-      />
-      <Button
-        icon={X}
-        variant="ghost"
-        size="md"
-        disabled={empty}
-        accessibilityLabel={t("search.clear")}
-        onPress={() => onChange({ ...query, text: "", tags: [] })}
-      />
+      <Animated.View
+        className="mr-1.5 h-10 flex-1 flex-row items-center gap-2 rounded-control border bg-card pl-2.5"
+        style={edge}
+      >
+        <Search size={18} color={palette.ink} />
+        <TextInput
+          autoFocus
+          value={query.text}
+          onChangeText={(text) => onChange({ ...query, text })}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={t("search.open")}
+          placeholderTextColor={palette.muted}
+          accessibilityLabel={t("search.open")}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          textAlignVertical="center"
+          style={{ includeFontPadding: false }}
+          className="h-full flex-1 py-0 font-sans text-body text-ink"
+        />
+        <Animated.View style={clear} pointerEvents={empty ? "none" : "auto"}>
+          <Button
+            icon={X}
+            iconColor={palette.ink}
+            variant="ghost"
+            size="sm"
+            disabled={empty}
+            accessibilityLabel={t("search.clear")}
+            onPress={() => onChange({ ...query, text: "", tags: [] })}
+          />
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }

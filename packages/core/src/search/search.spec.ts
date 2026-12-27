@@ -59,6 +59,8 @@ describe("searchEntries", () => {
     expect(search({ text: "ranajky" })).toEqual(["food"]);
     expect(search({ text: " RAŇAJKY " })).toEqual(["food"]);
     expect(search({ text: "gým" })).toEqual(["gym", "plan"]);
+    const lodka = [entry("boat", "2026-12-20T08:00:00.000Z", { title: "Łódka" })];
+    expect(ids(searchEntries(lodka, { ...NO_SEARCH, text: "lodka" }))).toEqual(["boat"]);
   });
   it("asks for every word, wherever each one stands", () => {
     expect(search({ text: "cold intervals" })).toEqual(["run"]);
@@ -132,6 +134,10 @@ describe("hitsIn", () => {
     expect(marked("Dobré raňajky".normalize("NFD"), "ranaj")).toEqual(["raňaj".normalize("NFD")]);
     expect(marked("🎙️ Gym 🎙️ gym", "gym")).toEqual(["Gym", "gym"]);
   });
+  it("marks whole letters when one is typed as two, or one of its parts is", () => {
+    expect(marked("Große Łódź", "gross lodz")).toEqual(["Große Łódź".slice(0, 4), "Łódź"]);
+    expect(marked("한국", "하")).toEqual(["한"]);
+  });
   it("joins hits that overlap and marks nothing for nothing", () => {
     expect(marked("walking", "walk alking")).toEqual(["walking"]);
     expect(hitsIn("walking", " ")).toEqual([]);
@@ -144,5 +150,12 @@ describe("noteFrom", () => {
     expect(noteFrom(note, "river")).toBe("…when the river rose");
     expect(noteFrom(note, "much")).toBe(note);
     expect(noteFrom(note, "")).toBe(note);
+  });
+  it("starts in the middle of a word that is too long, and after a new line", () => {
+    const link = `https://example.com/${"a".repeat(60)}river`;
+    expect(noteFrom(link, "river")).toBe(`…${"a".repeat(10)}river`);
+    const lines = `${"One line. ".repeat(4)}\nThen\nthe river rose`;
+    expect(noteFrom(lines, "river")).toMatch(/^….{0,20}[\s\S]*the river rose$/u);
+    expect(noteFrom(lines, "river").length).toBeLessThan(45);
   });
 });

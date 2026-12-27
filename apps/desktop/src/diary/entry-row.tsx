@@ -95,6 +95,7 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
   const isSelected = useStore(ui, (s) => s.selection === entry.id);
   const status = useStore(player, (s) => (s.entryId === entry.id ? s.status : "idle"));
   const search = useStore(ui, (s) => s.search);
+  const isRecording = useAppState((s) => s.recording !== null || s.starting);
   const noteFind = search.inNote ? search.text : "";
   const [isHovered, setHovered] = useState(false);
 
@@ -283,10 +284,9 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
                 key={tag.name}
                 type="button"
                 aria-label={t("search.forTag", { tag: tag.displayName })}
-                onClick={() => {
-                  if (!search.tags.includes(tag.name))
-                    searchActions.look(toggleTag(search, tag.name));
-                }}
+                // Looked for already, or something is being recorded.
+                disabled={isRecording || search.tags.includes(tag.name)}
+                onClick={() => searchActions.look(toggleTag(search, tag.name))}
                 className={clsx(
                   "group/tag pointer-events-auto relative shrink-0 overflow-hidden rounded-pill px-2 py-px text-[11px]",
                   tint !== null
@@ -297,7 +297,7 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
                       ),
                 )}
               >
-                <span className="absolute inset-0 bg-current opacity-0 transition-opacity duration-[120ms] group-hover/tag:opacity-[0.14]" />
+                <span className="absolute inset-0 bg-current opacity-0 transition-opacity duration-[120ms] group-hover/tag:group-enabled/tag:opacity-[0.14]" />
                 <span className="relative">{tag.displayName}</span>
               </button>
             ))}
