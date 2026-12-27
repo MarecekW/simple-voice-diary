@@ -216,12 +216,7 @@ export default function EntryScreen() {
           </Panel>
 
           <Panel title={t("entry.tags")}>
-            <EntryTags
-              entry={entry}
-              entries={diary?.entries ?? []}
-              tags={diary?.tags ?? []}
-              session={session}
-            />
+            <EntryTags entry={entry} tags={diary?.tags ?? []} session={session} />
           </Panel>
 
           <Panel title={t("entry.details")}>

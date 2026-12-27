@@ -1,5 +1,6 @@
 // The keys of the diary window that are no menu's: Space, the arrows, Return, Escape, ⌘⌫. They
 // stand aside while a field is typed in, so a space typed into a name is a space.
+import { endByTab, isByTab } from "./by-tab";
 import { newestFirst, placeEntry } from "@repo/core";
 
 import type { Entry } from "../generated/Entry";
@@ -175,14 +176,7 @@ export function keyFor(
 }
 
 export function listenToKeys(mac: boolean): () => void {
-  // Whether Tab is what brought the keyboard to where it is. Not `:focus-visible`: Chromium says
-  // that of a button clicked with the mouse too, from the next key on, and Space would press it
-  // again instead of playing. The outline follows the same mark.
-  const page = document.documentElement;
-  const reachedByTab = (is: boolean) => page.toggleAttribute("data-by-tab", is);
-  const pointed = () => reachedByTab(false);
   const handle = (event: KeyboardEvent) => {
-    if (event.key === "Tab") reachedByTab(true);
     const typingNow = isTyping(event.target);
     if (event.key === "Escape" && !event.metaKey && !event.ctrlKey && !event.altKey) {
       // What is in front goes first: a menu, a dialog, then the field, then the inspector.
@@ -204,12 +198,12 @@ export function listenToKeys(mac: boolean): () => void {
     const key = keyFor(event, mac);
     if (key === null) return;
     // From here on Return is for the entry the arrows are on.
-    if (key === "up" || key === "down") reachedByTab(false);
+    if (key === "up" || key === "down") endByTab();
     // A button reached with Tab is pressed with Space and Return, as everywhere.
     if (
       (event.key === " " || event.key === "Enter") &&
       event.target instanceof HTMLButtonElement &&
-      page.hasAttribute("data-by-tab")
+      isByTab()
     )
       return;
     if (event.repeat && !REPEATS.has(key)) {
@@ -219,9 +213,5 @@ export function listenToKeys(mac: boolean): () => void {
     if (press(key)) event.preventDefault();
   };
   window.addEventListener("keydown", handle);
-  window.addEventListener("mousedown", pointed, { capture: true });
-  return () => {
-    window.removeEventListener("keydown", handle);
-    window.removeEventListener("mousedown", pointed, { capture: true });
-  };
+  return () => window.removeEventListener("keydown", handle);
 }

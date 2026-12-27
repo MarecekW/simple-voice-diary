@@ -7,6 +7,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 const { appState } = await import("./app-state");
 const { playback } = await import("../player/state");
 const { keyFor, listenToKeys } = await import("./keys");
+const { markTab } = await import("./by-tab");
 
 const key = (
   k: string,
@@ -60,6 +61,7 @@ describe("a button that has the keyboard", () => {
     defaultSettings: {},
   } as unknown as AppState);
   vi.spyOn(playback, "playPause").mockReturnValue(undefined);
+  markTab();
   listenToKeys(true);
   /** Whether the app took the key for itself, so that the button is not pressed. */
   const taken = (k: string) => {

@@ -11,8 +11,9 @@ import {
   type Entry,
   type Tag,
 } from "@repo/core";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Plus, X } from "lucide-react-native";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
@@ -22,26 +23,23 @@ import { TagDot } from "~/components/tag-dot";
 import { Button, BUTTON_SIZES } from "~/components/ui/button";
 import { Fold, FOLD_MS } from "~/components/ui/fold";
 import { Text } from "~/components/ui/text";
-import { apiFor, attempt } from "~/lib/api";
 import { act, syncNow } from "~/lib/engine";
 import { tick } from "~/lib/haptics";
 import type { Session } from "~/lib/session";
 import { textLimits } from "~/lib/session";
+import { tagPaints, type TagColor } from "~/lib/tag-paints";
 import { usePalette } from "~/lib/theme";
 import { reason, toast } from "~/lib/toast";
 
-type TagColor = (typeof PALE_TAG_COLORS)[number] | (typeof STRONG_TAG_COLORS)[number];
 /** The known tags offered at once; typing finds the others. */
 const OFFERED = 12;
 
 export function EntryTags({
   entry,
-  entries,
   tags,
   session,
 }: {
   entry: Entry;
-  entries: readonly Entry[];
   tags: readonly Tag[];
   session: Session | null;
 }) {
@@ -50,15 +48,29 @@ export function EntryTags({
   const limits = textLimits(session);
   const [newTag, setNewTag] = useState("");
   const [opened, setOpened] = useState<string | undefined>();
-  const [leaving, setLeaving] = useState<string | undefined>();
-  const [first] = useState(entry.tags);
-  /** A colour just picked, shown until the server's answer has come back with the diary. */
-  const [chosen, setChosen] = useState<{ name: string; color: TagColor | null } | undefined>();
-  const stored = (name: string): Tag =>
-    tags.find((tag) => tag.name === name) ?? { name, displayName: name, color: null };
-  if (chosen !== undefined && stored(chosen.name).color === chosen.color) setChosen(undefined);
-  const tagOf = (name: string): Tag =>
-    chosen?.name === name ? { ...stored(name), color: chosen.color } : stored(name);
+  /** Being taken off: their rows slide shut, and stay so until the entry no longer has them. */
+  const [leaving, setLeaving] = useState<readonly string[]>([]);
+  /** Here since the page opened: these did not slide in. */
+  const [first, setFirst] = useState<readonly string[]>(entry.tags);
+  const has = (name: string): boolean => entry.tags.includes(name);
+  if (!leaving.every(has)) setLeaving(leaving.filter(has));
+  if (!first.every(has)) setFirst(first.filter(has));
+  const client = useQueryClient();
+  const [paints] = useState(() =>
+    tagPaints(client, session, (code) => {
+      toast.error(t("failed.tagColour"), reason(code));
+    }),
+  );
+  const painted = useSyncExternalStore(paints.subscribe, paints.now);
+  const tagOf = (name: string): Tag => {
+    const tag = tags.find((known) => known.name === name) ?? {
+      name,
+      displayName: name,
+      color: null,
+    };
+    const color = painted.get(name);
+    return color === undefined ? tag : { ...tag, color };
+  };
   const deleted = entry.deletedAt !== null;
   const full = entry.tags.length >= limits.tagsPerEntry;
   const others = tags.filter((tag) => !entry.tags.includes(tag.name));
@@ -77,28 +89,14 @@ export function EntryTags({
   };
   const remove = (name: string): void => {
     tick();
-    setLeaving(name);
+    setLeaving((now) => [...now, name]);
     setTimeout(() => {
-      void act({ action: "editEntry", id: entry.id, tagsRemove: [name] })
-        .then(syncNow, failed)
-        .finally(() => setLeaving(undefined));
       setOpened((now) => (now === name ? undefined : now));
+      void act({ action: "editEntry", id: entry.id, tagsRemove: [name] }).then(syncNow, () => {
+        failed();
+        setLeaving((now) => now.filter((other) => other !== name));
+      });
     }, FOLD_MS);
-  };
-  /** A tag's colour belongs to the tag, not the entry; the server keeps it. */
-  const paint = async (name: string, color: TagColor | null): Promise<void> => {
-    if (session === null) return;
-    tick();
-    setChosen({ name, color });
-    const result = await attempt((signal) =>
-      apiFor(session.serverUrl).POST("/api/v1/tags/color", { body: { name, color }, signal }),
-    );
-    if (!result.ok) {
-      setChosen(undefined);
-      toast.error(t("failed.tagColour"), reason(result.code));
-      return;
-    }
-    await syncNow();
   };
 
   return (
@@ -107,18 +105,20 @@ export function EntryTags({
         <Text className="px-3 py-3 text-caption text-muted">{t("entry.noTags")}</Text>
       ) : null}
       {entry.tags.map((name) => (
-        <Fold key={name} open={leaving !== name} still={first.includes(name)}>
+        <Fold key={name} open={!leaving.includes(name)} still={first.includes(name)}>
           <TagRow
             tag={tagOf(name)}
-            uses={entries.filter((e) => e.deletedAt === null && e.tags.includes(name)).length}
             open={opened === name}
             disabled={deleted}
             onOpen={() => {
               tick();
-              setOpened(opened === name ? undefined : name);
+              setOpened((now) => (now === name ? undefined : name));
             }}
             onRemove={() => remove(name)}
-            onPaint={(color) => void paint(name, color)}
+            onPaint={(color) => {
+              tick();
+              void paints.paint(name, color);
+            }}
           />
         </Fold>
       ))}
@@ -184,7 +184,6 @@ export function EntryTags({
 
 function TagRow({
   tag,
-  uses,
   open,
   disabled,
   onOpen,
@@ -192,8 +191,6 @@ function TagRow({
   onPaint,
 }: {
   tag: Tag;
-  /** How many entries have it: they all take the colour. */
-  uses: number;
   open: boolean;
   disabled: boolean;
   onOpen: () => void;
@@ -217,7 +214,10 @@ function TagRow({
           disabled={disabled}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          accessibilityLabel={t("entry.pickTag", { tag: tag.displayName })}
+          accessibilityLabel={t("entry.pickTag", {
+            tag: tag.displayName,
+            colour: t(`entry.colours.${tag.color ?? "none"}` as "entry.colours.none"),
+          })}
           className="min-h-12 flex-1 flex-row items-center gap-3 pl-3 pr-2"
           style={face}
         >
@@ -251,9 +251,8 @@ function TagRow({
           <X size={16} color={palette.muted} />
         </Pressable>
       </View>
-      <Fold open={open}>
-        <View className="gap-2 px-3 pb-3 pt-1">
-          <Text className="text-caption text-muted">{t("entry.coloursAll", { count: uses })}</Text>
+      <Fold open={open && !disabled}>
+        <View className="gap-2 px-3 pb-3 pt-2">
           {[PALE_TAG_COLORS, STRONG_TAG_COLORS].map((row) => (
             <View key={row[0]} className="flex-row gap-2">
               {row.map((color) => {
@@ -295,7 +294,7 @@ function TagRow({
             }}
           >
             {tag.color === null ? <Check size={18} strokeWidth={3} color={palette.ink} /> : null}
-            <Text className="text-caption font-medium">{t("entry.colourNone")}</Text>
+            <Text className="text-caption font-medium">{t("entry.colours.none")}</Text>
           </Pressable>
         </View>
       </Fold>

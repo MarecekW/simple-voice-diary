@@ -24,10 +24,14 @@ export const queryClient = new QueryClient({
 
 const DIARY = ["diary"] as const;
 
+/** Resolves once what the core has now is what the views show. */
+export const readDiaryAgain = (): Promise<void> =>
+  queryClient.invalidateQueries({ queryKey: DIARY });
+
 /** Starts listening; resolves once the first state is in, so the first frame is right. */
 export async function connectToCore(): Promise<void> {
   await events.state((state) => appState.set(state));
-  await events.changed(() => void queryClient.invalidateQueries({ queryKey: DIARY }));
+  await events.changed(() => void readDiaryAgain());
   appState.set(await core.appState());
 }
 

@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { Panel } from "./beside/panel";
 import { connectToCore, queryClient } from "./lib/app-state";
+import { markTab } from "./lib/by-tab";
 import { isDragRegion } from "./ui/drag-region";
 import { followPlayer } from "./player/relay";
 import { startPlayer } from "./player/start";
@@ -51,6 +52,7 @@ window.addEventListener(
   { capture: true },
 );
 
+markTab();
 if (kind === null) startPlayer();
 
 const Root = kind === "panel" ? Panel : App;

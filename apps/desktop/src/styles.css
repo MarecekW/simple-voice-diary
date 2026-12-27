@@ -54,7 +54,7 @@ code {
   }
 }
 
-/* A button reached with Tab says so (`lib/keys.ts`): inside its edge, where nothing cuts it off. */
+/* A button reached with Tab says so (`lib/by-tab.ts`): inside its edge, where nothing cuts it off. */
 button {
   outline: none;
 }

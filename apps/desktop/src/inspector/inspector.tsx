@@ -159,7 +159,7 @@ function Form({ entry, account }: { entry: Entry; account: Account }) {
               className="h-[130px] resize-none select-text bg-transparent p-3 text-body text-ink outline-none disabled:opacity-60"
             />
           </Panel>
-          <Tags entry={entry} entries={diary.entries} tags={diary.tags} account={account} />
+          <Tags entry={entry} tags={diary.tags} account={account} />
           <Details
             entry={entry}
             time={time}

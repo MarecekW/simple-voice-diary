@@ -28,3 +28,4 @@ export * from "./playback/cache";
 export * from "./playback/step";
 export * from "./version/compare";
 export * from "./tags/colors";
+export * from "./tags/paints";

@@ -11,43 +11,42 @@ import {
 } from "@repo/core";
 import { clsx } from "clsx";
 import { Check, ChevronDown, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Account } from "../generated/Account";
 import type { Entry } from "../generated/Entry";
 import type { Tag } from "../generated/Tag";
-import { core } from "../lib/ipc";
 import { tagBackground } from "../lib/tag-colors";
+import { tagPaints } from "../lib/tag-paints";
 import { Fold, FOLD_MS } from "../ui/fold";
 import { Key, Panel } from "../ui/kit";
 import { TagDot } from "../ui/tag-dot";
 import { edit } from "./edit";
 import { fitting } from "./text";
 
-export function Tags({
-  entry,
-  entries,
-  tags,
-  account,
-}: {
-  entry: Entry;
-  entries: readonly Entry[];
-  tags: Tag[];
-  account: Account;
-}) {
+export function Tags({ entry, tags, account }: { entry: Entry; tags: Tag[]; account: Account }) {
   const { t } = useTranslation();
   const [newTag, setNewTag] = useState("");
   const [opened, setOpened] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState<string | null>(null);
-  const [first] = useState(entry.tags);
-  /** A colour just picked, shown until the server's answer has come back with the diary. */
-  const [chosen, setChosen] = useState<{ name: string; color: string | null } | null>(null);
-  const stored = (name: string): Tag =>
-    tags.find((tag) => tag.name === name) ?? { name, displayName: name, color: null };
-  if (chosen !== null && stored(chosen.name).color === chosen.color) setChosen(null);
-  const tagOf = (name: string): Tag =>
-    chosen?.name === name ? { ...stored(name), color: chosen.color } : stored(name);
+  /** Being taken off: their rows slide shut, and stay so until the entry no longer has them. */
+  const [leaving, setLeaving] = useState<readonly string[]>([]);
+  /** Here since the page opened: these did not slide in. */
+  const [first, setFirst] = useState<readonly string[]>(entry.tags);
+  const has = (name: string) => entry.tags.includes(name);
+  if (!leaving.every(has)) setLeaving(leaving.filter(has));
+  if (!first.every(has)) setFirst(first.filter(has));
+  const [paints] = useState(() => tagPaints(account));
+  const painted = useSyncExternalStore(paints.subscribe, paints.now);
+  const tagOf = (name: string): Tag => {
+    const tag = tags.find((known) => known.name === name) ?? {
+      name,
+      displayName: name,
+      color: null,
+    };
+    const color = painted.get(name);
+    return color === undefined ? tag : { ...tag, color };
+  };
   const others = tags.filter((tag) => !entry.tags.includes(tag.name));
   const isFull = entry.tags.length >= account.tagsPerEntry;
   const isDeleted = entry.deletedAt !== null;
@@ -63,17 +62,13 @@ export function Tags({
     });
   };
   const remove = (name: string) => {
-    setLeaving(name);
+    setLeaving((now) => [...now, name]);
     setTimeout(() => {
-      void edit(entry.id, { tagsRemove: [name] }).finally(() => setLeaving(null));
       setOpened((now) => (now === name ? null : now));
+      void edit(entry.id, { tagsRemove: [name] }).then((saved) => {
+        if (!saved) setLeaving((now) => now.filter((other) => other !== name));
+      });
     }, FOLD_MS);
-  };
-  const paint = (name: string, color: string | null) => {
-    setChosen({ name, color });
-    void core.setTagColor(name, color).then((saved) => {
-      if (!saved) setChosen(null);
-    });
   };
 
   return (
@@ -83,14 +78,13 @@ export function Tags({
           <p className="px-3 pt-3 text-caption text-muted">{t("entry.noTags")}</p>
         )}
         {entry.tags.map((name) => (
-          <Fold key={name} open={leaving !== name} appears={!first.includes(name)}>
+          <Fold key={name} open={!leaving.includes(name)} appears={!first.includes(name)}>
             <TagRow
               tag={tagOf(name)}
-              uses={entries.filter((e) => e.deletedAt === null && e.tags.includes(name)).length}
               isOpen={opened === name}
-              onOpen={() => setOpened(opened === name ? null : name)}
+              onOpen={() => setOpened((now) => (now === name ? null : name))}
               onRemove={() => remove(name)}
-              onPaint={(color) => paint(name, color)}
+              onPaint={(color) => void paints.paint(name, color)}
             />
           </Fold>
         ))}
@@ -148,15 +142,12 @@ export function Tags({
 
 function TagRow({
   tag,
-  uses,
   isOpen,
   onOpen,
   onRemove,
   onPaint,
 }: {
   tag: Tag;
-  /** How many entries have it: they all take the colour. */
-  uses: number;
   isOpen: boolean;
   onOpen: () => void;
   onRemove: () => void;
@@ -169,7 +160,10 @@ function TagRow({
         <button
           type="button"
           aria-expanded={isOpen}
-          aria-label={t("entry.pickTag", { tag: tag.displayName })}
+          aria-label={t("entry.pickTag", {
+            tag: tag.displayName,
+            colour: t(`entry.colours.${tag.color ?? "none"}` as "entry.colours.none"),
+          })}
           onClick={onOpen}
           className="flex h-10 min-w-0 flex-1 items-center gap-2.5 pl-3 pr-2 transition-colors duration-150 hover:bg-sunken"
         >
@@ -194,8 +188,7 @@ function TagRow({
         </button>
       </div>
       <Fold open={isOpen}>
-        <div className="flex flex-col gap-1.5 px-3 pb-3 pt-1">
-          <p className="pb-0.5 text-caption text-muted">{t("entry.coloursAll", { count: uses })}</p>
+        <div className="flex flex-col gap-1.5 px-3 pb-3 pt-1.5">
           <div className="grid grid-cols-5 gap-1.5">
             {[...PALE_TAG_COLORS, ...STRONG_TAG_COLORS].map((color) => (
               <button
@@ -225,7 +218,7 @@ function TagRow({
             )}
           >
             {tag.color === null && <Check className="size-3.5" strokeWidth={3} />}
-            {t("entry.colourNone")}
+            {t("entry.colours.none")}
           </button>
         </div>
       </Fold>
