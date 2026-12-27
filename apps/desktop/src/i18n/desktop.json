@@ -1,6 +1,6 @@
 {
   "admin": {
-    "temporaryNote": "Give this to {username}. It is shown only once; they choose their own at first sign-in.",
+    "temporaryNote": "Give this to {username}. It is shown only once. They choose their own at first sign-in.",
     "diskFree": "Disk free",
     "jobsFailedShort": "Jobs failed",
     "jobsQueuedShort": "Jobs waiting",
@@ -79,7 +79,7 @@
     "signOutConfirm": "Click again to sign out",
     "appPlace": "The app on this Mac",
     "closeNote": {
-      "dock": "Closing the diary window keeps the app running; open it again from the Dock.",
+      "dock": "Closing the diary window keeps the app running. Open it again from the Dock.",
       "menuBar": "Closing the diary window keeps the app running in the menu bar."
     },
     "gapValue": "{seconds} s",
@@ -92,12 +92,12 @@
     "showInMenuBar": "Show in menu bar",
     "hotkey": "Record from anywhere",
     "hotkeyClear": "Clear",
-    "hotkeyNote": "Off until you choose a key. Held, it records until you let go; pressed briefly, the recording stays on until the next press.",
+    "hotkeyNote": "Off until you choose a key. Held, it records until you let go. Pressed briefly, the recording stays on until the next press.",
     "microphone": "Microphone",
     "microphoneMissing": "Not connected now: the system's microphone records until it is.",
     "microphoneNote": "Used from the next recording on.",
     "microphoneSystem": "System default",
-    "microphoneSystemNote": "Whatever System Settings has chosen; now {name}.",
+    "microphoneSystemNote": "Whatever System Settings has chosen, now {name}.",
     "microphoneUsed": "Record with",
     "hotkeyRecord": "Shortcut",
     "quit": "Quit",
@@ -168,7 +168,7 @@
       "fullMac": "The server is out of space. Recordings wait on this Mac until it has room.",
       "notServerMac": "Something between the Mac and the server answered instead of it: a proxy, a login page or a public Wi-Fi's sign-in. It tries again by itself.",
       "offlineMac": "This Mac had no connection. It tries again when the network changes, and by itself.",
-      "refusedMac": "The server refused a change. The code above says why; the change waits on this Mac."
+      "refusedMac": "The server refused a change. The code above says why, and the change waits on this Mac."
     },
     "nothingWaiting": "Nothing. Everything on this Mac is on the server.",
     "reach": {
@@ -246,7 +246,7 @@
       "loginNote": {
         "failed": "The system did not take it. Try again."
       },
-      "microphoneSystemNote": "Whatever the system has chosen; now {name}.",
+      "microphoneSystemNote": "Whatever the system has chosen, now {name}.",
       "update": {
         "bodyNeeded": "The server now needs a newer app. Your recordings are safe on this computer and go up once it is updated."
       }
@@ -262,7 +262,7 @@
         "fullMac": "The server is out of space. Recordings wait on this computer until it has room.",
         "notServerMac": "Something between the computer and the server answered instead of it: a proxy, a login page or a public Wi-Fi's sign-in. It tries again by itself.",
         "offlineMac": "This computer had no connection. It tries again when the network changes, and by itself.",
-        "refusedMac": "The server refused a change. The code above says why; the change waits on this computer."
+        "refusedMac": "The server refused a change. The code above says why, and the change waits on this computer."
       },
       "nothingWaiting": "Nothing. Everything on this computer is on the server.",
       "reach": {
