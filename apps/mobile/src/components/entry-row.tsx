@@ -1,4 +1,12 @@
-import { formatDuration, isStrongTagColor, nameless, type PlacedEntry, type Tag } from "@repo/core";
+import {
+  formatDuration,
+  isStrongTagColor,
+  nameless,
+  noteFrom,
+  type PlacedEntry,
+  type SearchQuery,
+  type Tag,
+} from "@repo/core";
 import { GripVertical } from "lucide-react-native";
 import { use, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +20,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
+import { Marked } from "~/components/marked";
 import { RowHeight } from "~/components/row-height";
 import { noteLines } from "~/lib/note-lines";
 import { Chip } from "~/components/ui/chip";
@@ -66,6 +75,7 @@ export function EntryRow({
   pending,
   conflict,
   tags,
+  find,
   play,
   enlarged = false,
   live = false,
@@ -84,6 +94,8 @@ export function EntryRow({
   conflict: boolean;
   /** The entry's tags, for their names and colours. */
   tags: Tag[];
+  /** What is looked for, to be marked in the name and the note. */
+  find?: SearchQuery | undefined;
   /** This entry is the one in the player: being played, or stopped on with PAUSE. */
   play?: "playing" | "paused" | undefined;
   /**
@@ -104,6 +116,7 @@ export function EntryRow({
   const { t } = useTranslation();
   const palette = usePalette();
   const { entry } = placed;
+  const noteFind = find?.inNote === true ? find.text : "";
   const row = useRef<ComponentRef<typeof View>>(null);
   const seekable = useSyncExternalStore(subscribePlayer, () => getPlayerSnapshot().seekable);
   const tintToken = tags
@@ -114,7 +127,7 @@ export function EntryRow({
   const strong =
     !placed.future && isStrongTagColor(tags.find((tag) => tag.color !== null)?.color ?? null);
   const ink = strong ? palette.onTagStrong : undefined;
-  const faint = strong ? { color: palette.onTagStrong, opacity: 0.8 } : undefined;
+  const faint = strong ? { color: `${palette.onTagStrong}cc` } : undefined;
   /** The card has something to say about where its recording is. */
   const awayStyle = useAnimatedStyle(() => ({
     opacity: withTiming(away ? 0.6 : 1, { duration: 220 }),
@@ -248,7 +261,14 @@ export function EntryRow({
               }
               numberOfLines={1}
             >
-              {live ? t("record.live") : (entry.title ?? t("day.untitled"))}
+              {live ? (
+                t("record.live")
+              ) : (
+                <Marked
+                  text={entry.title ?? t("day.untitled")}
+                  find={find?.inName === true ? find.text : ""}
+                />
+              )}
             </Text>
           ) : (
             // No name: a small waveform of its own stands for the entry, so nothing says
@@ -322,7 +342,7 @@ export function EntryRow({
               hasState: state,
             })}
           >
-            {entry.note}
+            <Marked text={noteFrom(entry.note, noteFind)} find={noteFind} />
           </Text>
         ) : null}
         {/* Where the recording is on its way to the server: in the card's bottom corner,

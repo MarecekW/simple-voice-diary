@@ -117,3 +117,9 @@ export function noteFrom(note: string, query: string): string {
   const start = note.lastIndexOf(" ", first - 10) + 1;
   return `…${note.slice(start)}`;
 }
+
+/** What was looked for, in a few words, for the player's display: `workout + "river"`. */
+export function searchLabel(query: SearchQuery, displayName: (tag: string) => string): string {
+  const text = query.text.trim();
+  return [...query.tags.map(displayName), ...(text === "" ? [] : [`"${text}"`])].join(" + ");
+}

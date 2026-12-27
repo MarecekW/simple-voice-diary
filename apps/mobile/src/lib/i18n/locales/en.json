@@ -89,6 +89,7 @@
     "conflict": "Different recording on server",
     "recordedLater": "Recorded later",
     "title": "Entry",
+    "editTitle": "Edit entry",
     "name": "Name",
     "note": "Note",
     "notePlaceholder": "Anything you want to remember about it",
@@ -167,6 +168,18 @@
   "timeline": {
     "scrubber": "Scroll by date",
     "end": "This is where it begins."
+  },
+  "search": {
+    "open": "Search",
+    "close": "Close the search",
+    "placeholder": "Name or note",
+    "clear": "Clear",
+    "lookIn": "Look in",
+    "name": "Name",
+    "note": "Note",
+    "found": "{count} · {length}",
+    "nothing": "Nothing found",
+    "play": "Play what was found"
   },
   "menu": {
     "open": "Menu",
@@ -263,7 +276,8 @@
     "missed": {
       "offline": "Not here. Plays when online.",
       "failed": "Could not fetch it. Try again."
-    }
+    },
+    "found": "{position}/{count} · {source}"
   },
   "trash": {
     "title": "Recently deleted",

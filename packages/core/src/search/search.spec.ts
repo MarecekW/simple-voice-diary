@@ -8,6 +8,7 @@ import {
   NO_SEARCH,
   noteFrom,
   searchEntries,
+  searchLabel,
   tagCounts,
   toggleField,
   toggleTag,
@@ -85,6 +86,14 @@ describe("the query", () => {
     const one = toggleTag(NO_SEARCH, "walk");
     expect(one.tags).toEqual(["walk"]);
     expect(toggleTag(one, "walk").tags).toEqual([]);
+  });
+});
+
+describe("searchLabel", () => {
+  it("names the tags as they are written, then the text", () => {
+    const query = { ...NO_SEARCH, tags: ["workout", "walk"], text: " river " };
+    expect(searchLabel(query, (name) => name.toUpperCase())).toBe('WORKOUT + WALK + "river"');
+    expect(searchLabel(NO_SEARCH, (name) => name)).toBe("");
   });
 });
 

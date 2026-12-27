@@ -1,7 +1,14 @@
 // The diary as one endless list: the newest entry at the top, a heading for each
 // day, and a date scrubber at the right edge that names the day while the list moves and can
 // be grabbed, as in a photos app.
-import { cardHeight, itemAt, type AudioFile, type Tag, type TimelineItem } from "@repo/core";
+import {
+  cardHeight,
+  itemAt,
+  type AudioFile,
+  type SearchQuery,
+  type Tag,
+  type TimelineItem,
+} from "@repo/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type LayoutChangeEvent } from "react-native";
@@ -209,6 +216,7 @@ function useLinger(ms: number): { moving: boolean; stir: () => void; settle: () 
 
 export function Timeline({
   items,
+  search,
   audio,
   lengths,
   tags,
@@ -225,6 +233,8 @@ export function Timeline({
 }: {
   /** Newest first, as `timelineItems` gives them. */
   items: TimelineItem[];
+  /** What the items were looked for by; undefined for the whole diary. */
+  search: SearchQuery | undefined;
   audio: Map<string, AudioFile>;
   /** Each entry's length, from this device's recording or the server's measurement. */
   lengths: Map<string, number>;
@@ -305,6 +315,25 @@ export function Timeline({
     });
   }, [list, playingId]);
 
+  // Something else is looked for: from the top again, faded in. Back in the whole diary: where
+  // it was left, or at the top when a recording closed the search and stands there.
+  const view = search === undefined ? "" : JSON.stringify(search);
+  const shownView = useRef(view);
+  const diaryAt = useRef(0);
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
+  useEffect(() => {
+    if (shownView.current === view) return;
+    if (shownView.current === "") diaryAt.current = scrollY.get();
+    shownView.current = view;
+    list.current?.scrollToOffset({
+      offset: view === "" && liveId === undefined ? diaryAt.current : 0,
+      animated: false,
+    });
+    fade.set(0.25);
+    fade.set(withTiming(1, { duration: 220 }));
+  }, [view, liveId, list, scrollY, fade]);
+
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
   });
@@ -328,10 +357,16 @@ export function Timeline({
           offset: offsets[index] ?? 0,
           index,
         })}
+        style={fadeStyle}
         contentContainerStyle={{ paddingBottom: PADDING }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListFooterComponent={
           <View className="items-center justify-center px-8" style={{ height: END_HEIGHT }}>
-            <Text className="text-center text-caption text-muted">{t("timeline.end")}</Text>
+            {/* What was found is not where the diary begins. */}
+            {search === undefined ? (
+              <Text className="text-center text-caption text-muted">{t("timeline.end")}</Text>
+            ) : null}
           </View>
         }
         showsVerticalScrollIndicator={false}
@@ -390,6 +425,7 @@ export function Timeline({
                 pending={audio.get(item.placed.entry.id)?.state === "pending"}
                 conflict={audio.get(item.placed.entry.id)?.state === "conflict"}
                 tags={item.placed.entry.tags.flatMap((name) => tags.get(name) ?? [])}
+                find={search}
                 play={item.placed.entry.id === playingId ? playState : undefined}
                 away={notPlayable(item.placed.entry.id)}
                 onPress={() => onPlay(item.placed.entry.id)}
