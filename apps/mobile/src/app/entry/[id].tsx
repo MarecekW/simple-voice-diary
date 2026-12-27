@@ -28,6 +28,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TAG_COLORS } from "~/components/entry-row";
 import { Line, Panel } from "~/components/screen";
+import { TopBar } from "~/components/top-bar";
 import { Button } from "~/components/ui/button";
 import { Sheet } from "~/components/ui/sheet";
 import { Mono, Text } from "~/components/ui/text";
@@ -127,7 +128,9 @@ export default function EntryScreen() {
   if (entry === undefined) {
     // Not there (yet, or any more): the way out is still on the page.
     return (
-      <SafeAreaView className="flex-1 justify-end bg-surface" edges={["top", "left", "right"]}>
+      <SafeAreaView className="flex-1 bg-surface" edges={["left", "right"]}>
+        <TopBar title={t("entry.editTitle")} />
+        <View className="flex-1" />
         <View className="border-t border-border bg-card px-4 py-3">
           <Button
             label={t("entry.done")}
@@ -234,9 +237,9 @@ export default function EntryScreen() {
   };
 
   return (
-    // No bar at the top: the page is left by Done at the bottom (or the system's Back), and
-    // everything on it saves itself.
-    <SafeAreaView className="flex-1 bg-surface" edges={["top", "left", "right"]}>
+    // Everything on the page saves itself, so Back and Done are the same.
+    <SafeAreaView className="flex-1 bg-surface" edges={["left", "right"]}>
+      <TopBar title={t(deleted ? "entry.title" : "entry.editTitle")} />
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
           <Panel title={t("entry.name")}>
