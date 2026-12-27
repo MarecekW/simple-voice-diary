@@ -32,7 +32,7 @@ export function Field({ label, hint, mono = false, className, ...props }: Props)
           className,
         )}
       />
-      <Text className="h-5 text-caption text-muted" numberOfLines={1}>
+      <Text className="min-h-5 text-caption text-muted" numberOfLines={1}>
         {hint ?? ""}
       </Text>
     </View>

@@ -27,12 +27,32 @@ function once(element: HTMLMediaElement, names: string[], timeoutMs: number): Pr
   });
 }
 
+/** How long after playback begins the web view's position can be trusted, in seconds. */
+export const TRUSTED_AFTER = 0.8;
+
+/**
+ * Where playback that began at `from` is, for the eye. WebKit counts on from the moment it is
+ * told to play, a few tenths of a second before the sound comes, then waits for the sound or, on
+ * a pause, goes back to it. So the position leaves the start slowly and catches up within
+ * `TRUSTED_AFTER` (at speed 2, twice as far into the entry): it neither stops nor jumps back.
+ */
+export function shownPosition(from: number, reported: number, rate = 1): number {
+  const moved = reported - from;
+  const eased = TRUSTED_AFTER * rate;
+  if (moved <= 0 || moved >= eased) return reported;
+  return from + (moved * moved) / eased;
+}
+
 export class WebOutput implements Output {
   onFinished = () => undefined;
   onTime = (_seconds: number) => undefined;
   private readonly entry = new Audio();
   private readonly sound = new Audio();
   private playing = false;
+  /** Where the entry was when it last began to play, or was sought to. */
+  private from = 0;
+  /** The speed then: a change of speed on the way must not move the place shown. */
+  private fromRate = 1;
   private endStep: (() => void) | null = null;
 
   constructor(private readonly sounds: StepSounds) {
@@ -44,14 +64,14 @@ export class WebOutput implements Output {
       this.onFinished();
     });
     this.entry.addEventListener("timeupdate", () => {
-      if (this.playing) this.onTime(this.entry.currentTime);
+      if (this.playing) this.onTime(this.position());
     });
     this.sound.preload = "auto";
   }
 
   /** Where the entry is now, for the counters that are drawn every frame. */
   position(): number {
-    return this.entry.currentTime;
+    return shownPosition(this.from, this.entry.currentTime, this.fromRate);
   }
 
   async load(url: string): Promise<number> {
@@ -64,6 +84,8 @@ export class WebOutput implements Output {
 
   play(rate: number): void {
     this.playing = true;
+    this.from = this.entry.currentTime;
+    this.fromRate = rate;
     this.entry.playbackRate = rate;
     this.entry.preservesPitch = true;
     void this.entry.play().catch(() => {
@@ -77,7 +99,9 @@ export class WebOutput implements Output {
   }
 
   async seek(seconds: number): Promise<void> {
-    this.entry.currentTime = Math.max(0, seconds);
+    this.from = Math.max(0, seconds);
+    this.fromRate = this.entry.playbackRate;
+    this.entry.currentTime = this.from;
     await once(this.entry, ["seeked", "error"], SEEK_TIMEOUT_MS);
   }
 

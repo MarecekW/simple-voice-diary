@@ -1,12 +1,12 @@
 {
   "name": "mobile",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "main": "index.ts",
   "scripts": {
     "dev": "EXPO_NO_TELEMETRY=1 expo start",
     "android": "EXPO_NO_TELEMETRY=1 expo run:android",
-    "build:android": "EXPO_NO_TELEMETRY=1 expo prebuild --platform android --clean && cd android && ./gradlew :app:assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../SimpleVoiceDiary.apk",
+    "build:android": "sh scripts/android.sh",
     "ios": "EXPO_NO_TELEMETRY=1 expo run:ios",
     "install:ios": "sh scripts/ios.sh install",
     "build:ios": "sh scripts/ios.sh ipa",

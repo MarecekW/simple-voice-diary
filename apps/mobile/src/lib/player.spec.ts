@@ -289,6 +289,12 @@ describe("the step between two entries", () => {
     await settle();
   });
 
+  it("plays on by itself, unless PAUSE was pressed in it", () => {
+    expect(player.playsOn()).toBe(true);
+    player.pause();
+    expect(player.playsOn()).toBe(false);
+  });
+
   it("ends when its sound has played the pause, with no timer", async () => {
     expect(sound().play).toHaveBeenCalled();
     heard(0.5);
@@ -328,6 +334,8 @@ describe("the step between two entries", () => {
 
   it("ends at once on PAUSE, with the next entry loaded and waiting", async () => {
     player.pause();
+    // Silent from the press, not from when the next entry is loaded.
+    expect(sound().pause).toHaveBeenCalled();
     await settle();
     expect(player.getPlayerSnapshot()).toMatchObject({ status: "paused", entryId: "b" });
   });

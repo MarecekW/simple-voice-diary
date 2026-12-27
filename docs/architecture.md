@@ -49,7 +49,8 @@ Both apps are complete on their own: sign-in and first-account creation, recordi
 apps/
   server/        NestJS, Drizzle + better-sqlite3 (WAL), the Dockerfile for the one image
   mobile/        Expo (New Architecture, CNG) with Expo Router; plugins/ (config plugins),
-                 modules/ (one local Expo module), scripts/ (emulator driver, sound stand-ins)
+                 modules/ (one local Expo module), signing/ (the proof for the
+                 Android key, no secret), scripts/ (builds, APK signing, emulator driver, sounds)
   desktop/       Tauri 2: src/ the React UI; src-tauri/ the Rust core (store, sync, recording,
                  files, tray) with crates diary-api, diary-sync, diary-audio; scripts/ (dev
                  server, self-test, window shots, tray icon)
@@ -226,7 +227,8 @@ A recording stops and saves itself just under the server's limits (95 % of `limi
 - The widget uses `react-native-android-widget`: Expo's own `expo-widgets` cannot open a deep link from a tap on Android, which is all this widget does. It is a deep link to `record`, which starts a locked recording, and is a still picture (3×1, 40 dp minimum height so launchers give it one row). A config plugin adds the launcher shortcut.
 - Permissions: `RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`. `allowBackup: false`, so the diary never goes to Google's backups.
 - On Samsung phones, battery "Unrestricted" keeps sync from waiting until the app is opened; recordings are never at risk.
-- The APK is built with `expo prebuild` and Gradle (`npm run build:android -w mobile`) and signed with Expo's debug key.
+- The APK is built with `expo prebuild` and Gradle (`npm run build:android -w mobile`, `scripts/android.sh`) and then signed again with the app's own key (`scripts/sign-apk.sh`), which is never in the repository: it comes from `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` (`.env.local`, or CI's secrets). A build without it is "Simple Voice Diary Dev" (`dev.simplevoicediary.dev`), an app of its own beside the real one.
+- **The key was changed once.** Up to 0.1.5 the app was signed with Expo's debug key, which anyone has. `signing/lineage` is the proof that the new key follows it, so Android 13 and later install the update over the old app, with its data. For Android 7 to 12 the APK still carries the old signature: they update as before, and an app signed with the new key alone would need a reinstall there. In the proof the old key keeps two rights, handing over the installed data and the permission the app declares for itself (Android refuses the update without it), and none to go back. The script checks the certificate each Android version sees: the old one up to 12, `signing/certificate` from 13. In CI only the signing step has the key, never the build.
 - The emulator's microphone is off-pitch: audio content is judged on a real phone.
 
 **iOS and iPadOS** (the same app, portrait; on iPad the layout uses the window it has, nothing is enlarged):
@@ -251,7 +253,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **Contracts.** The API types are generated from `spec/api/openapi.json` at build time (`typify`, `diary-api/build.rs`); the app's own IPC types are exported to TypeScript (ts-rs) and drift-checked; server lists the UI only shows are typed by `@repo/api-client`.
 
-**Playback is `<audio>` in the web view**: it plays the stored `.m4a` and the local capture, keeps the pitch at other speeds and sets the volume. Playing in Rust would need a decoder per system, a resampler, a time-stretcher and a mixer. Audio reaches the web view **over loopback HTTP** (`src-tauri/src/media.rs`: axum and tower-http's `ServeDir`, which answers range requests), bound to 127.0.0.1 on a free port, every URL under a secret made at each launch, serving only the app's audio folders: WebKitGTK cannot play media from a custom URL scheme. The player is the phone's design, the step timed by a sound, not a timer.
+**Playback is `<audio>` in the web view**: it plays the stored `.m4a` and the local capture, keeps the pitch at other speeds and sets the volume. WebKit starts the sound a few tenths of a second after it is told to and counts on meanwhile, so the position shown leaves the start slowly and catches up (`shownPosition`): the bar does not visibly run ahead of the sound or jump back. Playing in Rust would need a decoder per system, a resampler, a time-stretcher and a mixer. Audio reaches the web view **over loopback HTTP** (`src-tauri/src/media.rs`: axum and tower-http's `ServeDir`, which answers range requests), bound to 127.0.0.1 on a free port, every URL under a secret made at each launch, serving only the app's audio folders: WebKitGTK cannot play media from a custom URL scheme. The player is the phone's design, the step timed by a sound, not a timer.
 
 **A capture made on this computer is not skipped through** until its stored copy exists, and its length comes from the recorder: the web engines only estimate an ADTS file's length (WKWebView) or do not know it (WebKitGTK).
 
@@ -275,7 +277,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **A recording is never lost to the app's lifecycle.** Quitting, signing out and the computer going to sleep save the recording in progress first (on Linux a logind delay lock, held while awake, holds the sleep back until then). Markers name their account, and the sweep at launch adopts only the signed-in account's files.
 
-**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, REC with the trash and the pencil, open the diary, quit; playing stays the window's, where the list says what plays); on Linux the tray shows a menu. The global hotkey is not available on Wayland, where windows also cannot place themselves.
+**Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, open the diary, quit; what to play is chosen in the window, which plays it and does what the panel asks); on Linux the tray shows a menu. The global hotkey is not available on Wayland, where windows also cannot place themselves.
 
 **Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
 

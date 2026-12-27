@@ -177,6 +177,9 @@ function set(next: Partial<PlayerSnapshot>, glide = true): void {
 }
 
 export const getPlayerSnapshot = (): PlayerSnapshot => snapshot;
+/** An entry plays, or will by itself once it is loaded (between two entries, unless PAUSE was pressed). */
+export const playsOn = (): boolean =>
+  snapshot.status === "playing" || (snapshot.status === "loading" && !holdWhenLoaded);
 /** The same without the running position; its identity changes only when something else does. */
 export const getPlayerHead = (): PlayerHead => head;
 export function subscribePlayer(listener: () => void): () => void {
@@ -535,6 +538,7 @@ export function pause(): void {
     // Between entries the step ends at once and the next entry waits, loaded. It is also
     // the way out when another app took the sound for good in the middle of a step.
     step?.end();
+    tones?.pause();
     return;
   }
   if (snapshot.status !== "playing") return;

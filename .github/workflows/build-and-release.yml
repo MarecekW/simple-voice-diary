@@ -303,8 +303,21 @@ jobs:
         run: |
           set -euo pipefail
           ccache --zero-stats
-          npm run build:android -w mobile
+          npm run build:android -w mobile -- unsigned
           ccache --show-stats
+
+      # A step of its own, the only one with the key: nothing the build runs is given it.
+      # Without the key, or with another certificate than the app's, no APK is written.
+      - name: Sign the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/android.keystore"
+          trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+          (umask 077 && printf %s "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE")
+          sh apps/mobile/scripts/sign-apk.sh android/app/build/outputs/apk/release/app-release.apk SimpleVoiceDiary.apk
 
       - uses: actions/upload-artifact@v6
         with:

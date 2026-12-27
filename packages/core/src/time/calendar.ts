@@ -127,3 +127,10 @@ export function formatDuration(ms: number): string {
 
 /** This device's IANA time zone. */
 export const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** A moment's time of day with seconds, `HH:mm:ss`, 24-hour as everywhere in the diary. */
+export function formatClock(at: number, timeZone = deviceZone()): string {
+  // No zone in use is off by part of a minute, so the seconds are the same in all of them.
+  const seconds = String(new Date(at).getUTCSeconds()).padStart(2, "0");
+  return `${localParts(at, timeZone).time}:${seconds}`;
+}

@@ -10,12 +10,12 @@
   emu.py shot out.png           save a screenshot
   emu.py hold "Label" ms [dx dy]  press and hold an element, optionally sliding by dx,dy before release
 
-Uses the device in ANDROID_SERIAL, or emulator-5554.
+Uses the device in ANDROID_SERIAL, or emulator-5554, and the app in APP_ID, or the Dev app.
 """
 import os, re, subprocess, sys, time
 
 SERIAL = os.environ.get("ANDROID_SERIAL", "emulator-5554")
-PACKAGE = "dev.simplevoicediary"
+PACKAGE = os.environ.get("APP_ID", "dev.simplevoicediary.dev")
 
 def adb(*args, binary=False):
     out = subprocess.run(["adb", "-s", SERIAL, *args], capture_output=True)

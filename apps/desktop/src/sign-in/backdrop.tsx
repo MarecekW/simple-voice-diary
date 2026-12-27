@@ -5,6 +5,8 @@ import { BookMarked, MonitorSmartphone, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { formatTime } from "../lib/dates";
+
 /** A sample day: how long before now each entry was made, how long it is, how tall its card. */
 const SAMPLE: { minutesAgo: number; seconds: number; height: number; tint?: string }[] = [
   { minutesAgo: 12, seconds: 25, height: 86 },
@@ -73,10 +75,7 @@ function Sketch() {
         {SAMPLE.map((entry) => (
           <div key={entry.minutesAgo} className="flex shrink-0 items-start gap-3">
             <span className="w-12 pt-2.5 font-mono text-caption text-muted">
-              {new Date(now - entry.minutesAgo * 60_000).toLocaleTimeString(undefined, {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {formatTime(now - entry.minutesAgo * 60_000)}
             </span>
             <div
               className={`flex flex-1 items-baseline justify-between rounded-block border border-border px-3 py-[9px] text-muted ${entry.tint ?? "bg-card"}`}

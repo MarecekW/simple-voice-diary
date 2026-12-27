@@ -10,6 +10,7 @@ coverage/
 .env
 .env.*
 !.env.example
+*.keystore
 /data/
 *.sqlite
 *.sqlite-wal

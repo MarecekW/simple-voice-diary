@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDay } from "./dates";
+import { formatDay, formatTime } from "./dates";
 import { clock, formatRate } from "./format";
 
 describe("formats", () => {
   it("writes a local date as that day, whatever the zone", () => {
     expect(formatDay("2026-11-27")).toMatch(/27/);
     expect(formatDay("not a date")).toBe("not a date");
+  });
+
+  it("writes the time of day in 24 hours, whatever the locale", () => {
+    expect(formatTime(new Date(2026, 11, 27, 16, 25).getTime())).toBe("16:25");
+    expect(formatTime(new Date(2026, 11, 27, 0, 5).getTime())).toBe("00:05");
   });
 
   it("writes speeds and gaps without a needless decimal", () => {

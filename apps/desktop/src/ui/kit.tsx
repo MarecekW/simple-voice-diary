@@ -280,7 +280,12 @@ export function Field({
         )}
       />
       {/* The line under the field has a fixed height, so showing it shifts nothing. */}
-      <span className={clsx("h-4 truncate text-caption", isError ? "text-danger" : "text-muted")}>
+      <span
+        className={clsx(
+          "h-4 truncate text-caption leading-4",
+          isError ? "text-danger" : "text-muted",
+        )}
+      >
         {note ?? " "}
       </span>
     </div>

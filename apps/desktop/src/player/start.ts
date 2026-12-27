@@ -14,7 +14,7 @@ import i18n from "i18next";
 import silence from "../../../mobile/assets/sounds/silence.m4a";
 import dayTone from "../../../mobile/assets/sounds/tone-day.m4a";
 import entryTone from "../../../mobile/assets/sounds/tone-entry.m4a";
-import { appState, diaryNow } from "../lib/app-state";
+import { appState, diaryNow, recordingOrStarting } from "../lib/app-state";
 import { formatDay } from "../lib/dates";
 import { core, events } from "../lib/ipc";
 import { currentSettings } from "../lib/settings";
@@ -76,9 +76,6 @@ async function sourceOf(item: PlayItem): Promise<PlaySource | null> {
   };
 }
 
-/** Recording and playing never run together: nothing plays into an open microphone. */
-const recording = () => appState.get()?.recording != null;
-
 /** Once, in the diary window. */
 export function startPlayer(): void {
   const output = new WebOutput({ entry: entryTone, day: dayTone, silence });
@@ -98,19 +95,19 @@ export function startPlayer(): void {
 
   const implementation: Playback = {
     playOrPause(entryId) {
-      if (recording()) return;
+      if (recordingOrStarting()) return;
       const state = engine.state;
       if (state.entryId !== entryId) {
         const { entries } = diaryNow();
         engine.play(items(queueFrom(entries, entryId, Date.now())));
       } else if (state.status === "paused") {
-        engine.resume();
+        implementation.resume();
       } else {
         engine.pause();
       }
     },
     playFromStart(entryId) {
-      if (recording()) return;
+      if (recordingOrStarting()) return;
       const { entries } = diaryNow();
       const entry = entries.find((e) => e.id === entryId);
       if (entry === undefined) return;
@@ -119,35 +116,37 @@ export function startPlayer(): void {
       else engine.play(items(queueFrom(entries, entryId, Date.now())));
     },
     playLatest() {
-      if (recording()) return;
+      if (recordingOrStarting()) return;
       engine.play(items(latestDayQueue(diaryNow().entries, Date.now())));
     },
     playPause() {
       const status = engine.state.status;
       if (status === "playing" || status === "loading") engine.pause();
-      else if (status === "paused") engine.resume();
+      else if (status === "paused") implementation.resume();
       else implementation.playLatest();
     },
     playAlone(entryId) {
-      if (recording()) return;
+      if (recordingOrStarting()) return;
       engine.play(items([entryId]), { alone: true });
     },
     playNextDay() {
       const current = engine.state.entryId;
-      if (recording() || current === null) return;
+      if (recordingOrStarting() || current === null) return;
       const { entries } = diaryNow();
       const day = dayAfter(entries, current, Date.now());
       if (day !== undefined) engine.play(items(dayQueue(entries, day, Date.now())));
     },
     playRandomDay() {
-      if (recording()) return;
+      if (recordingOrStarting()) return;
       const { entries } = diaryNow();
       const days = playableDays(entries, Date.now());
       const day = days[Math.floor(Math.random() * days.length)];
       if (day !== undefined) engine.play(items(dayQueue(entries, day, Date.now())));
     },
     pause: () => engine.pause(),
-    resume: () => engine.resume(),
+    resume() {
+      if (!recordingOrStarting()) engine.resume();
+    },
     stop: () => engine.stop(),
     next: () => engine.next(),
     previous: () => engine.previous(),
@@ -177,7 +176,7 @@ export function startPlayer(): void {
 
   // A recording started from anywhere (the hotkey, the tray) stops what plays.
   appState.subscribe(() => {
-    if (recording() && engine.state.status !== "idle") engine.stop();
+    if (recordingOrStarting() && engine.state.status !== "idle") engine.stop();
   });
   mediaSession(engine, implementation);
 }

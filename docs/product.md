@@ -63,7 +63,7 @@ A self-hosted voice journal. You record short voice notes during the day; each i
 - **Low storage:** the app warns when space is low and refuses to start when there is not room for a minute. A write that fails mid-recording saves what exists.
 - **The longest recording is 8 hours.** The apps stop and save just under the upload limit or five minutes before 8 hours, whichever comes first.
 - **Android:** a home-screen widget (a 3×1 bar with a still counter and the record key) and a launcher shortcut "Record", both opening the app straight into a locked recording (a widget cannot see a hold).
-- **Desktop:** a global hotkey, none until one is chosen in Settings: **held, it records until let go; pressed briefly, it records hands-free until the next press.** In the window, **a click on REC starts a hands-free recording and a second click saves it**, with the trash and the pencil beside it. The menu-bar mark shows that a recording runs and its panel shows and ends it. A recording the hotkey could not start (no microphone, signed out, no space) brings the diary forward, whose display says why.
+- **Desktop:** a global hotkey, none until one is chosen in Settings: **held, it records until let go; pressed briefly, it records hands-free until the next press.** In the window, **a click on REC starts a hands-free recording and a second click saves it**, with the trash and the pencil beside it. The menu-bar mark shows that a recording runs and its panel shows and ends it; the panel also pauses what plays and goes on with it. A recording the hotkey could not start (no microphone, signed out, no space) brings the diary forward, whose display says why.
 
 ### Browsing
 

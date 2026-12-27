@@ -14,8 +14,8 @@ import { tendCache } from "~/lib/cache";
 import { onBeforeSignOut } from "~/lib/engine";
 import { done, gone, thump, tick } from "~/lib/haptics";
 import {
-  getPlayerSnapshot,
   pause as pausePlayback,
+  playsOn,
   resume as resumePlayback,
   stop as stopPlayback,
 } from "~/lib/player";
@@ -97,7 +97,7 @@ async function perform(effect: RecordEffect): Promise<void> {
   if (effect.type === "start") {
     // Recording and playing never run together. A press only holds playback back; whether
     // it ends is decided by what the press becomes.
-    interruptedPlayback = getPlayerSnapshot().status === "playing";
+    interruptedPlayback = playsOn();
     if (interruptedPlayback) pausePlayback();
     const result = await begin();
     if (result === "started") {

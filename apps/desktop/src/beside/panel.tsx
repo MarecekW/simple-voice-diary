@@ -1,16 +1,19 @@
 // What opens under the app's mark in the menu bar: a small console of its own, for what is done
-// without opening the diary. A display that says what the machine is doing; REC, the largest key,
-// with the trash and the pencil beside it; and under a rule the way to the diary and out of the
-// app. Playing is the window's: without the list beside it, a play key would not say what it plays.
+// without opening the diary. A display that says what the machine is doing; one row of keys, PLAY,
+// REC (the largest), the trash and the pencil; and under a rule the way to the diary and out of the
+// app. PLAY only goes on with what the display names: what to play is chosen in the window, where
+// the list says what it is.
 import { clsx } from "clsx";
-import { Circle, Pencil, Square, Trash2 } from "lucide-react";
+import { Circle, Pause, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LevelMeter, PlayCounter, RecordCounter } from "../console/meters";
 import {
   ConsoleKey,
+  FILLED,
   HINT_LINE,
+  ICON,
   Legend,
   REC_STARTING,
   lampOf,
@@ -20,7 +23,7 @@ import { useAppState, useDiary } from "../lib/app-state";
 import { formatTime } from "../lib/dates";
 import { core } from "../lib/ipc";
 import { useStore } from "../lib/store";
-import { player } from "../player/state";
+import { playback, player } from "../player/state";
 import { Key } from "../ui/kit";
 import { syncLamp } from "../ui/sync";
 import { fitWindow } from "./fit";
@@ -66,7 +69,9 @@ function Display() {
           </span>
         </span>
       </div>
-      <div className="h-[18px] truncate text-[13px] font-medium text-ink">{useLine()}</div>
+      <div className="h-[18px] truncate text-[13px] font-medium leading-[18px] text-ink">
+        {useLine()}
+      </div>
       {recording ? (
         <RecordCounter since={recording.startedAtMs} className={COUNTER} />
       ) : (
@@ -74,6 +79,33 @@ function Display() {
       )}
       <LevelMeter isLive={recording !== null} count={40} height={18} />
     </div>
+  );
+}
+
+/** The keys stand in one row, as on the phone's deck: one height, REC the widest. */
+const KEY = { width: 52, height: 44 };
+const REC = { width: 90, height: 44 };
+
+/** PLAY/PAUSE for the entry in the display; off with nothing there. */
+function PlayKey() {
+  const { t } = useTranslation();
+  const status = useStore(player, (s) => s.status);
+  const starting = useAppState((s) => s.starting);
+  return status === "playing" || status === "loading" ? (
+    <ConsoleKey
+      {...KEY}
+      icon={<Pause className={clsx(ICON, "text-accent")} {...FILLED} />}
+      legend={t("deck.pause")}
+      onClick={() => playback.pause()}
+    />
+  ) : (
+    <ConsoleKey
+      {...KEY}
+      icon={<Play className={clsx(ICON, "text-ok")} {...FILLED} />}
+      legend={t("deck.play")}
+      disabled={status !== "paused" || starting}
+      onClick={() => playback.resume()}
+    />
   );
 }
 
@@ -97,39 +129,36 @@ export function Panel() {
     >
       <Display />
       {isOpen ? (
-        // The recorder's three keys, as in the window: they never move.
+        // They never move: what a recording can become stands beside REC, off until one runs.
         <div className="flex items-start justify-between">
-          <ConsoleKey
-            icon={<Trash2 className="size-[13px] text-record" />}
-            legend={t("deck.discard")}
-            height={40}
-            disabled={!isRecording}
-            onClick={() => void core.stopRecording("discard")}
-          />
+          <PlayKey />
           <div className="flex flex-col items-center gap-1">
             <Key
               kind="record"
-              height={48}
-              width={128}
+              {...REC}
               aria-label={t(isRecording ? "menubar.stop" : "menubar.record")}
               onClick={() => void core.toggleRecording()}
             >
               {isRecording ? (
-                <Square className="size-[14px]" fill="currentColor" />
+                <Square className="size-4" fill="currentColor" />
               ) : (
-                <Circle
-                  className={clsx("size-[15px]", starting && REC_STARTING)}
-                  fill="currentColor"
-                />
+                <Circle className={clsx("size-4", starting && REC_STARTING)} fill="currentColor" />
               )}
             </Key>
             <Legend text={t(isRecording ? "deck.stop" : "deck.rec")} />
           </div>
+          <ConsoleKey
+            {...KEY}
+            icon={<Trash2 className={clsx(ICON, "text-record")} />}
+            legend={t("deck.discard")}
+            disabled={!isRecording}
+            onClick={() => void core.stopRecording("discard")}
+          />
           {/* Saved, and the diary opens on it, to be named. */}
           <ConsoleKey
-            icon={<Pencil className="size-[13px] text-info" />}
+            {...KEY}
+            icon={<Pencil className={clsx(ICON, "text-info")} />}
             legend={t("deck.name")}
-            height={40}
             disabled={!isRecording}
             onClick={() => void core.stopRecording("saveAndName")}
           />
@@ -139,14 +168,15 @@ export function Panel() {
       )}
       <div className="h-px bg-border" />
       <div className="flex gap-2">
-        <Key kind="flat" height={30} fills onClick={() => void core.openDiary()}>
+        <Key kind="flat" height={30} inset={8} fills onClick={() => void core.openDiary()}>
           {t("menubar.open")}
         </Key>
         {/* Asked twice, as signing out is: a stray click would end recording from anywhere. */}
         <Key
           kind={confirmingQuit ? "record" : "flat"}
           height={30}
-          width={128}
+          inset={8}
+          fills
           onClick={() => {
             if (confirmingQuit) void core.quit();
             else setConfirmingQuit(true);

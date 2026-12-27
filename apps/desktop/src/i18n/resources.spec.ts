@@ -21,7 +21,7 @@ describe("catalog", () => {
   });
 
   it("has the desktop's own words and keeps the phone's", () => {
-    expect(read(catalog(true), "record.microphoneSilent")).toMatch(/microphone/);
+    expect(read(catalog(true), "record.microphoneSilent")).toMatch(/Microphone/);
     expect(read(catalog(true), "app.name")).toBe("Simple Voice Diary");
     expect(read(catalog(true), "pc")).toBeUndefined();
   });

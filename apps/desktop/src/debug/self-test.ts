@@ -64,6 +64,21 @@ async function check(url: string) {
   return report;
 }
 
+/** Whether the app may play a sound it ships: it begins and moves on. */
+async function plays(url: string): Promise<string> {
+  const audio = new Audio(url);
+  audio.volume = 0.02;
+  try {
+    await audio.play();
+    await wait(300);
+    return audio.currentTime > 0 ? "ok" : "did not advance";
+  } catch (error) {
+    return String(error);
+  } finally {
+    audio.pause();
+  }
+}
+
 /**
  * The real player through a queue of two: the stored copy, then the capture. The step from
  * the first to the second is timed by its sound, and happens with the window hidden.
@@ -134,6 +149,11 @@ export async function runSelfTest(): Promise<void> {
     ),
     adts: await check(plan.adts),
     m4a: await check(plan.m4a),
+    sounds: {
+      entry: await plays(entryTone),
+      day: await plays(dayTone),
+      silence: await plays(silence),
+    },
     queue: await checkQueue(plan),
   };
   await invoke("self_test_done", { report });

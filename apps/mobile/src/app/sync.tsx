@@ -1,4 +1,11 @@
-import { deviceZone, formatDuration, formatSize, localParts, type SyncProblem } from "@repo/core";
+import {
+  deviceZone,
+  formatClock,
+  formatDuration,
+  formatSize,
+  localParts,
+  type SyncProblem,
+} from "@repo/core";
 import { useEffect, useState } from "react";
 import type { ParseKeys } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -89,11 +96,6 @@ export default function SyncScreen() {
   const parked =
     (diary?.outbox ?? []).filter((item) => item.parked === true).length +
     (diary?.audio ?? []).filter((file) => file.state === "conflict").length;
-  const time = new Intl.DateTimeFormat(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
   const runs = syncHistory();
 
   const refreshControl = useRefresh(() => syncAtOnce().then(tendCache));
@@ -124,7 +126,7 @@ export default function SyncScreen() {
               status.server === undefined
                 ? "–"
                 : t("sync.answered", {
-                    time: time.format(status.server.at),
+                    time: formatClock(status.server.at),
                     ms: status.server.pingMs,
                   })
             }
@@ -134,7 +136,7 @@ export default function SyncScreen() {
             <>
               <Line
                 label={t("sync.nextTry")}
-                value={status.retryAt > 0 ? time.format(status.retryAt) : "–"}
+                value={status.retryAt > 0 ? formatClock(status.retryAt) : "–"}
                 dense
               />
               {/* Why nothing is being sent, and that nothing is lost by it. */}
@@ -163,7 +165,7 @@ export default function SyncScreen() {
             value={
               status.problem === undefined
                 ? "–"
-                : `${time.format(Date.parse(status.problem.at))} · ${
+                : `${formatClock(Date.parse(status.problem.at))} · ${
                     status.problem.status === 0 ? "" : `${status.problem.status} `
                   }${status.problem.code}`
             }
@@ -271,7 +273,7 @@ export default function SyncScreen() {
           ) : null}
           {runs.map((run) => (
             <View key={run.at} className="h-8 flex-row items-center gap-3">
-              <Mono className="text-caption">{time.format(run.at)}</Mono>
+              <Mono className="text-caption">{formatClock(run.at)}</Mono>
               <Chip
                 bare
                 tone={run.ok ? "ok" : run.reach === "ok" ? "error" : "warn"}

@@ -153,7 +153,7 @@ export function Display() {
       </div>
       <span
         className={clsx(
-          "h-4 truncate font-mono text-caption transition-colors duration-200",
+          "h-4 truncate font-mono text-caption leading-4 transition-colors duration-200",
           missedNote === null ? "text-muted" : "text-accent",
         )}
       >

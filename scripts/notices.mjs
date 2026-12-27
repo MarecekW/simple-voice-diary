@@ -290,7 +290,7 @@ It does not cover:
 
 out.push(`## Transition sounds
 
-The phone app's two transition sounds (\`apps/mobile/assets/sounds/\`) are cut from
+The two transition sounds, in both apps (\`apps/mobile/assets/sounds/\`) are cut from
 "Tape Recorder, Insert/Eject | Sound Effect" by Don Larkin Sounds
 (https://www.youtube.com/watch?v=epUgGzOvBpk), which its author offers as a free sound effect.
 It comes with no formal licence text; it is used on the strength of that offer, with this

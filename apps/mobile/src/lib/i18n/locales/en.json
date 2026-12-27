@@ -52,12 +52,12 @@
   },
   "record": {
     "hold": "Hold to record",
-    "tooShort": "Too short. Hold the key to record.",
+    "tooShort": "Too short. Hold to record.",
     "endedSaved": "Recording ended and saved.",
     "cancelled": "Recording discarded.",
     "stop": "Stop and save",
-    "permissionDenied": "Microphone not allowed. Tap here to open settings.",
-    "lowStorage": "Not enough free space to record.",
+    "permissionDenied": "Microphone off. Tap to allow.",
+    "lowStorage": "Not enough space to record.",
     "discard": "Discard recording",
     "lockedLabel": "Locked: recording hands-free",
     "lockLabel": "Slide up to lock",
@@ -261,8 +261,8 @@
     "backLabel": "Slide up to go back",
     "autoplayDays": "Play the next day automatically",
     "missed": {
-      "offline": "Not on this device. Plays when online.",
-      "failed": "Could not fetch it. Try again in a moment."
+      "offline": "Not here. Plays when online.",
+      "failed": "Could not fetch it. Try again."
     }
   },
   "trash": {
@@ -328,11 +328,11 @@
     "problem": {
       "label": "Last problem",
       "offline": "This device had no connection. It tries again when the network changes, and by itself.",
-      "unreachable": "The server did not answer: it may be down, or the VPN or Wi-Fi that leads to it is off. Nothing is lost; it tries again.",
+      "unreachable": "The server did not answer: it may be down, or the VPN or Wi-Fi that leads to it is off. Nothing is lost, and it tries again.",
       "notServer": "Something between the device and the server answered instead of it: a proxy, a login page or a public Wi-Fi's sign-in. It tries again by itself.",
       "full": "The server is out of space. Recordings wait on this device until it has room.",
-      "server": "The server had a problem with the request. It tries again by itself; the code above says what went wrong.",
-      "refused": "The server refused a change. The code above says why; the change waits on this device."
+      "server": "The server had a problem with the request. It tries again by itself. The code above says what went wrong.",
+      "refused": "The server refused a change. The code above says why, and the change waits on this device."
     },
     "resend": "Send refused items again"
   },
@@ -374,7 +374,7 @@
     "badUsername": "Use 3 to 32 small letters, digits, dots or dashes.",
     "taken": "That username is taken.",
     "temporaryPassword": "Temporary password",
-    "temporaryNote": "Give this to {username}. It is shown only once; they choose their own at first sign-in.",
+    "temporaryNote": "Give this to {username}. It is shown only once. They choose their own at first sign-in.",
     "noted": "I have noted it",
     "actions": "Actions for this user",
     "you": "You",
