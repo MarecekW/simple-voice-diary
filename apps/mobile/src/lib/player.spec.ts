@@ -328,6 +328,8 @@ describe("the step between two entries", () => {
 
   it("ends at once on PAUSE, with the next entry loaded and waiting", async () => {
     player.pause();
+    // Silent from the press, not from when the next entry is loaded.
+    expect(sound().pause).toHaveBeenCalled();
     await settle();
     expect(player.getPlayerSnapshot()).toMatchObject({ status: "paused", entryId: "b" });
   });

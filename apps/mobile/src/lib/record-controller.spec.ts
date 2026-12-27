@@ -43,6 +43,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.setSystemTime(1_000_000);
   vi.clearAllMocks();
+  player.getPlayerSnapshot.mockReturnValue({ status: "idle" });
   recorder.begin.mockImplementation(async () => "started");
   recorder.finish.mockImplementation(async (how) => (how === "save" ? "saved" : "discarded"));
   vi.resetModules();
@@ -182,5 +183,15 @@ describe("the record key and the recorder", () => {
     await settle();
     expect(player.resume).toHaveBeenCalled();
     expect(player.stop).not.toHaveBeenCalled();
+  });
+
+  it("holds playback back between two entries too, where the next one would start by itself", async () => {
+    player.getPlayerSnapshot.mockReturnValue({ status: "loading" });
+    controller.keyDown();
+    await settle();
+    expect(player.pause).toHaveBeenCalled();
+    expect(player.pause.mock.invocationCallOrder[0]).toBeLessThan(
+      recorder.begin.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 });

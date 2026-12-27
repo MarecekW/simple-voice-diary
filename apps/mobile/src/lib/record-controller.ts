@@ -97,7 +97,9 @@ async function perform(effect: RecordEffect): Promise<void> {
   if (effect.type === "start") {
     // Recording and playing never run together. A press only holds playback back; whether
     // it ends is decided by what the press becomes.
-    interruptedPlayback = getPlayerSnapshot().status === "playing";
+    // Between two entries the player is loading: the next one would start by itself.
+    const { status } = getPlayerSnapshot();
+    interruptedPlayback = status === "playing" || status === "loading";
     if (interruptedPlayback) pausePlayback();
     const result = await begin();
     if (result === "started") {

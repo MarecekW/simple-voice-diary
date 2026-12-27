@@ -535,6 +535,7 @@ export function pause(): void {
     // Between entries the step ends at once and the next entry waits, loaded. It is also
     // the way out when another app took the sound for good in the middle of a step.
     step?.end();
+    tones?.pause();
     return;
   }
   if (snapshot.status !== "playing") return;
