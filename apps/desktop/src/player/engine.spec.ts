@@ -55,6 +55,7 @@ function setup(
   options: {
     sources?: Record<string, PlaySource | null>;
     following?: PlayItem[];
+    deleted?: string[];
     stored?: Record<string, string>;
   } = {},
 ) {
@@ -68,6 +69,7 @@ function setup(
       );
     },
     followingDay: () => options.following ?? [],
+    isDeleted: (id) => options.deleted?.includes(id) ?? false,
     settings: () => ({
       transitionSounds: true,
       transitionSoundVolume: 0.5,
@@ -271,6 +273,43 @@ describe("the player", () => {
     player.play([item("a"), item("b")]);
     await settle();
     player.forward(15);
+    await settle();
+    expect(player.state.entryId).toBe("b");
+  });
+
+  it("plays what a search found to its end, whatever follows the day", async () => {
+    const { player, output } = setup({
+      following: [item("tomorrow")],
+      stored: { "player.autoplayDays": "on" },
+    });
+    player.play([item("a"), item("b", "2026-12-01")], { alone: true, source: "walk" });
+    await settle();
+    expect(player.state).toMatchObject({ source: "walk", position: 1, count: 2 });
+    output.onFinished();
+    await settle();
+    expect(player.state).toMatchObject({ entryId: "b", source: "walk", position: 2 });
+    player.next();
+    await settle();
+    expect(player.state).toMatchObject({ status: "idle", source: null });
+  });
+
+  it("forgets the search when something else is played", async () => {
+    const { player } = setup();
+    player.play([item("a")], { alone: true, source: "walk" });
+    await settle();
+    player.play([item("b")]);
+    await settle();
+    expect(player.state).toMatchObject({ entryId: "b", source: null });
+  });
+
+  it("passes over an entry deleted since the queue was made, but plays a deleted one by itself", async () => {
+    const { player, output } = setup({ deleted: ["b"] });
+    player.play([item("a"), item("b"), item("c")]);
+    await settle();
+    output.onFinished();
+    await settle();
+    expect(player.state.entryId).toBe("c");
+    player.play([item("b")], { alone: true });
     await settle();
     expect(player.state.entryId).toBe("b");
   });

@@ -99,6 +99,7 @@ async function checkQueue(plan: Plan) {
           : { url: plan.adts, seekable: false },
       ),
     followingDay: () => [],
+    isDeleted: () => false,
     settings: () => ({
       transitionSounds: true,
       transitionSoundVolume: 0.02,

@@ -56,6 +56,8 @@ export interface PlayerDeps {
   sourceOf: (item: PlayItem) => Promise<PlaySource | null>;
   /** Asked, at the end of a day, for the day that follows the entry just played. */
   followingDay: (lastId: string) => PlayItem[];
+  /** Asked before each entry of a longer queue: one deleted since the queue was made is passed over. */
+  isDeleted: (id: string) => boolean;
   settings: () => PlaybackPrefs;
   /** Where the two autoplay switches are kept, on this computer. */
   stored: { get(key: string): string | null; set(key: string, value: string): void };
@@ -91,6 +93,7 @@ export class Player {
       entryId: null,
       position: 0,
       count: 0,
+      source: null,
       elapsed: 0,
       duration: 0,
       seekable: false,
@@ -129,7 +132,10 @@ export class Player {
   }
 
   /** Starts playing these entries in order, replacing whatever was playing. */
-  play(items: PlayItem[], options: { from?: number; at?: number; alone?: boolean } = {}): void {
+  play(
+    items: PlayItem[],
+    options: { from?: number; at?: number; alone?: boolean; source?: string } = {},
+  ): void {
     if (items.length === 0) return;
     this.run += 1;
     this.alone = options.alone ?? false;
@@ -139,7 +145,13 @@ export class Player {
     this.queue = items;
     this.index = (options.from ?? 0) - 1;
     this.startAt = options.at ?? 0;
-    this.set({ count: items.length, status: "loading", elapsed: 0, duration: 0 });
+    this.set({
+      count: items.length,
+      source: options.source ?? null,
+      status: "loading",
+      elapsed: 0,
+      duration: 0,
+    });
     void this.advance(this.run, false);
   }
 
@@ -174,6 +186,7 @@ export class Player {
       entryId: null,
       position: 0,
       count: 0,
+      source: null,
       elapsed: 0,
       duration: 0,
       seekable: false,
@@ -302,6 +315,7 @@ export class Player {
         this.stop();
         return;
       }
+      if (this.queue.length > 1 && this.deps.isDeleted(item.id)) continue;
       this.set({
         status: "loading",
         entryId: item.id,

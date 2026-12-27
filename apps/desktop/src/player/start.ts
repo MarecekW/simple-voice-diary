@@ -87,6 +87,7 @@ export function startPlayer(): void {
       const day = dayAfter(entries, lastId, Date.now());
       return day === undefined ? [] : items(dayQueue(entries, day, Date.now()));
     },
+    isDeleted: (id) => diaryNow().entries.find((e) => e.id === id)?.deletedAt != null,
     settings: currentSettings,
     stored,
     publish: (state) => player.set(state),

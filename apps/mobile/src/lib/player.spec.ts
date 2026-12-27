@@ -365,4 +365,38 @@ describe("with no pause and no sound between entries", () => {
     expect(player.getPlayerSnapshot()).toMatchObject({ status: "playing", entryId: "b" });
     expect(players).toHaveLength(1);
   });
+
+  it("plays what a search found to its end, whatever follows the day", async () => {
+    player.setFollowingDay(() => [item("tomorrow")]);
+    player.setAutoplayDays(true);
+    player.play([item("a"), item("b", "2026-12-01")], { alone: true, source: "walk" });
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ source: "walk", position: 1, count: 2 });
+    finish();
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ entryId: "b", source: "walk" });
+    player.next();
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ status: "idle", source: undefined });
+  });
+
+  it("forgets the search when something else is played", async () => {
+    player.play([item("a")], { alone: true, source: "walk" });
+    await step();
+    player.play([item("b")]);
+    await step();
+    expect(player.getPlayerSnapshot()).toMatchObject({ entryId: "b", source: undefined });
+  });
+
+  it("passes over an entry deleted since the queue was made, but plays a deleted one by itself", async () => {
+    player.setIsDeleted((id) => id === "b");
+    player.play([item("a"), item("b"), item("c")]);
+    await step();
+    finish();
+    await step();
+    expect(player.getPlayerSnapshot().entryId).toBe("c");
+    player.play([item("b")], { alone: true });
+    await step();
+    expect(player.getPlayerSnapshot().entryId).toBe("b");
+  });
 });

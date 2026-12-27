@@ -56,6 +56,8 @@ export type PlayerSnapshot = {
   /** Its place in the queue, from 1, and the queue's length. */
   position: number;
   count: number;
+  /** What was searched for, when the queue is what a search found. */
+  source: string | undefined;
   elapsedMs: number;
   /** The length of the entry being played, once the player knows it; 0 before. */
   durationMs: number;
@@ -86,6 +88,7 @@ const IDLE: PlayerSnapshot = {
   entryId: undefined,
   position: 0,
   count: 0,
+  source: undefined,
   elapsedMs: 0,
   durationMs: 0,
   fetched: undefined,
@@ -113,7 +116,7 @@ const kept = (): Pick<PlayerSnapshot, "autoplay" | "autoplayDays" | "rate"> => (
   autoplayDays: snapshot.autoplayDays,
   rate: snapshot.rate,
 });
-/** The queue is one entry played for itself (lifted to the front, or in the trash): nothing follows it. */
+/** The queue ends with its last entry (one played for itself, or what a search found): no day follows it. */
 let alone = false;
 /** An entry is held in front of the list (the diary screen says so). */
 let inFront = false;
@@ -125,6 +128,11 @@ let followingDay: ((lastEntryId: string) => PlayItem[]) | undefined;
 /** The diary screen says how to find the next day; the player does not know the diary. */
 export function setFollowingDay(provider: typeof followingDay): void {
   followingDay = provider;
+}
+/** Asked before each entry of a longer queue: one deleted since the queue was made is passed over. */
+let isDeleted: ((entryId: string) => boolean) | undefined;
+export function setIsDeleted(provider: typeof isDeleted): void {
+  isDeleted = provider;
 }
 /** The playhead is being dragged: the player's own reports of its position are ignored. */
 let scrubbing = false;
@@ -368,7 +376,14 @@ function ensurePlayer(): AudioPlayer {
 
 // ---- where playback was, for "continue" after the app was closed
 
-export type SavedPlayback = { ids: string[]; index: number; elapsedMs: number };
+export type SavedPlayback = {
+  ids: string[];
+  index: number;
+  elapsedMs: number;
+  /** Absent in a file an older version wrote. */
+  alone?: boolean;
+  source?: string;
+};
 const savedFile = (): File => new File(Paths.document, "playback.json");
 let lastSavedAt = 0;
 
@@ -387,6 +402,8 @@ function remember(force = false): void {
       ids: queue.map((item) => item.id),
       index,
       elapsedMs: snapshot.elapsedMs,
+      alone,
+      source: snapshot.source,
     };
     if (!file.exists) file.create();
     file.writeSync(JSON.stringify(saved));
@@ -436,6 +453,7 @@ async function advance(forRun: number, afterAnEntry = false, byHand = false): Pr
       stop();
       return;
     }
+    if (queue.length > 1 && isDeleted?.(item.id) === true) continue;
     set({
       status: "loading",
       entryId: item.id,
@@ -510,7 +528,7 @@ async function advance(forRun: number, afterAnEntry = false, byHand = false): Pr
 /** Starts playing these entries in order, replacing whatever was playing; `from` continues where it was. */
 export function play(
   items: PlayItem[],
-  from?: { index?: number; elapsedMs?: number; alone?: boolean },
+  from?: { index?: number; elapsedMs?: number; alone?: boolean; source?: string | undefined },
 ): void {
   if (items.length === 0) return;
   run += 1;
@@ -528,6 +546,7 @@ export function play(
     ...kept(),
     status: "loading",
     count: items.length,
+    source: from?.source,
   });
   void advance(run);
 }
