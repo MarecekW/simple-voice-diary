@@ -59,7 +59,7 @@ A self-hosted voice journal. You record short voice notes during the day; each i
 - **A live waveform** shows capture on every platform, with the elapsed time.
 - Recording goes on with the screen locked or the app in the background. The phone can keep its screen on while recording (Settings → App, off by default, this device only).
 - **Crash-safe capture:** if the app or device dies mid-recording, the audio up to that point is saved as an entry at the next launch. Nothing is written into it and nothing is said about it.
-- **Interruptions** (a phone call, another app taking the microphone, a change of audio device) never lose what was recorded ([architecture](architecture.md#interruptions)).
+- **Interruptions** (a phone call, another app taking the microphone, a change of audio device) never lose what was recorded. A call that only rings can be ignored and the recording goes on; picking it up ends and saves the recording ([architecture](architecture.md#interruptions)).
 - **Voice or Hi-Fi quality**, switched in MORE on the phone and the desktop: Voice is made for speech, Hi-Fi (three times the size) for singing and instruments. The choice belongs to the device, stays until it is changed, and cannot be changed while recording. The display carries a HI-FI badge while it is on.
 - **Low storage:** the app warns when space is low and refuses to start when there is not room for a minute. A write that fails mid-recording saves what exists.
 - **The longest recording is 8 hours.** The apps stop and save just under the upload limit or five minutes before 8 hours, whichever comes first.

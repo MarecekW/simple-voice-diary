@@ -80,9 +80,19 @@ vi.mock("~/lib/engine", () => ({
   watchRecording: vi.fn(),
 }));
 vi.mock("~/lib/engine/audio-files", () => ({
-  captureFile: () => ({ exists: true, size: 1000 }),
+  captureFile: () => ({ exists: true, size: 1000, delete: () => undefined }),
   sha256OfFile: async () => "hash",
   setDiaryAudioMode: async () => undefined,
+}));
+/** What the phone does when a call is picked up; undefined while nobody watches for it. */
+let pickUp: (() => void) | undefined;
+vi.mock("../../modules/phone-calls", () => ({
+  watchCalls: (answered: () => void) => {
+    pickUp = answered;
+    return () => {
+      pickUp = undefined;
+    };
+  },
 }));
 const LIMITS = { maxUploadMb: 200, maxRecordingSeconds: 28_800 };
 let limits = LIMITS;
@@ -100,6 +110,7 @@ beforeEach(async () => {
   held = undefined;
   stored.clear();
   act.mockClear();
+  pickUp = undefined;
   limits = LIMITS;
   failing = 0;
   app.currentState = "active";
@@ -250,5 +261,32 @@ describe("the length of a recording", () => {
     expect(await recorder.finish("save")).toBe("saved");
     expect(act.mock.calls.filter(([a]) => a.action === "audioRecorded")).toHaveLength(1);
     expect(await recorder.finish("save")).toBe("none");
+  });
+});
+
+describe("a call during a recording", () => {
+  it("ends and saves it when it is picked up, and says so", async () => {
+    const ended = vi.fn();
+    recorder.onRecordingEnded(ended);
+    vi.setSystemTime(100_000_000);
+    await recorder.begin();
+    vi.setSystemTime(100_005_000);
+    pickUp?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ended).toHaveBeenCalledExactlyOnceWith(true);
+    expect(act).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "audioRecorded", durationMs: 5000 }),
+    );
+  });
+
+  it("is watched for only while a recording runs", async () => {
+    await recorder.prepare();
+    expect(pickUp).toBeUndefined();
+    for (const how of ["save", "discard"] as const) {
+      await recorder.begin();
+      expect(pickUp).toBeDefined();
+      await recorder.finish(how);
+      expect(pickUp).toBeUndefined();
+    }
   });
 });

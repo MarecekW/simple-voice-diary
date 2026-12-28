@@ -49,7 +49,7 @@ Both apps are complete on their own: sign-in and first-account creation, recordi
 apps/
   server/        NestJS, Drizzle + better-sqlite3 (WAL), the Dockerfile for the one image
   mobile/        Expo (New Architecture, CNG) with Expo Router; plugins/ (config plugins),
-                 modules/ (one local Expo module), signing/ (the proof for the
+                 modules/ (two local Expo modules), signing/ (the proof for the
                  Android key, no secret), scripts/ (builds, APK signing, emulator driver, sounds)
   desktop/       Tauri 2: src/ the React UI; src-tauri/ the Rust core (store, sync, recording,
                  files, tray) with crates diary-api, diary-sync, diary-audio; scripts/ (dev
@@ -179,7 +179,8 @@ The upload is deleted only after `audio.m4a` is written, verified and recorded. 
 
 ### Interruptions
 
-- **Android:** the recording goes on through a phone call or another app taking the microphone; the system gives the sound to the other one meanwhile, and that stretch is silent. A recorder that stops or fails ends the recording, which is saved.
+- **A call** that rings leaves the recording alone; one that is picked up, on the phone or in an app such as WhatsApp, ends and saves it. expo-audio cannot tell the two apart, so a local Expo module (`modules/phone-calls`) does while a recording runs. On Android it looks at the system's audio mode twice a second, which needs no permission; an app that uses a call's mode for something else, such as a voice message at the ear, ends the recording too. On iOS it asks the system not to interrupt for ringing; a call shown full screen does so all the same, and the recording ends when it rings.
+- **Android:** the recording goes on when another app takes the microphone; the system gives the sound to the other one meanwhile, and that stretch is silent. A recorder that stops or fails ends the recording, which is saved.
 - **iOS:** an interruption pauses expo-audio's recorder silently and expo-audio resumes it later. There is no pause, so while recording the app reads the recorder every half second and ends and saves the recording when the system recorder stops, or when the captured time falls more than two seconds behind the clock (a pause slept through while locked).
 - **Desktop:** a stream that loses its device, or a change of the system's default input, continues the same file on a new stream. After five restarts within ten seconds of each other the recording is closed and kept.
 - A touch cancelled by the system during a hold (the call screen, the notification shade) saves the recording.

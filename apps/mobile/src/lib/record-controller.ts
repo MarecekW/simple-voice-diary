@@ -227,7 +227,7 @@ export function startLocked(): void {
 export const stopAndName = (): void => dispatch({ type: "stop", at: Date.now(), edit: true });
 export const cancelRecording = (): void => dispatch({ type: "cancel", at: Date.now() });
 
-// The recorder stopped by itself (its limit, a failure, or an interruption on iOS):
+// The recorder stopped by itself (its limit, a failure, or a call):
 // the key goes back to idle and says whether the recording was saved.
 onRecordingEnded((saved) => {
   if (saved) void tendCache();

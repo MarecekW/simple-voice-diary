@@ -25,13 +25,18 @@ export async function sha256OfFile(file: File): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => HEX[b]).join("");
 }
 
+let modeSet: Promise<void> | undefined;
 /**
  * The one audio mode of the app, set by whoever needs audio first. Recording and playing
  * both set it, so it has to be the same whole mode: the microphone, in the background too,
  * and playback that goes on with the screen off.
+ *
+ * Once a launch is enough on Android, and more does harm: each time expo-audio also turns the
+ * loudspeaker on, which up to Android 10 is the running phone call's too.
  */
-export const setDiaryAudioMode = (): Promise<void> =>
-  setAudioModeAsync({
+export function setDiaryAudioMode(): Promise<void> {
+  if (Platform.OS === "android" && modeSet !== undefined) return modeSet;
+  const setting = setAudioModeAsync({
     // iOS refuses recording or background audio unless the ring/silent switch is ignored.
     playsInSilentMode: true,
     allowsRecording: true,
@@ -39,3 +44,9 @@ export const setDiaryAudioMode = (): Promise<void> =>
     shouldPlayInBackground: true,
     interruptionMode: "doNotMix",
   });
+  modeSet = setting;
+  setting.catch(() => {
+    modeSet = undefined;
+  });
+  return setting;
+}

@@ -34,6 +34,8 @@ import { BIT_RATE, bytesPerSecond, recordingLimitSeconds } from "~/lib/recording
 import { databaseKey, getSession } from "~/lib/session";
 import { withTimeout } from "~/lib/timeout";
 
+import { watchCalls } from "../../modules/phone-calls";
+
 type AudioRecorder = InstanceType<typeof AudioModule.AudioRecorder>;
 
 /**
@@ -134,6 +136,8 @@ async function stopRecorder(): Promise<void> {
   const used = recorder;
   recorder = undefined;
   preparedId = undefined;
+  unwatchCalls?.();
+  unwatchCalls = undefined;
   if (used === undefined) return;
   try {
     await withTimeout(used.stop(), NATIVE_MS);
@@ -161,6 +165,9 @@ export function onRecordingEnded(listener: (saved: boolean) => void): () => void
   return () => endedListeners.delete(listener);
 }
 
+/** Ends the watch for a call that is picked up during the running recording. */
+let unwatchCalls: (() => void) | undefined;
+
 /** A recording that ended by itself and is still being saved: whether it became an entry. */
 let ending: Promise<boolean> | undefined;
 
@@ -174,7 +181,7 @@ let longestMs = 0;
 const lengthNow = (marker: Marker): number =>
   Math.min(Math.max(0, Date.now() - Date.parse(marker.startedAt)), longestMs);
 
-/** The recorder stopped by itself, or failed. Whatever it captured is kept: what is in the file decides whether there is an entry. */
+/** The recorder stopped by itself or failed, or a call was picked up. Whatever it captured is kept: what is in the file decides whether there is an entry. */
 async function endedByItself(): Promise<boolean> {
   const marker = live;
   live = undefined;
@@ -348,9 +355,13 @@ export async function begin(): Promise<BeginResult> {
     recorder.record({ forDuration: limit });
     live = marker;
     watchCapture(recorder, Date.now());
+    unwatchCalls = watchCalls(() => {
+      if (live !== undefined) ending = endedByItself();
+    });
     preparedId = undefined;
     return "started";
   } catch {
+    live = undefined;
     dropRecorder();
     return "failed";
   } finally {
