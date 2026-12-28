@@ -73,7 +73,7 @@ On the Mac, recording is one click away in the menu bar, without opening the win
 The [**Simple Voice Diary Integration**](https://community.obsidian.md/plugins/simple-voice-diary-integration) plugin shows and plays your voice notes in Obsidian: each daily note its own day, or any voice note where you want it. It signs in to your server with an access that can only read. Install it from Obsidian's community plugins. The source is in [its own repository](https://github.com/MarecekW/simple-voice-diary-obsidian).
 
 <a href="https://community.obsidian.md/plugins/simple-voice-diary-integration">
-  <img alt="Add to Obsidian" src="https://img.shields.io/badge/Add_to_Obsidian-7c3aed?style=for-the-badge&logo=obsidian&logoColor=white" width="230" />
+  <img alt="Add to Obsidian" src="https://img.shields.io/badge/Add_to_Obsidian-7c3aed?style=for-the-badge&logo=obsidian&logoColor=white" />
 </a>
 
 <br/>
