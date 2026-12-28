@@ -1,13 +1,17 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { isPlainHttp, normalizeServerUrl } from "./address";
 
-describe("server address", () => {
-  it("adds https when no scheme is typed and drops trailing slashes", () => {
-    expect(normalizeServerUrl(" diary.example.com/ ")).toBe("https://diary.example.com");
-    expect(normalizeServerUrl("http://192.168.1.20:8080//")).toBe("http://192.168.1.20:8080");
-    expect(normalizeServerUrl("HTTPS://Diary.ts.net")).toBe("HTTPS://Diary.ts.net");
-    expect(normalizeServerUrl("   ")).toBe("");
+const file = fileURLToPath(new URL("../../../../spec/rules/server-address.json", import.meta.url));
+const { cases } = JSON.parse(readFileSync(file, "utf8")) as {
+  cases: { typed: string; address: string | null }[];
+};
+
+describe("server address (spec/rules/server-address.json)", () => {
+  it.each(cases)("reads $typed", ({ typed, address }) => {
+    expect(normalizeServerUrl(typed)).toBe(address ?? "");
   });
 
   it("recognises an unencrypted address", () => {

@@ -19,7 +19,7 @@ Read first: `docs/sync.md` (the protocol, the engines' rules, the vector format 
 | Runs every vector   | `packages/core/src/sync/vectors.spec.ts`            | `vector_runner.rs` (`the_engine_conforms_to_every_vector`)           |
 | Wiring into the app | `apps/mobile/src/lib/engine/`                       | the app crate, `apps/desktop/src-tauri/src/`                         |
 
-Shared: `spec/sync/vectors/*.json` (one file per case, named after its `name`), `spec/sync/vectors.schema.json` (the format), `spec/sync/vectors.index.json` (the list every runner requires), `spec/rules/tag-names.json` (tag normalization cases the server and every client pass), and the rule cases every client's tests read: `spec/rules/backoff.json`, `spec/rules/recovery.json`, `spec/rules/cache-plan.json`, `spec/rules/file-names.json`.
+Shared: `spec/sync/vectors/*.json` (one file per case, named after its `name`), `spec/sync/vectors.schema.json` (the format), `spec/sync/vectors.index.json` (the list every runner requires), `spec/rules/tag-names.json` (tag normalization cases the server and every client pass), and the rule cases every client's tests read: `spec/rules/backoff.json`, `spec/rules/recovery.json`, `spec/rules/cache-plan.json`, `spec/rules/file-names.json`, `spec/rules/server-address.json`.
 
 ## Steps
 

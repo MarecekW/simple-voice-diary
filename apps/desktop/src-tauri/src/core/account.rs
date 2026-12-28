@@ -405,15 +405,18 @@ mod tests {
     use super::server_url;
 
     #[test]
-    fn reads_a_typed_address() {
-        assert_eq!(
-            server_url(" diary.example.com/ ").as_deref(),
-            Some("https://diary.example.com")
-        );
-        assert_eq!(
-            server_url("http://10.0.0.2:3000//").as_deref(),
-            Some("http://10.0.0.2:3000")
-        );
-        assert_eq!(server_url("  "), None);
+    fn reads_every_typed_address_as_the_phone_does() {
+        let file = include_str!("../../../../../spec/rules/server-address.json");
+        let rule: serde_json::Value = serde_json::from_str(file).unwrap();
+        let cases = rule["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for case in cases {
+            let typed = case["typed"].as_str().unwrap();
+            assert_eq!(
+                server_url(typed).as_deref(),
+                case["address"].as_str(),
+                "{typed:?}"
+            );
+        }
     }
 }

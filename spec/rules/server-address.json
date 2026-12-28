@@ -1,0 +1,11 @@
+{
+  "description": "What a server's address becomes as someone types it: trimmed, without slashes at its end, with https:// when no scheme was typed. Nothing typed is no address (null). The phone and the desktop pass every case.",
+  "cases": [
+    { "typed": " diary.example.com/ ", "address": "https://diary.example.com" },
+    { "typed": "http://192.168.1.20:8080//", "address": "http://192.168.1.20:8080" },
+    { "typed": "HTTPS://Diary.ts.net", "address": "HTTPS://Diary.ts.net" },
+    { "typed": "diary.example.com/voice/", "address": "https://diary.example.com/voice" },
+    { "typed": "   ", "address": null },
+    { "typed": "/", "address": null }
+  ]
+}
