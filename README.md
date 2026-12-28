@@ -68,6 +68,12 @@ On the Mac, recording is one click away in the menu bar, without opening the win
 
 <br/>
 
+## 🔮 Obsidian plugin
+
+The [**Simple Voice Diary Integration**](https://github.com/MarecekW/simple-voice-diary-obsidian) plugin shows and plays your voice notes in Obsidian: each daily note its own day, or any voice note where you want it. It signs in to your server with an access that can only read.
+
+<br/>
+
 ## 🚀 Self-hosting
 
 One Docker image for `amd64` and `arm64`. Everything is kept in one folder, `/data`, which must be on a **local disk** (not NFS or SMB).
