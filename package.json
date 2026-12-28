@@ -17,7 +17,7 @@
   "packageManager": "npm@11.16.0",
   "scripts": {
     "build": "turbo run build",
-    "clean": "rm -rf .turbo apps/*/.turbo packages/*/.turbo apps/*/dist apps/desktop/src-tauri/target apps/mobile/android apps/mobile/ios apps/mobile/modules/*/android/build && (docker volume rm -f svd-desktop-linux-target svd-desktop-linux-cargo || true)",
+    "clean": "sh scripts/clean.sh",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test:unit": "turbo run test:unit",
