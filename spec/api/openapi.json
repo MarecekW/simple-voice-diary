@@ -1164,7 +1164,7 @@
     "contact": {},
     "description": "Every request should carry `X-Client-Version: x.y.z`. Authenticated requests must: a missing one is answered 400 `client.version_required`, one older than the server accepts 426 `client.outdated`. Errors are `{ code, message, details? }`; act on `code`.",
     "title": "Simple Voice Diary API",
-    "version": "0.1.8"
+    "version": "0.1.9"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -54,9 +54,9 @@ const optionsFor = (quality: RecordQuality): RecordingOptions => ({
     outputFormat: "aac_adts",
     audioEncoder: "aac",
     maxFileSize: limitSeconds(quality) * bytesPerSecond(quality),
-    // Without the phone's processing for speech, which takes the held notes of an instrument
-    // for noise. A phone that has no such source gives its ordinary one.
-    ...(quality === "hifi" ? { audioSource: "unprocessed" as const } : {}),
+    // The ordinary microphone in both qualities: the unprocessed one skips the phone's gain
+    // along with its noise reduction, and on a real phone recorded 20 dB quieter.
+    audioSource: "mic",
   },
 });
 

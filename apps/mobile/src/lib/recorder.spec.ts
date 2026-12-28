@@ -177,12 +177,12 @@ describe("the quality of a recording", () => {
     expect(recording().prepared?.bitRate).toBe(VOICE.bitRate);
   });
 
-  it("asks for the unprocessed microphone for Hi-Fi only", async () => {
+  it("asks for the ordinary microphone in both", async () => {
     await recorder.prepare();
-    expect(made[0]?.prepared?.android.audioSource).toBeUndefined();
+    expect(made[0]?.prepared?.android.audioSource).toBe("mic");
     quality.setRecordQuality("hifi");
     await recorder.begin();
-    expect(recording().prepared?.android.audioSource).toBe("unprocessed");
+    expect(recording().prepared?.android.audioSource).toBe("mic");
   });
 
   it("is followed on iOS too, with its limit", async () => {
