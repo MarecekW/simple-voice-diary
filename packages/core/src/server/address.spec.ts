@@ -1,14 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("expo-constants", () => ({ default: { expoConfig: { version: "0.1.0" } } }));
-vi.mock("expo-secure-store", () => ({
-  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
-  getItem: () => null,
-  setItem: () => undefined,
-  deleteItemAsync: async () => undefined,
-}));
-
-const { isPlainHttp, normalizeServerUrl } = await import("./api");
+import { isPlainHttp, normalizeServerUrl } from "./address";
 
 describe("server address", () => {
   it("adds https when no scheme is typed and drops trailing slashes", () => {
