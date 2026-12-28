@@ -292,7 +292,11 @@ export function Deck({
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") void prepare();
       // Only when really in the background: a dialog or the notification shade is "inactive".
-      else if (next === "background") void release();
+      else if (next === "background")
+        void release().then(() => {
+          // Back already, before it was let go of.
+          if (AppState.currentState === "active") void prepare();
+        });
     });
     return () => sub.remove();
   }, []);

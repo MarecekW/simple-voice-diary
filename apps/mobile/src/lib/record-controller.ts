@@ -103,6 +103,9 @@ async function perform(effect: RecordEffect): Promise<void> {
     // it ends is decided by what the press becomes.
     interruptedPlayback = playsOn();
     if (interruptedPlayback) pausePlayback();
+    // What the last recording left on the display is over, so that a press which comes to
+    // nothing says so itself.
+    set({ hint: "hint" });
     const result = await begin();
     if (result === "started") {
       if (snapshot.state.phase === "idle") {

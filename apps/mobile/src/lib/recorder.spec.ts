@@ -23,7 +23,11 @@ class FakeRecorder {
   constructor() {
     made.push(this);
   }
-  addListener = vi.fn();
+  /** Tells the app what the native recorder reports. */
+  report: (status: { isFinished: boolean; hasError: boolean }) => void = () => undefined;
+  addListener(_: string, listener: typeof this.report): void {
+    this.report = listener;
+  }
   async prepareToRecordAsync(options: Options): Promise<void> {
     await held;
     if (failing > 0) {
@@ -66,12 +70,18 @@ vi.mock("~/lib/secure-store", () => ({
   deleteItemAsync: async (key: string) => void stored.delete(key),
 }));
 let ids = 0;
+const act = vi.fn(async (_: { action: string; durationMs?: number }) => undefined);
 vi.mock("~/lib/engine", () => ({
+  act: (action: { action: string; durationMs?: number }) => act(action),
+  ensureOpen: async () => true,
+  signOutIfWaiting: async () => undefined,
+  syncNow: vi.fn(),
   newId: () => `id-${String((ids += 1))}`,
   watchRecording: vi.fn(),
 }));
 vi.mock("~/lib/engine/audio-files", () => ({
-  captureFile: () => ({ exists: false, size: 0 }),
+  captureFile: () => ({ exists: true, size: 1000 }),
+  sha256OfFile: async () => "hash",
   setDiaryAudioMode: async () => undefined,
 }));
 vi.mock("~/lib/session", () => ({
@@ -87,6 +97,7 @@ beforeEach(async () => {
   made = [];
   held = undefined;
   stored.clear();
+  act.mockClear();
   failing = 0;
   app.currentState = "active";
   phone.OS = "android";
@@ -197,5 +208,22 @@ describe("the quality of a recording", () => {
     vi.resetModules();
     const again = await import("./record-quality");
     expect(again.recordQuality()).toBe("hifi");
+  });
+});
+
+describe("the length of a recording that ends by itself", () => {
+  const saved = () => act.mock.calls.find(([a]) => a.action === "audioRecorded")?.[0].durationMs;
+
+  it.each([
+    ["is what the clock says", 60_000, 60_000],
+    ["is never negative, when the clock was set back", -3_600_000, 0],
+    ["is never over the limit, when the phone slept before it heard", 80_000_000, 24_903_000],
+  ])("%s", async (_, passed, want) => {
+    vi.setSystemTime(100_000_000);
+    await recorder.begin();
+    vi.setSystemTime(100_000_000 + passed);
+    recording().report({ isFinished: true, hasError: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saved()).toBe(want);
   });
 });

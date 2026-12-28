@@ -105,6 +105,27 @@ describe("the record key and the recorder", () => {
     expect(controller.getRecordSnapshot().liveSince).toBeUndefined();
   });
 
+  it("says so when the microphone came on too late, also right after a saved recording", async () => {
+    controller.keyDown();
+    await settle();
+    vi.advanceTimersByTime(1500);
+    controller.keyUp(true);
+    await settle();
+    expect(controller.getRecordSnapshot().hint).toBe("saved");
+    let started: (value: string) => void = () => undefined;
+    recorder.begin.mockImplementationOnce(
+      () => new Promise<string>((resolve) => (started = resolve)),
+    );
+    recorder.finish.mockImplementation(async (how) => (how === "save" ? "none" : "discarded"));
+    controller.keyDown();
+    await settle();
+    vi.advanceTimersByTime(1500);
+    controller.keyUp(true);
+    started("started");
+    await settle();
+    expect(controller.getRecordSnapshot().hint).toBe("failed");
+  });
+
   it("opens the entry after letting go on the pencil", async () => {
     controller.keyDown();
     await settle();

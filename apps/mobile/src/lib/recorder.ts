@@ -161,12 +161,22 @@ export function onRecordingEnded(listener: (saved: boolean) => void): () => void
   return () => endedListeners.delete(listener);
 }
 
+/**
+ * How long the running recording is, by the clock. The server refuses a length that makes no
+ * sense: a clock set back would make it negative, and a phone that slept before it heard of
+ * the end would count the sleep, though a recording never runs past its limit.
+ */
+const lengthNow = (marker: Marker): number =>
+  Math.min(
+    Math.max(0, Date.now() - Date.parse(marker.startedAt)),
+    limitSeconds(preparedQuality) * 1000,
+  );
+
 /** The recorder stopped by itself, or failed. Whatever it captured is kept: what is in the file decides whether there is an entry. */
 async function endedByItself(): Promise<void> {
   const marker = live;
   live = undefined;
-  // It never runs past its limit; the clock may, when the phone slept before this was heard.
-  const longestMs = limitSeconds(preparedQuality) * 1000;
+  const durationMs = marker === undefined ? 0 : lengthNow(marker);
   try {
     await stopRecorder();
   } catch {
@@ -175,10 +185,7 @@ async function endedByItself(): Promise<void> {
   if (marker === undefined) return; // we stopped it ourselves; `finish` is dealing with it
   let saved = false;
   try {
-    saved = await saveCapture(
-      marker,
-      Math.min(Date.now() - Date.parse(marker.startedAt), longestMs),
-    );
+    saved = await saveCapture(marker, durationMs);
   } catch {
     // The file and its marker stay; the next launch recovers the recording.
   }
@@ -404,8 +411,7 @@ export async function finish(how: "save" | "discard"): Promise<Finished> {
   const marker = live;
   if (marker === undefined) return "none";
   live = undefined;
-  // A clock set back during the recording would make it negative, which the server refuses.
-  const durationMs = Math.max(0, Date.now() - Date.parse(marker.startedAt));
+  const durationMs = lengthNow(marker);
   try {
     // Android's recorder throws when a capture is very short or broken. The file is what
     // matters, and its path is known from `prepare`, so the error is not.
