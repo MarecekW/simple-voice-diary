@@ -126,6 +126,36 @@ describe("the record key and the recorder", () => {
     expect(controller.getRecordSnapshot().hint).toBe("failed");
   });
 
+  it("keeps saying that a start failed when the next press was already down", async () => {
+    // Nothing ever records here, so there is nothing to save.
+    recorder.finish.mockImplementation(async (how) => (how === "save" ? "none" : "discarded"));
+    let started: (value: string) => void = () => undefined;
+    recorder.begin.mockImplementationOnce(
+      () => new Promise<string>((resolve) => (started = resolve)),
+    );
+    controller.keyDown();
+    await settle();
+    vi.advanceTimersByTime(1500);
+    controller.keyUp(true);
+    controller.keyDown();
+    started("failed");
+    await settle();
+    vi.advanceTimersByTime(1500);
+    controller.keyUp(true);
+    await settle();
+    expect(controller.getRecordSnapshot().hint).toBe("failed");
+  });
+
+  it("says so when a locked recording captured nothing", async () => {
+    controller.startLocked();
+    await settle();
+    recorder.finish.mockImplementationOnce(async () => "empty");
+    vi.advanceTimersByTime(5000);
+    controller.keyDown();
+    await settle();
+    expect(controller.getRecordSnapshot().hint).toBe("failed");
+  });
+
   it("opens the entry after letting go on the pencil", async () => {
     controller.keyDown();
     await settle();

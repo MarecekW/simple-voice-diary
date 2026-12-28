@@ -211,19 +211,24 @@ describe("the quality of a recording", () => {
   });
 });
 
-describe("the length of a recording that ends by itself", () => {
+describe("the length of a recording", () => {
   const saved = () => act.mock.calls.find(([a]) => a.action === "audioRecorded")?.[0].durationMs;
+  const itself = () => recording().report({ isFinished: true, hasError: false });
+  const theUser = () => void recorder.finish("save");
 
   it.each([
     ["is what the clock says", 60_000, 60_000],
     ["is never negative, when the clock was set back", -3_600_000, 0],
     ["is never over the limit, when the phone slept before it heard", 80_000_000, 24_903_000],
   ])("%s", async (_, passed, want) => {
-    vi.setSystemTime(100_000_000);
-    await recorder.begin();
-    vi.setSystemTime(100_000_000 + passed);
-    recording().report({ isFinished: true, hasError: false });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(saved()).toBe(want);
+    for (const end of [itself, theUser]) {
+      act.mockClear();
+      vi.setSystemTime(100_000_000);
+      await recorder.begin();
+      vi.setSystemTime(100_000_000 + passed);
+      end();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(saved()).toBe(want);
+    }
   });
 });

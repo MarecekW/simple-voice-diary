@@ -161,16 +161,15 @@ export function onRecordingEnded(listener: (saved: boolean) => void): () => void
   return () => endedListeners.delete(listener);
 }
 
+/** The limit the running recording was started with. */
+let longestMs = 0;
 /**
  * How long the running recording is, by the clock. The server refuses a length that makes no
  * sense: a clock set back would make it negative, and a phone that slept before it heard of
  * the end would count the sleep, though a recording never runs past its limit.
  */
 const lengthNow = (marker: Marker): number =>
-  Math.min(
-    Math.max(0, Date.now() - Date.parse(marker.startedAt)),
-    limitSeconds(preparedQuality) * 1000,
-  );
+  Math.min(Math.max(0, Date.now() - Date.parse(marker.startedAt)), longestMs);
 
 /** The recorder stopped by itself, or failed. Whatever it captured is kept: what is in the file decides whether there is an entry. */
 async function endedByItself(): Promise<void> {
@@ -217,7 +216,7 @@ export function prepare(): Promise<void> {
         made.addListener("recordingStatusUpdate", (status) => {
           if (!status.isFinished && !status.hasError) return;
           // Only the recorder in use, while it is recording, can end a recording by itself
-          // (the size limit, or the system taking the microphone). A report from a
+          // (its limit, or a failure). A report from a
           // recorder that has been stopped is the echo of that stop: it is no longer
           // `recorder`, and is not listened to.
           if (recorder !== made || live === undefined) return;
@@ -339,7 +338,9 @@ export async function begin(): Promise<BeginResult> {
     // prepared before such a pause would record silence, so the session is switched on
     // here, as close to `record()` as can be.
     if (Platform.OS === "ios") await withTimeout(setIsAudioActiveAsync(true), NATIVE_MS);
-    recorder.record({ forDuration: limitSeconds(preparedQuality) });
+    const limit = limitSeconds(preparedQuality);
+    longestMs = limit * 1000;
+    recorder.record({ forDuration: limit });
     live = marker;
     watchCapture(recorder, Date.now());
     preparedId = undefined;

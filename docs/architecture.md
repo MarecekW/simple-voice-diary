@@ -179,7 +179,7 @@ The upload is deleted only after `audio.m4a` is written, verified and recorded. 
 
 ### Interruptions
 
-- **Android:** a phone call or another app taking the microphone ends and saves the recording; the user starts a new entry afterwards.
+- **Android:** the recording goes on through a phone call or another app taking the microphone; the system gives the sound to the other one meanwhile, and that stretch is silent. A recorder that stops or fails ends the recording, which is saved.
 - **iOS:** an interruption pauses expo-audio's recorder silently and expo-audio resumes it later. There is no pause, so while recording the app reads the recorder every half second and ends and saves the recording when the system recorder stops, or when the captured time falls more than two seconds behind the clock (a pause slept through while locked).
 - **Desktop:** a stream that loses its device, or a change of the system's default input, continues the same file on a new stream. After five restarts within ten seconds of each other the recording is closed and kept.
 - A touch cancelled by the system during a hold (the call screen, the notification shade) saves the recording.
