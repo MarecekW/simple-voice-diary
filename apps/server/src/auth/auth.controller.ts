@@ -6,7 +6,13 @@ import { z } from "zod";
 import { SettingsPatchSchema } from "../account/settings.js";
 import { ApiErrors } from "../common/api-error.js";
 import { isVersion } from "../common/version-compare.js";
-import { AllowPasswordChangePending, Auth, Public, type AuthContext } from "./auth.context.js";
+import {
+  AllowPasswordChangePending,
+  AllowReadOnly,
+  Auth,
+  Public,
+  type AuthContext,
+} from "./auth.context.js";
 import { Authed } from "./auth.decorators.js";
 import {
   ChangePasswordSchema,
@@ -83,6 +89,7 @@ export class AuthController {
   @Post("logout")
   @Authed()
   @AllowPasswordChangePending()
+  @AllowReadOnly()
   @HttpCode(204)
   @ApiOperation({ operationId: "logout", summary: "Sign this device out (revokes its token)." })
   @ApiResponse({ status: 204 })

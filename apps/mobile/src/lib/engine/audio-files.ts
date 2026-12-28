@@ -10,12 +10,20 @@ import { Platform } from "react-native";
 export const audioDirectory = (): Directory =>
   new Directory(Paths.document, Platform.OS === "ios" ? "ExpoAudio" : "Audio");
 
+/** An entry's id as part of a file name. It comes from the server, and must lead nowhere else. */
+const filePart = (entryId: string): string => (/^[\da-f-]{1,64}$/i.test(entryId) ? entryId : "-");
+
 /** The capture file of an entry. The recorder is told to use the entry id as the file name. */
-export const captureFile = (entryId: string): File => new File(audioDirectory(), `${entryId}.aac`);
+export const captureFile = (entryId: string): File =>
+  new File(audioDirectory(), `${filePart(entryId)}.aac`);
 
 /** Where the server's stored copies are kept for playing. */
 export const cacheDirectory = (): Directory => new Directory(Paths.document, "AudioCache");
-export const cachedFile = (entryId: string): File => new File(cacheDirectory(), `${entryId}.m4a`);
+export const cachedFile = (entryId: string): File =>
+  new File(cacheDirectory(), `${filePart(entryId)}.m4a`);
+/** Where one is downloaded to: a broken download never looks like a finished one. */
+export const partialFile = (entryId: string): File =>
+  new File(cacheDirectory(), `${filePart(entryId)}.part`);
 
 const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 

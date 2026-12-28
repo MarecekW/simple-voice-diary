@@ -29,6 +29,13 @@
       "when": 1798406832861,
       "tag": "0003_tag_order",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798457066952,
+      "tag": "0004_read_only_devices",
+      "breakpoints": true
     }
   ]
 }

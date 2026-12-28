@@ -30,6 +30,7 @@ function parseTrustProxy(value: string): boolean | number | string {
 /** The environment variables. Validated once at boot; an invalid value stops the server. */
 const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+  HOST: z.string().min(1).default("0.0.0.0"),
   DATA_DIR: z.string().min(1).default("/data"),
   TRUST_PROXY: z.string().default("0").transform(parseTrustProxy),
   TRASH_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
@@ -39,6 +40,7 @@ const schema = z.object({
 
 export type Config = {
   port: number;
+  host: string;
   dataDir: string;
   trustProxy: boolean | number | string;
   trashRetentionDays: number;
@@ -71,6 +73,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const e = parsed.data;
   return {
     port: e.PORT,
+    host: e.HOST,
     dataDir: e.DATA_DIR,
     trustProxy: e.TRUST_PROXY,
     trashRetentionDays: e.TRASH_RETENTION_DAYS,

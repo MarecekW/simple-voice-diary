@@ -525,6 +525,8 @@ export interface components {
             password: string;
             /** @enum {string} */
             platform: "android" | "ios" | "macos" | "windows" | "linux";
+            /** @description Sign in to read only: the token can pull changes, download audio and sign out. Everything else answers 403 auth.read_only. */
+            readOnly?: boolean;
             username: string;
         };
         MeDto: {

@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use crate::CLIENT_VERSION;
 
 /// The oldest server this app works with. Raised by
-/// `node scripts/version.mjs bump --needs-server` when the app relies on something new there.
+/// `npm run version:bump -- <kind> --needs-server` when the app relies on something new there.
 pub const MIN_SERVER_VERSION: &str = "0.1.7";
 
 /// The project's home: the source code, the issues and the releases.

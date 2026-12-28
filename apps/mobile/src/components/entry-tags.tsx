@@ -13,6 +13,7 @@ import {
   tagsLike,
   type Entry,
   type Tag,
+  type TagColor,
 } from "@repo/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, GripVertical, Plus, X } from "lucide-react-native";
@@ -32,7 +33,7 @@ import { act, syncNow } from "~/lib/engine";
 import { tick } from "~/lib/haptics";
 import type { Session } from "~/lib/session";
 import { textLimits } from "~/lib/session";
-import { tagPaints, type TagColor } from "~/lib/tag-paints";
+import { tagPaints } from "~/lib/tag-paints";
 import { usePalette } from "~/lib/theme";
 import { reason, toast } from "~/lib/toast";
 

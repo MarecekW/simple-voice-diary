@@ -1,6 +1,7 @@
 // One entry in the timeline: its time in a column of its own at the left, and a card as tall as the
 // recording is long. While it plays, a line travels up it.
 import {
+  cardColor,
   formatDuration,
   isStrongTagColor,
   nameless,
@@ -130,7 +131,7 @@ export function EntryRow({ placed, tags }: { placed: PlacedEntry; tags: Tag[] })
   const isCurrent = status !== "idle";
   // Green while playing, amber while paused: the lamp's colours.
   const mark: Mark | null = isCurrent ? (status === "paused" ? "accent" : "ok") : null;
-  const colorName = tags.find((tag) => tag.color !== null)?.color ?? null;
+  const colorName = cardColor(tags);
   const tint = placed.future ? null : (tagBackground(colorName) ?? null);
   // On a strongly coloured card everything written on it is light.
   const isStrong = tint !== null && isStrongTagColor(colorName);

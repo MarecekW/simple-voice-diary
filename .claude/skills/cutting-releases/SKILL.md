@@ -1,6 +1,6 @@
 ---
 name: cutting-releases
-description: Cutting a release of Simple Voice Diary — bumping the one version (server image, APK, iOS app, desktop app) with scripts/version.mjs, raising the minimum app version (--set-min) or the minimum server version (--needs-server), and what CI does with a bump on main (tag, GitHub release with the APK, the iOS .ipa and the desktop packages, image promotion). Use when bumping or setting the version, when MIN_CLIENT_VERSION or MIN_SERVER_VERSION should change, when a release failed half-way, or to move `latest` back with promote.yml.
+description: Cutting a release of Simple Voice Diary — bumping the one version (server image, APK, iOS app, desktop app) with npm run version:bump, raising the minimum app version (--set-min) or the minimum server version (--needs-server), and what CI does with a bump on main (tag, GitHub release with the APK, the iOS .ipa and the desktop packages, image promotion). Use when bumping or setting the version, when MIN_CLIENT_VERSION or MIN_SERVER_VERSION should change, when a release failed half-way, or to move `latest` back with promote.yml.
 ---
 
 # Cutting releases
@@ -16,14 +16,16 @@ Promotion is not deployment: a running server moves when its operator changes th
 ## The script
 
 ```bash
-node scripts/version.mjs                    # the version, every place it is written, both minimums
-node scripts/version.mjs bump               # patch: 0.1.1 → 0.1.2
-node scripts/version.mjs bump minor         # 0.1.1 → 0.2.0
-node scripts/version.mjs set 1.0.0
+npm run version:bump                        # the version, every place it is written, both minimums, usage
+npm run version:bump -- patch               # 0.1.1 → 0.1.2
+npm run version:bump -- minor --set-min     # 0.1.1 → 0.2.0, and the oldest app accepted with it
+npm run version:bump -- set 1.0.0
 node scripts/version.mjs check              # every place agrees (part of npm run check)
 ```
 
-It writes the version into `apps/server/package.json`, `apps/mobile/package.json`, both entries in `package-lock.json`, `apps/server/src/version.ts`, `apps/mobile/app.config.ts` (which derives the phone's build number, `major·10000 + minor·100 + patch`; minor and patch stay under 100), and the desktop app's places listed above. Commit all of them together.
+It writes the version into `apps/server/package.json`, `apps/mobile/package.json`, its three entries in `package-lock.json`, `apps/server/src/version.ts`, `apps/mobile/app.config.ts` (which derives the phone's build number, `major·10000 + minor·100 + patch`; minor and patch stay under 100), and the desktop app's places listed above. Then it regenerates what carries the version (`spec/api/contract-shapes.json`, `spec/api/openapi.json` and the TypeScript client) and lists what helps to choose the minimums: the server's migrations, the API changes and the changed sync files since the last release tag. It cannot see a server that answers differently in the same shape, such as a new error code. Commit all of it together.
+
+The flags go after `--`; npm 12 refuses one before it, and the script does when npm 11 took it for itself.
 
 ## The two minimums
 
@@ -36,7 +38,7 @@ Raised only when asked, to the new version:
 
 **iOS is sideloaded:** each release carries an unsigned `.ipa` that iOS users sign with their own Apple ID (Sideloadly, AltStore; README). A `--set-min` leaves them unable to sync until they install the new one: say so in the release notes.
 
-Neither stops recording: an app that may not sync keeps everything on the device, and must sync it after it is updated, from any older version (`CLAUDE.md`, "Nothing recorded is lost to an update"). Raise a minimum only when it is needed; an additive server change needs neither. The script refuses a version below a minimum that is not being set with it.
+Neither stops recording: an app that may not sync keeps everything on the device, and must sync it after it is updated, from any older version (`CLAUDE.md`, "Nothing recorded is lost to an update"). Raise a minimum only when it is needed; an additive server change needs neither. A `--set-min` shuts out every client that sends an older `X-Client-Version`, companions with a read-only sign-in included. The script refuses a version below a minimum that is not being set with it.
 
 ## What CI does
 
@@ -61,11 +63,10 @@ The release notes are the commit subjects, so keep them readable (Conventional C
 ## Checklist
 
 1. Decide the bump (patch, minor, major) and whether either minimum must move (above).
-2. `node scripts/version.mjs bump [kind] [--set-min] [--needs-server]`.
-   The API document carries the version: regenerate it and the contract-shapes fixture with `npm run openapi:generate` and `cd apps/server && UPDATE_FIXTURES=1 npx vitest run test/contract-shapes`, or the check fails.
+2. `npm run version:bump -- <patch|minor|major> [--set-min] [--needs-server]`, and read its list of changes: if a minimum must move after all, run it again as `set <the same version>` with the flag.
 3. Check the upgrade path: can an app of any older version, holding days of unsent recordings, update straight to this one and sync them? (New local migrations appended, never edited; the outbox an older app queued still accepted.) If not, the release needs a stepping stone: say "update to X first" at the top of the PR and the release notes, and raise `--set-min` / `--needs-server` so the apps say so too.
 4. Update what the release makes untrue: `docs/sync.md` "Versions" if the compatibility rules changed, the README and `docs/self-hosting.md` if installing or settings changed.
-5. `npm run check`, then commit, e.g. `chore(release): 0.1.2`, on the feature branch.
+5. Stage everything (the drift check compares with what is staged), `npm run check`, then commit, e.g. `chore(release): 0.1.2`, on the feature branch.
 6. **Ask the maintainer before pushing.** Push the branch and open a PR **titled after what it brings, never after the version**: `feat: record in Hi-Fi quality`, not "Simple Voice Diary 0.1.8". The squash merge makes the title the commit that GitHub shows beside every file it touched, and a line of the release notes. The maintainer reviews it and squash-merges it, and that merge is the release. Never push to `main`.
 7. Follow the run: `gh run list --workflow build-and-release.yml`, `gh run watch <id>`.
 8. On the server: if the release notes count migrations, back up `/data` first (the server also snapshots the database before migrating). Then point it at `ghcr.io/marecekw/simple-voice-diary:<version>` and restart. Then install the new APK, `.ipa` (over the old one) and desktop app.

@@ -6,15 +6,6 @@ import { REQUEST_MS, withTimeLimit } from "~/lib/timeout";
 
 export const CLIENT_VERSION = Constants.expoConfig?.version ?? "0.0.0";
 
-/** Trims and removes a trailing slash; adds https:// when no scheme was typed. */
-export function normalizeServerUrl(input: string): string {
-  const trimmed = input.trim().replace(/\/+$/, "");
-  if (trimmed === "") return "";
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
-export const isPlainHttp = (url: string): boolean => /^http:\/\//i.test(url.trim());
-
 /** A typed client for a server. Uses the signed-in device's token when there is one for that server. */
 export function apiFor(serverUrl: string): ApiClient {
   return createApiClient({

@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "diary-api"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "getrandom 0.4.3",
  "prettyplease",
@@ -1076,7 +1076,7 @@ dependencies = [
 
 [[package]]
 name = "diary-audio"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "audioadapter-buffers",
  "block2",
@@ -1095,7 +1095,7 @@ dependencies = [
 
 [[package]]
 name = "diary-sync"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "diary-api",
  "rusqlite",
@@ -4908,7 +4908,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "simple-voice-diary"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "axum",
  "block2",

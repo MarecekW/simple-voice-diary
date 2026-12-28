@@ -37,14 +37,15 @@ services:
 
 ## Configuration
 
-| Variable               | Default | What it does                                                                                |
-| ---------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `TRUST_PROXY`          | `0`     | How many proxies stand in front.                                                            |
-| `PORT`                 | `8080`  | The port inside the container.                                                              |
-| `DATA_DIR`             | `/data` | Where the database, audio and backups are kept.                                             |
-| `MAX_UPLOAD_MB`        | `200`   | The largest recording accepted in one upload.                                               |
-| `TRASH_RETENTION_DAYS` | `30`    | How long deleted entries can be restored.                                                   |
-| `LOG_LEVEL`            | `log`   | `error`, `warn`, `log`, `debug` or `verbose`, or pino's `fatal`, `info`, `trace`, `silent`. |
+| Variable               | Default   | What it does                                                                                                |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `TRUST_PROXY`          | `0`       | How many proxies stand in front.                                                                            |
+| `PORT`                 | `8080`    | The port inside the container.                                                                              |
+| `HOST`                 | `0.0.0.0` | The address it listens on. Leave it in Docker; `127.0.0.1` keeps a server run without it to its own machine |
+| `DATA_DIR`             | `/data`   | Where the database, audio and backups are kept.                                                             |
+| `MAX_UPLOAD_MB`        | `200`     | The largest recording accepted in one upload.                                                               |
+| `TRASH_RETENTION_DAYS` | `30`      | How long deleted entries can be restored.                                                                   |
+| `LOG_LEVEL`            | `log`     | `error`, `warn`, `log`, `debug` or `verbose`, or pino's `fatal`, `info`, `trace`, `silent`.                 |
 
 The longest recording is 8 hours, fixed. The apps stop and save just under the upload limit or five minutes before 8 hours, whichever comes first (at 200 MB the size comes first, after about 6½ hours, or 2¼ in Hi-Fi quality).
 
@@ -71,7 +72,8 @@ JSON lines on stdout (`nestjs-pino`), the level as a word. Read them with `docke
 ## Security
 
 - HTTPS comes from the reverse proxy or `tailscale serve`.
-- Argon2id passwords. Sign-in endpoints are limited to 10 attempts a minute per client address and username, and 60 per address; an unknown user, a wrong password and a disabled account get the same answer in the same time. Disabled users and revoked devices are refused on every request. No cookies, so no CSRF surface.
+- Argon2id passwords. Sign-in endpoints are limited to 10 attempts a minute per client address and username, and 60 per address (for IPv6, per /64 network, since one client has all of it); an unknown user, a wrong password and a disabled account get the same answer in the same time. Disabled users and revoked devices are refused on every request. No cookies, so no CSRF surface.
+- A read-only sign-in (for a plugin in another app) can fetch entries and recordings and sign itself out; the server refuses it everything else, and tells it to keep no recording in a cache.
 - Registration is open only while the server has no users.
 - Strict per-user scoping in one repository layer; e2e tests assert that user A cannot read, write, sync or download anything of user B's (`404`).
 - **JSON bodies only**, up to 512 kB (the largest entry a client can send); a form post is `400 request.invalid`. Audio and images are read as streams by their own routes.

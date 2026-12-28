@@ -5,7 +5,7 @@ import { SERVER_VERSION } from "./version.js";
 
 const config = loadConfig();
 const app = await createApp(config);
-await app.listen(config.port, "0.0.0.0");
+await app.listen(config.port, config.host);
 new Logger("Server").log(
   {
     event: "server.started",

@@ -15,6 +15,7 @@ import { CLIENT_VERSION } from "~/lib/api";
 import {
   cacheDirectory,
   cachedFile,
+  partialFile,
   captureFile,
   setDiaryAudioMode,
 } from "~/lib/engine/audio-files";
@@ -224,8 +225,7 @@ async function fetchStoredCopy(
   try {
     const directory = cacheDirectory();
     if (!directory.exists) directory.create({ intermediates: true });
-    // Downloaded under another name first: a broken download never looks like a finished one.
-    const partial = new File(directory, `${entryId}.part`);
+    const partial = partialFile(entryId);
     if (partial.exists) partial.delete();
     // No limit on the whole download: a long recording is slow on a poor line. A download
     // that goes quiet is ended by the platform's own read timeout (OkHttp, URLSession).

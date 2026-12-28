@@ -20,6 +20,7 @@ import { AudioStorage } from "./audio/storage.js";
 import { AuthController, MeController, SetupController } from "./auth/auth.controller.js";
 import { AuthGuard } from "./auth/auth.guard.js";
 import { AuthService } from "./auth/auth.service.js";
+import { clientNetwork } from "./common/client-network.js";
 import { Clock } from "./common/clock.js";
 import { Ids } from "./common/ids.js";
 import { CONFIG, type Config } from "./config/config.js";
@@ -109,9 +110,15 @@ export class AppModule implements NestModule {
               name: "account",
               ttl: 60_000,
               limit: 10,
-              getTracker: (req) => `${String(req.ip)}|${usernameOf(req)}`,
+              getTracker: (req) =>
+                `${clientNetwork(req.ip as string | undefined)}|${usernameOf(req)}`,
             },
-            { name: "address", ttl: 60_000, limit: 60, getTracker: (req) => String(req.ip) },
+            {
+              name: "address",
+              ttl: 60_000,
+              limit: 60,
+              getTracker: (req) => clientNetwork(req.ip as string | undefined),
+            },
           ],
         }),
       ],

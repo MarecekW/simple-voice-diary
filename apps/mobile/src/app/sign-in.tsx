@@ -1,3 +1,4 @@
+import { isPlainHttp, normalizeServerUrl } from "@repo/core";
 import { AudioModule, requestRecordingPermissionsAsync } from "expo-audio";
 import { Bell, Check, Mic, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ import { DiaryBackdrop } from "~/components/diary-backdrop";
 import { Button } from "~/components/ui/button";
 import { Field } from "~/components/ui/field";
 import { Mono, Text } from "~/components/ui/text";
-import { apiFor, attempt, CLIENT_VERSION, isPlainHttp, normalizeServerUrl } from "~/lib/api";
+import { apiFor, attempt, CLIENT_VERSION } from "~/lib/api";
 import { deviceName, devicePlatform } from "~/lib/device";
 import { closeEngine } from "~/lib/engine";
 import { tick } from "~/lib/haptics";

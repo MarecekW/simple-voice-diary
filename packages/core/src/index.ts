@@ -17,6 +17,7 @@ export type {
   Tag,
 } from "./sync/vector";
 export * from "./search/search";
+export * from "./server/address";
 export * from "./text/clean";
 export { audioFileBase } from "./text/file-names";
 export { formatSize } from "./text/sizes";

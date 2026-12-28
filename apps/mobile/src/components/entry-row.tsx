@@ -1,4 +1,5 @@
 import {
+  cardColor,
   formatDuration,
   isStrongTagColor,
   nameless,
@@ -121,13 +122,11 @@ export function EntryRow({
   const noteFind = find?.inNote === true ? find.text : "";
   const row = useRef<ComponentRef<typeof View>>(null);
   const seekable = useSyncExternalStore(subscribePlayer, () => getPlayerSnapshot().seekable);
-  const tintToken = tags
-    .map((tag) => (tag.color === null ? undefined : TAG_COLORS[tag.color]))
-    .find((token) => token !== undefined);
+  const color = cardColor(tags);
+  const tintToken = color === null ? undefined : TAG_COLORS[color];
   const tint = tintToken === undefined ? undefined : palette[tintToken];
   // On a strongly coloured card everything written on it is light.
-  const strong =
-    !placed.future && isStrongTagColor(tags.find((tag) => tag.color !== null)?.color ?? null);
+  const strong = !placed.future && isStrongTagColor(color);
   const ink = strong ? palette.onTagStrong : undefined;
   const faint = strong ? { color: `${palette.onTagStrong}cc` } : undefined;
   /** The card has something to say about where its recording is. */
@@ -221,8 +220,6 @@ export function EntryRow({
         // An entry that something is happening to is marked the same way whatever it is: its
         // outline, left edge, time and name take the colour of the deck's lamp.
         style={[
-          // The first tag that has a colour gives it to the whole card, so a kind of entry
-          // (a daily recap, say) can be picked out while scrolling.
           tint !== undefined && !placed.future ? { backgroundColor: tint } : null,
           // In front of the list: lifted off it.
           enlarged ? { elevation: 12 } : null,

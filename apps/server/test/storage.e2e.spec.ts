@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RESERVE_BYTES } from "../src/common/disk.js";
 import { JobRunner } from "../src/jobs/job-runner.js";
+import { SERVER_VERSION } from "../src/version.js";
 import { adts, flacSilence, sha256 } from "./audio-fixtures.js";
 import {
   createEntry,
@@ -71,6 +72,24 @@ describe("a server running out of space", () => {
 
     t.disk.freeBytes = 50 * GB;
     expect((await upload()).status).toBe(200);
+  });
+
+  it("refuses an upload that does not say its length, too, once the disk is at its reserve", async () => {
+    t.disk.freeBytes = RESERVE_BYTES - 1;
+    const res = await fetch(`${t.base}/api/v1/entries/${id(1)}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${me.token}`,
+        "X-Client-Version": SERVER_VERSION,
+        "Content-Type": "audio/aac",
+        "X-Content-SHA256": sha256(FIVE),
+        "X-Duration-Ms": "5000",
+      },
+      body: new Blob([FIVE]).stream(),
+      duplex: "half",
+    });
+    expect(res.status).toBe(507);
+    expect((await entry()).audioStatus).toBe("awaiting_upload");
   });
 
   it("lets a recording's audio job wait for room, however long, and never fails it", async () => {

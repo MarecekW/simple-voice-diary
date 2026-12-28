@@ -4,10 +4,13 @@ import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DB, openDatabase } from "../src/db/database.js";
+import { AuthService } from "../src/auth/auth.service.js";
+import { DB, openDatabase, type Db } from "../src/db/database.js";
 import { audioFileNames } from "../src/export/file-names.js";
 import { JobRunner, type JobHandler } from "../src/jobs/job-runner.js";
 import { JobsRepo } from "../src/jobs/jobs.repo.js";
+import { UsersRepo } from "../src/users/users.repo.js";
+import { SERVER_VERSION } from "../src/version.js";
 import {
   ADMIN,
   createEntry,
@@ -154,6 +157,52 @@ describe("review regressions", () => {
     }
     expect(statuses.filter((s) => s === 401)).toHaveLength(60);
     expect(statuses.slice(60)).toEqual([429, 429]);
+  });
+
+  it("counts a whole IPv6 /64 as one client", async () => {
+    await t.close();
+    t = await createTestApp({ trustProxy: 1 });
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      const res = await t.call("POST", "/api/v1/auth/login", {
+        body: { username: "marek", password: "x", deviceName: "x", platform: "macos" },
+        headers: { "X-Forwarded-For": `2001:db8:1:2::${i + 1}` },
+      });
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(10)).toEqual([429, 429]);
+  });
+
+  it("signs nobody in with a password that was changed while it was being checked", async () => {
+    const users = t.app.get(UsersRepo);
+    const user = users.byUsername(ADMIN.username);
+    if (user === undefined) throw new Error("no admin");
+    const auth = t.app.get(AuthService);
+    const info = { deviceName: "x", platform: "macos" } as const;
+    const signingIn = auth.login(
+      { username: ADMIN.username, password: ADMIN.password, ...info },
+      SERVER_VERSION,
+    );
+    users.update(t.app.get<Db>(DB), user.id, { passwordHash: "changed" });
+    await expect(signingIn).rejects.toMatchObject({
+      response: { code: "auth.invalid_credentials" },
+    });
+  });
+
+  it("lets only the first of two password changes at once through", async () => {
+    const users = t.app.get(UsersRepo);
+    const user = users.byUsername(ADMIN.username);
+    if (user === undefined) throw new Error("no admin");
+    const changing = t.app
+      .get(AuthService)
+      .changePassword(
+        { userId: user.id, deviceId: me.me.device.id, role: "admin", readOnly: false },
+        ADMIN.password,
+        "the slower of the two",
+      );
+    users.update(t.app.get<Db>(DB), user.id, { passwordHash: "changed" });
+    await expect(changing).rejects.toMatchObject({ response: { code: "auth.wrong_password" } });
+    expect(users.byUsername(ADMIN.username)?.passwordHash).toBe("changed");
   });
 
   it("gives every exported file a name of its own, even when a title looks like a suffix", () => {

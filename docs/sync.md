@@ -8,7 +8,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 
 **users:** `id, username (unique, lower-case), display_name, password_hash (Argon2id), must_change_password, role (admin|member), settings (json: timezone, playback_gap_ms, transition_sounds, loudness_matching, theme, background_version), created_at, updated_at, disabled_at`.
 
-**devices:** `id, user_id, name, platform (android|ios|macos|windows|linux), client_version, token_hash, created_at, last_seen_at, revoked_at`.
+**devices:** `id, user_id, name, platform (android|ios|macos|windows|linux), client_version, token_hash, read_only, created_at, last_seen_at, revoked_at`.
 
 **entries:**
 
@@ -81,7 +81,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 - Audio for an entry in the trash is still accepted: never lose a recording.
 - The accepted upload is renamed to a content-addressed file (`<entryId>/upload-<sha>.aac`) before it is recorded, so concurrent uploads with different content can never leave the wrong file. Then `audio_status = processing`, a `media` job is queued, a change is logged, and the answer is `{ entry }`.
 - Before converting, the media job waits for room for the larger of twice the upload and what a re-encode of its probed length would make. Before recording its result it checks that the entry still exists, is not purged and has the same upload, or discards its output. A failed job is retried twice; then `audio_status = failed`, and uploading again is allowed. A conversion interrupted by a restart is not a failure.
-- A client learns that audio is ready only through a pull (`entry.upsert` with `audioStatus: "ready"`). `GET /entries/:id/audio` before that answers `409 audio.not_ready`; after, it serves the `.m4a` with range requests and `Cache-Control: private, max-age=31536000, immutable`.
+- A client learns that audio is ready only through a pull (`entry.upsert` with `audioStatus: "ready"`). `GET /entries/:id/audio` before that answers `409 audio.not_ready`; after, it serves the `.m4a` with range requests and `Cache-Control: private, max-age=31536000, immutable` (`private, no-store` for a device signed in to read only).
 
 ## Pull
 
@@ -166,7 +166,7 @@ A change in a vector's meaning changes every runner in the same commit; a new ki
 
 - Everything is under `/api/v1`. `GET /healthz` answers `{ status, version, apiVersion, minClientVersion, serverTime }` without signing in: the apps need it before they sign in.
 - **One version** covers the server and both apps (`scripts/version.mjs`): a server and an app of the same number belong together, and an app can tell from the server's version alone what to say.
-- Clients send `X-Client-Version` (missing or malformed: `400 client.version_required`). Older than the server's minimum → `426 client.outdated`; the app says "Update needed" on its Sync page and in Settings, with a key to the releases page. The minimum is part of the release (`version.mjs … --set-min`) and the server applies it at every start.
+- Clients send `X-Client-Version` (missing or malformed: `400 client.version_required`). Older than the server's minimum → `426 client.outdated`; the app says "Update needed" on its Sync page and in Settings, with a key to the releases page. The minimum is part of the release (`npm run version:bump -- … --set-min`) and the server applies it at every start.
 - Each app has a minimum server version too (`--needs-server`): with an older server it sends nothing and says "Server too old".
 - A server newer than the app means a newer app exists: Settings announces it with the version and a key to the release, and the Sync page says it in one line. Either case puts an accent dot on the way to Settings.
 - **Recording keeps working in every case**, and nothing on the device is lost. Every local schema change is a new step in the apps' migrations (`packages/core/src/sync/store.ts`, `diary-sync/src/store.rs`), which run in order from any older version; a shipped step is never edited.

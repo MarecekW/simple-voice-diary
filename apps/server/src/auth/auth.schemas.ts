@@ -27,6 +27,10 @@ export const LoginSchema = z
     password: z.string().min(1).max(200),
     deviceName: DeviceName,
     platform: Platform,
+    readOnly: z.boolean().optional().meta({
+      description:
+        "Sign in to read only: the token can pull changes, download audio and sign out. Everything else answers 403 auth.read_only.",
+    }),
   })
   .meta({ id: "LoginDto" });
 

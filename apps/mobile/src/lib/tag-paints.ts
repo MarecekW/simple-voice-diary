@@ -1,18 +1,10 @@
-import {
-  createPaints,
-  normalizeTagName,
-  syncSince,
-  type PALE_TAG_COLORS,
-  type STRONG_TAG_COLORS,
-} from "@repo/core";
+import { createPaints, normalizeTagName, syncSince, type TagColor } from "@repo/core";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { apiFor, attempt } from "~/lib/api";
 import { readState, subscribeDiary, syncAtOnce, syncHistory, syncStatus } from "~/lib/engine";
 import { readDiaryAgain } from "~/lib/diary";
 import { getSession, type Session } from "~/lib/session";
-
-export type TagColor = (typeof PALE_TAG_COLORS)[number] | (typeof STRONG_TAG_COLORS)[number];
 
 /** A sync begun from now on, after the one that may be running. */
 async function sync(through: boolean): Promise<void> {

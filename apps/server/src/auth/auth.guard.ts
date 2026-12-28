@@ -7,6 +7,7 @@ import { DB, minClientVersion, type Db } from "../db/database.js";
 import {
   ADMIN_ONLY,
   ALLOW_PASSWORD_CHANGE_PENDING,
+  ALLOW_READ_ONLY,
   PUBLIC,
   type AuthedRequest,
 } from "./auth.context.js";
@@ -17,7 +18,7 @@ type Req = AuthedRequest & { headers: Record<string, string | string[] | undefin
 /**
  * Runs on every route. Unless the route is @Public, the request must carry a supported
  * client version and a valid device token; disabled users and revoked devices are rejected
- * on every request.
+ * on every request. A read-only device reaches only the routes marked @AllowReadOnly.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -62,6 +63,12 @@ export class AuthGuard implements CanActivate {
       this.auth.touchDevice(session.context.deviceId, version);
     }
 
+    if (
+      session.context.readOnly &&
+      this.reflector.getAllAndOverride<boolean | undefined>(ALLOW_READ_ONLY, targets) !== true
+    ) {
+      throw new ApiError(403, "auth.read_only", "This device is signed in to read only.");
+    }
     if (
       session.mustChangePassword &&
       this.reflector.getAllAndOverride<boolean | undefined>(
