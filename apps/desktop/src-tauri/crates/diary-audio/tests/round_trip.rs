@@ -48,12 +48,11 @@ fn write(path: &Path, quality: Quality, samples: &[f32]) {
     out.close().expect("it closes");
 }
 
-#[test]
-fn encodes_adts_the_server_can_read() {
-    let dir = std::env::temp_dir().join(format!("diary-audio-{}", std::process::id()));
+fn encodes_adts_the_server_can_read(quality: Quality) {
+    let dir = std::env::temp_dir().join(format!("diary-audio-{quality:?}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("tone.aac");
-    write(&path, Quality::Voice, &sine(3.0, 1000.0));
+    write(&path, quality, &sine(3.0, 1000.0));
 
     let head = std::fs::read(&path).unwrap();
     assert_eq!(head[0], 0xFF, "starts with an ADTS sync word");
@@ -92,8 +91,23 @@ fn encodes_adts_the_server_can_read() {
         "a cut file decodes without errors: {errors}"
     );
     assert!(kept.len() as f32 / FILE_RATE as f32 > 1.8);
+    assert!(
+        (pitch(&kept) - 1000.0).abs() <= 2.0,
+        "a cut file plays at its own speed: pitch {}",
+        pitch(&kept)
+    );
 
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn encodes_voice_the_server_can_read() {
+    encodes_adts_the_server_can_read(Quality::Voice);
+}
+
+#[test]
+fn encodes_hifi_the_server_can_read() {
+    encodes_adts_the_server_can_read(Quality::HiFi);
 }
 
 /// Noise that a simple generator gives the same every time: unlike a tone, it makes an encoder
@@ -138,12 +152,14 @@ fn each_quality_has_its_bit_rate() {
 /// The app dying mid-recording: the encoder is never closed. What it had written by then
 /// decodes cleanly. The last moments may be lost (the encoder holds a frame or two, the
 /// system its own buffer): up to about a second, as measured on the Mac.
-#[test]
-fn a_recording_never_closed_keeps_what_was_written() {
-    let dir = std::env::temp_dir().join(format!("diary-audio-crash-{}", std::process::id()));
+fn a_recording_never_closed_keeps_what_was_written(quality: Quality) {
+    let dir = std::env::temp_dir().join(format!(
+        "diary-audio-crash-{quality:?}-{}",
+        std::process::id()
+    ));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("crash.aac");
-    let mut out = sink::open(&path, Quality::Voice).expect("the encoder opens");
+    let mut out = sink::open(&path, quality).expect("the encoder opens");
     for piece in sine(5.0, 1000.0).chunks(4096) {
         out.write(piece).expect("it encodes");
     }
@@ -154,4 +170,14 @@ fn a_recording_never_closed_keeps_what_was_written() {
     let seconds = samples.len() as f32 / FILE_RATE as f32;
     assert!(seconds > 3.9, "kept {seconds} s of 5");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn voice_never_closed_keeps_what_was_written() {
+    a_recording_never_closed_keeps_what_was_written(Quality::Voice);
+}
+
+#[test]
+fn hifi_never_closed_keeps_what_was_written() {
+    a_recording_never_closed_keeps_what_was_written(Quality::HiFi);
 }
