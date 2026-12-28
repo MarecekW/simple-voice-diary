@@ -10,6 +10,10 @@ export type Prefs = { showInMenuBar: boolean, showInDock: boolean,
  */
 microphone: Microphone | null, 
 /**
+ * Records in the Hi-Fi quality instead of the voice one, until it is switched off.
+ */
+hifi: boolean, 
+/**
  * Days of recordings kept ready to play; `None` keeps all.
  */
 cacheDays: number | null, 

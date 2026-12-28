@@ -103,6 +103,10 @@ async function perform(effect: RecordEffect): Promise<void> {
     // it ends is decided by what the press becomes.
     interruptedPlayback = playsOn();
     if (interruptedPlayback) pausePlayback();
+    // What the last press left on the display is over, so that one which comes to nothing
+    // says so itself. A failure stays: this press may be over before it is seen.
+    if (!["failed", "permissionDenied", "lowStorage"].includes(snapshot.hint))
+      set({ hint: "hint" });
     const result = await begin();
     if (result === "started") {
       if (snapshot.state.phase === "idle") {
@@ -156,7 +160,8 @@ async function perform(effect: RecordEffect): Promise<void> {
     } else {
       // The key was held, but the microphone never came on in time. Unless the failed
       // start has already said why, say that nothing was recorded.
-      if (snapshot.hint === "hint" || snapshot.hint === "recording") set({ hint: "failed" });
+      if (snapshot.hint === "hint" || snapshot.hint === "recording" || snapshot.hint === "locked")
+        set({ hint: "failed" });
       resumeInterrupted();
     }
   } else {
@@ -222,7 +227,7 @@ export function startLocked(): void {
 export const stopAndName = (): void => dispatch({ type: "stop", at: Date.now(), edit: true });
 export const cancelRecording = (): void => dispatch({ type: "cancel", at: Date.now() });
 
-// The recorder stopped by itself (the upload limit, or the system took the microphone):
+// The recorder stopped by itself (its limit, a failure, or a call):
 // the key goes back to idle and says whether the recording was saved.
 onRecordingEnded((saved) => {
   if (saved) void tendCache();

@@ -49,7 +49,7 @@ Both apps are complete on their own: sign-in and first-account creation, recordi
 apps/
   server/        NestJS, Drizzle + better-sqlite3 (WAL), the Dockerfile for the one image
   mobile/        Expo (New Architecture, CNG) with Expo Router; plugins/ (config plugins),
-                 modules/ (one local Expo module), signing/ (the proof for the
+                 modules/ (two local Expo modules), signing/ (the proof for the
                  Android key, no secret), scripts/ (builds, APK signing, emulator driver, sounds)
   desktop/       Tauri 2: src/ the React UI; src-tauri/ the Rust core (store, sync, recording,
                  files, tray) with crates diary-api, diary-sync, diary-audio; scripts/ (dev
@@ -149,17 +149,19 @@ REST under `/api/v1`; the reference is the OpenAPI document the server serves at
 
 ## Audio
 
-### Capture: ADTS AAC, mono, 48 kHz, 64 kbps
+### Capture: ADTS AAC, mono, 48 kHz
+
+**Two qualities:** Voice at 64 kbps (96 on Windows, its encoder's lowest) and Hi-Fi at 192 kbps, chosen on each device and kept there. A recording keeps the quality it began with. Hi-Fi is asked for, not promised: Android lowers the rate, and says nothing, to what the phone's own media profile allows, and the last of Linux's encoders (`voaacenc`) is given 160 kbps, since it falls back to 64 when asked for more. On Android, Hi-Fi also asks for the microphone without the phone's processing (`audioSource: 'unprocessed'`), which takes held notes for noise; a phone that has none gives its ordinary one. The rate changes nothing on the server, which never encodes ADTS again.
 
 Every ADTS frame carries its own header, so a file cut off by a crash plays up to its last flushed frame. A `kill -9` mid-recording loses at most the last second on every platform; a power cut can lose more, since nothing forces a flush to disk.
 
-| Client  | Recorder                                                                                                                                                                       |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Android | `expo-audio` (`MediaRecorder`), `outputFormat: 'aac_adts'`, into the document directory.                                                                                       |
-| iOS     | `expo-audio` (`AVAudioRecorder`), MPEG-4 AAC into a `.aac` file, which it writes as ADTS.                                                                                      |
-| Desktop | cpal → lock-free ring → resampled to mono 48 kHz → the system's own AAC encoder: AudioToolbox on macOS, Media Foundation on Windows (96 kbps, its lowest), GStreamer on Linux. |
+| Client  | Recorder                                                                                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android | `expo-audio` (`MediaRecorder`), `outputFormat: 'aac_adts'`, into the document directory.                                                                 |
+| iOS     | `expo-audio` (`AVAudioRecorder`), MPEG-4 AAC into a `.aac` file, which it writes as ADTS.                                                                |
+| Desktop | cpal → lock-free ring → resampled to mono 48 kHz → the system's own AAC encoder: AudioToolbox on macOS, Media Foundation on Windows, GStreamer on Linux. |
 
-**Recovery.** Before recording starts, the app writes a marker (entry id, start time, time zone and the account it belongs to) to storage that survives a crash: the Keystore on Android, the keychain on iOS ("after first unlock, this device only", so it can be written while locked), a file on the desktop. The capture file is named after the entry id. At the next launch (and at sign-in), a leftover marker means the file is saved as it stands as an ordinary entry. A recording is only ever recovered into the account that made it, since every account on a device shares the capture folder. Recovery runs at launch only (Android forbids starting a microphone service at boot), never deletes audio and writes nothing into the entry. The rules are `planRecovery` in `packages/core/src/record/recovery.ts`, with cases in `spec/rules/recovery.json` both apps test.
+**Recovery.** Before recording starts, the app writes a marker (entry id, start time, time zone and the account it belongs to) to storage that survives a crash: the Keystore on Android, the keychain on iOS ("after first unlock, this device only", so it can be written while locked), a file on the desktop. The capture file is named after the entry id. At the next launch (and at sign-in), a leftover marker means the file is saved as it stands as an ordinary entry. A recording is only ever recovered into the account that made it, since every account on a device shares the capture folder. Recovery runs at launch only (Android forbids starting a microphone service at boot), never deletes audio and writes nothing into the entry. A recovered recording's length, until the server has measured it, is the time from its start to its file's last write; the file's size would say less, since the bit rate depends on the quality, the encoder and the sound. The rules are `planRecovery` in `packages/core/src/record/recovery.ts`, with cases in `spec/rules/recovery.json` both apps test.
 
 **Recording state lives outside the UI** (the phone's `lib/recorder.ts`, the desktop's Rust core), so a reloaded screen or a closed window never touches a recording.
 
@@ -177,7 +179,8 @@ The upload is deleted only after `audio.m4a` is written, verified and recorded. 
 
 ### Interruptions
 
-- **Android:** a phone call or another app taking the microphone ends and saves the recording; the user starts a new entry afterwards.
+- **A call** that rings leaves the recording alone; one that is picked up, on the phone or in an app such as WhatsApp, ends and saves it. expo-audio cannot tell the two apart, so a local Expo module (`modules/phone-calls`) does while a recording runs. On Android it looks at the system's audio mode twice a second, which needs no permission; an app that uses a call's mode for something else, such as a voice message at the ear, ends the recording too. On iOS it asks the system not to interrupt for ringing; a call shown full screen does so all the same, and the recording ends when it rings.
+- **Android:** the recording goes on when another app takes the microphone; the system gives the sound to the other one meanwhile, and that stretch is silent. A recorder that stops or fails ends the recording, which is saved.
 - **iOS:** an interruption pauses expo-audio's recorder silently and expo-audio resumes it later. There is no pause, so while recording the app reads the recorder every half second and ends and saves the recording when the system recorder stops, or when the captured time falls more than two seconds behind the clock (a pause slept through while locked).
 - **Desktop:** a stream that loses its device, or a change of the system's default input, continues the same file on a new stream. After five restarts within ten seconds of each other the recording is closed and kept.
 - A touch cancelled by the system during a hold (the call screen, the notification shade) saves the recording.
@@ -279,7 +282,7 @@ One app for macOS, Windows and Linux, React in the system's web view and a Rust 
 
 **Around the window:** the menu-bar (tray) mark opens a small panel of the app's own (display, one row of keys with PLAY/PAUSE for the entry in the display, REC, the trash and the pencil, and an arrow in the display that opens the diary; what to play is chosen in the window, which plays it and does what the panel asks). Under the right mouse button the mark has a system menu: open the diary, quit. On Linux, whose trays report no click, that menu is all there is, and it can record. The global hotkey is not available on Wayland, where windows also cannot place themselves.
 
-**Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
+**Per system:** Ctrl for ⌘ off the Mac; "this computer" for "this Mac"; Share… on the Mac only; Windows records Voice at 96 kbps; the Linux packages (`.deb`, `.rpm`) depend on WebKitGTK, GStreamer's codecs and PulseAudio's library. There is no AppImage.
 
 **Signing and distribution**, unsigned on every system: CI builds the three on every push and attaches them to each release.
 

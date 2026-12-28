@@ -2,8 +2,10 @@
 // nothing: the player itself is the diary window's (`startPlayer`).
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { Hint } from "../generated/Hint";
+import { useAppState } from "../lib/app-state";
 import type { PlayerStatus } from "../player/state";
 import { Key } from "../ui/kit";
 
@@ -47,6 +49,29 @@ export const HINT_LINE: Record<Hint, string> = {
   signInFirst: "record.signInFirst",
   microphoneSilent: "record.microphoneSilent",
 };
+
+/**
+ * HI-FI, while the Hi-Fi quality is on: a plate with the letters cut out of it, as on the face of
+ * a stereo. It says what records now, or what will. Off, it takes no room.
+ */
+export function HifiBadge() {
+  const { t } = useTranslation();
+  const on = useAppState((s) => s.recording?.hifi ?? s.prefs.hifi);
+  return (
+    <span
+      aria-hidden={!on}
+      className={clsx(
+        "flex shrink-0 overflow-hidden transition-all duration-200",
+        // Off, the row's gap before it goes too.
+        on ? "w-[46px]" : "-ml-2 w-0 opacity-0",
+      )}
+    >
+      <span className="w-[46px] shrink-0 rounded-[2px] bg-ink text-center font-mono text-[10px] font-medium uppercase leading-[15px] tracking-[0.8px] text-card">
+        {t("deck.hifi")}
+      </span>
+    </span>
+  );
+}
 
 export function Legend({ text }: { text: string }) {
   return (

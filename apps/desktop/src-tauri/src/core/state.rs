@@ -141,6 +141,8 @@ pub struct Recording {
     pub entry_id: String,
     /// When it began, in milliseconds since 1970, for the running counter.
     pub started_at_ms: f64,
+    /// In the Hi-Fi quality. A recording keeps the one it began with.
+    pub hifi: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -202,6 +204,8 @@ pub struct Prefs {
     pub show_in_dock: bool,
     /// `None` is the system's microphone. Its name is kept for when it is not connected.
     pub microphone: Option<Microphone>,
+    /// Records in the Hi-Fi quality instead of the voice one, until it is switched off.
+    pub hifi: bool,
     /// Days of recordings kept ready to play; `None` keeps all.
     pub cache_days: Option<u32>,
     /// The global hotkey, as the shortcut plugin writes it; `None` until one is chosen.
@@ -216,6 +220,7 @@ impl Default for Prefs {
             show_in_menu_bar: true,
             show_in_dock: true,
             microphone: None,
+            hifi: false,
             cache_days: Some(diary_sync::rules::CACHE_WINDOW_DAYS),
             hotkey: None,
             last_server: String::new(),

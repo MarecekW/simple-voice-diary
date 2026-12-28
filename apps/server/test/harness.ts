@@ -139,6 +139,8 @@ export async function createTestApp(
     { clock, disk, autoRunJobs: false, logStream: options.logStream },
   );
   await app.listen(0, "127.0.0.1");
+  // On a busy machine an idle connection could be closed just as the next request goes out on it.
+  app.getHttpServer().keepAliveTimeout = 0;
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
   const check = contractChecker(buildStrictOpenApiDocument(app) as unknown as Json);
 

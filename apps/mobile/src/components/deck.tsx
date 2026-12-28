@@ -36,6 +36,7 @@ import {
   KEYS_TOP,
   Lamp,
   Legend,
+  HifiBadge,
   REC,
   REC_BOTTOM,
 } from "~/components/deck-parts";
@@ -65,6 +66,7 @@ import {
   subscribeRecord,
   type RecordHint,
 } from "~/lib/record-controller";
+import { setRecordQuality, useRecordQuality } from "~/lib/record-quality";
 import { prepare, release } from "~/lib/recorder";
 import { RADIUS, usePalette } from "~/lib/theme";
 
@@ -272,6 +274,7 @@ export function Deck({
   /** The key is down or locked. Sound is only being captured once `liveSince` is set. */
   const recording = state.phase !== "idle";
   const live = recording && liveSince !== undefined;
+  const quality = useRecordQuality();
   const holding = state.phase === "holding";
   const locked = state.phase === "locked";
   const playing = playback.status !== "idle";
@@ -289,7 +292,11 @@ export function Deck({
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") void prepare();
       // Only when really in the background: a dialog or the notification shade is "inactive".
-      else if (next === "background") void release();
+      else if (next === "background")
+        void release().then(() => {
+          // Back already, before it was let go of.
+          if (AppState.currentState === "active") void prepare();
+        });
     });
     return () => sub.remove();
   }, []);
@@ -374,7 +381,11 @@ export function Deck({
             <PlayCounter />
           </View>
           <View className="h-4 flex-row items-center gap-2">
-            <PlaySegments color={lamp.color} />
+            {/* The badge takes its room from the bar, never from a text. */}
+            <View className="flex-1 flex-row items-center">
+              <HifiBadge />
+              <PlaySegments color={lamp.color} />
+            </View>
             <Mono
               {...DISPLAY_TEXT}
               className="w-12 text-right text-caption text-muted"
@@ -430,14 +441,9 @@ export function Deck({
           />
         </View>
 
-        {/* More: a sheet over the lower half of the screen. Its settings and actions are
+        {/* More: a sheet as tall as what is on it. Its settings and actions are
             large, named, and always in the same place. */}
-        <Sheet
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          title={t("deck.more")}
-          height="50%"
-        >
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t("deck.more")}>
           {/* Settings, not actions: each is ticked or not, and the sheet stays open. */}
           <View className="rounded-block border border-border bg-surface">
             <Toggle label={t("deck.autoplay")} on={playback.autoplay} onChange={setAutoplay} />
@@ -446,8 +452,15 @@ export function Deck({
               label={t("deck.autoplayDays")}
               on={playback.autoplay && playback.autoplayDays}
               disabled={!playback.autoplay}
-              last
               onChange={setAutoplayDays}
+            />
+            <Toggle
+              label={t("deck.recordHifi")}
+              on={quality === "hifi"}
+              // A recording keeps the quality it began with.
+              disabled={recording}
+              last
+              onChange={(on) => setRecordQuality(on ? "hifi" : "voice")}
             />
           </View>
 
@@ -546,7 +559,7 @@ function SheetAction({
     >
       {({ pressed }) => (
         <View
-          className="h-24 items-center justify-center gap-2 px-2"
+          className="min-h-24 grow items-center justify-center gap-2 px-2 py-3"
           style={colors === undefined ? undefined : hardSurface(colors, pressed)}
         >
           <Icon size={26} color={color} />

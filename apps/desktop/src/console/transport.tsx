@@ -22,6 +22,7 @@ import { useNow } from "../lib/dates";
 import { formatRate } from "../lib/format";
 import { useFound } from "../lib/search";
 import { useStore } from "../lib/store";
+import { core } from "../lib/ipc";
 import { playback, player } from "../player/state";
 import { menuHeight } from "../ui/chrome";
 import { Key } from "../ui/kit";
@@ -112,7 +113,8 @@ export function Transport() {
  */
 export function Speeds() {
   const { t } = useTranslation();
-  const recording = useAppState((s) => s.recording !== null);
+  const recording = useAppState((s) => s.recording !== null || s.starting);
+  const hifi = useAppState((s) => s.prefs.hifi);
   const { entries } = useDiary();
   const state = useStore(player, (s) => ({
     rate: s.rate,
@@ -140,6 +142,15 @@ export function Speeds() {
         tone: state.autoplay && state.autoplayDays ? ("ok" as const) : ("plain" as const),
         isOff: !state.autoplay,
         run: () => playback.setAutoplayDays(!state.autoplayDays),
+      },
+      {
+        id: "hifi",
+        label: t("deck.recordHifi"),
+        icon: tick(hifi),
+        tone: hifi ? ("ok" as const) : ("plain" as const),
+        // A recording keeps the quality it began with.
+        isOff: recording,
+        run: () => void core.chooseHifi(!hifi),
       },
       {
         id: "nextDay",

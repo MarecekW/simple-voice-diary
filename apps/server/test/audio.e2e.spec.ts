@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { JobRunner } from "../src/jobs/job-runner.js";
-import { adts, flacSilence, sha256, truncate, wav } from "./audio-fixtures.js";
+import { adts, asAdts, flacSilence, hifiAdts, sha256, truncate, wav } from "./audio-fixtures.js";
 import {
   addMember,
   createEntry,
@@ -89,6 +89,16 @@ describe("audio", () => {
     });
   });
 
+  it("stores the Hi-Fi quality as it was recorded, without encoding it again", async () => {
+    const recorded = hifiAdts(5);
+    expect((recorded.length * 8) / 5000).toBeGreaterThan(170);
+    await upload(id(1), recorded);
+    await runJobs();
+    expect((await entry(id(1))).audioStatus).toBe("ready");
+    const stored = readFileSync(join(t.dataDir, "audio", me.me.user.id, id(1), "audio.m4a"));
+    expect(sha256(asAdts(new Uint8Array(stored)))).toBe(sha256(recorded));
+  });
+
   it("serves the stored audio, whole and by byte range, and verifies against the reported hash", async () => {
     await upload(id(1), FIVE);
     await runJobs();
@@ -150,6 +160,19 @@ describe("audio", () => {
   it("keeps what a crash left: a file cut mid-frame becomes clean audio of the surviving length", async () => {
     const cut = truncate(FIVE, 0.6);
     await upload(id(1), cut, { durationMs: 3000 });
+    await runJobs();
+    const ready = await entry(id(1));
+    expect(ready.audioStatus).toBe("ready");
+    expect(ready.audioDurationMs).toBeGreaterThan(2800);
+    expect(ready.audioDurationMs).toBeLessThan(3200);
+  });
+
+  it("keeps what a crash left inside a frame's header, which ffmpeg complains about", async () => {
+    // Each ADTS header says how long its frame is, in 13 bits.
+    const view = new DataView(FIVE.buffer, FIVE.byteOffset, FIVE.byteLength);
+    let frame = 0;
+    while (frame < FIVE.length * 0.6) frame += (view.getUint32(frame + 3) >>> 13) & 0x1fff;
+    await upload(id(1), FIVE.slice(0, frame + 3), { durationMs: 3000 });
     await runJobs();
     const ready = await entry(id(1));
     expect(ready.audioStatus).toBe("ready");
@@ -268,7 +291,7 @@ describe("audio", () => {
     });
 
     it("refuses a recording the device says is much longer, before reading it", async () => {
-      // A tenth over is let through: a recovered recording's length is guessed from its size.
+      // A tenth over is let through: a recovered recording's length is an estimate.
       const res = await upload(id(1), FIVE, { durationMs: 3301 });
       expect(res.status).toBe(413);
       expect(res.body.code).toBe("audio.too_long");

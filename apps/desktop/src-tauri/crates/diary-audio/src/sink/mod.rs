@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use crate::Quality;
+
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
@@ -29,17 +31,18 @@ pub trait AdtsSink: Send {
 }
 
 /// Creates (or replaces) `path` and returns the system's encoder writing to it.
-pub fn open(path: &Path) -> Result<Box<dyn AdtsSink>, SinkError> {
+pub fn open(path: &Path, quality: Quality) -> Result<Box<dyn AdtsSink>, SinkError> {
     #[cfg(target_os = "macos")]
-    return macos::ExtAudioFileSink::create(path).map(|sink| Box::new(sink) as Box<dyn AdtsSink>);
+    return macos::ExtAudioFileSink::create(path, quality)
+        .map(|sink| Box::new(sink) as Box<dyn AdtsSink>);
     #[cfg(target_os = "linux")]
-    return linux::GstSink::create(path).map(|sink| Box::new(sink) as Box<dyn AdtsSink>);
+    return linux::GstSink::create(path, quality).map(|sink| Box::new(sink) as Box<dyn AdtsSink>);
     #[cfg(target_os = "windows")]
-    return windows::MediaFoundationSink::create(path)
+    return windows::MediaFoundationSink::create(path, quality)
         .map(|sink| Box::new(sink) as Box<dyn AdtsSink>);
     #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
-        let _ = path;
+        let _ = (path, quality);
         Err(SinkError("no AAC encoder on this system yet".into()))
     }
 }

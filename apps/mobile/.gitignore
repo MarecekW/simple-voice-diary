@@ -2,6 +2,7 @@
 dist/
 /android/
 /ios/
+modules/*/android/build/
 .kotlin/
 expo-env.d.ts
 *.apk

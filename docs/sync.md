@@ -76,7 +76,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 `PUT /api/v1/entries/:id/audio`: a streamed body (`audio/*` or `application/octet-stream`, else `415 audio.unsupported_type`) with `X-Content-SHA256` and `X-Duration-Ms`.
 
 - Streamed to a unique `/data/uploads/<entryId>.<requestId>.part` while hashing and enforcing `MAX_UPLOAD_MB` (`413 audio.too_large`, from `Content-Length` and while reading). The JSON body parser never sees it; the server waits up to an hour for one request, for slow links.
-- An `X-Duration-Ms` more than a tenth over 8 hours is refused before reading (`413 audio.too_long`): a recovered recording's length is guessed from its size and runs a few percent high.
+- An `X-Duration-Ms` more than a tenth over 8 hours is refused before reading (`413 audio.too_long`): a recovered recording's length is an estimate, which may run high.
 - Hash mismatch → `422 audio.hash_mismatch` (the client sends it again). The same content already accepted → `200`. Different content once audio exists → `409 audio.exists`; after a failed conversion any upload is accepted and converted again. A full disk → `507 storage.full`. A dropped connection records nothing.
 - Audio for an entry in the trash is still accepted: never lose a recording.
 - The accepted upload is renamed to a content-addressed file (`<entryId>/upload-<sha>.aac`) before it is recorded, so concurrent uploads with different content can never leave the wrong file. Then `audio_status = processing`, a `media` job is queued, a change is logged, and the answer is `{ entry }`.

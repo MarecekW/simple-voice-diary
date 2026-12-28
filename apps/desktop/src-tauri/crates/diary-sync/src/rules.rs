@@ -218,6 +218,8 @@ pub struct CaptureFileInfo {
     pub entry_id: String,
     /// In bytes.
     pub size: u64,
+    /// When the file was last written, ms since the epoch, if the file system says.
+    pub modified_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -245,17 +247,28 @@ pub struct RecoveryInput<'a> {
     pub markers: &'a [CaptureMarker],
     /// The account that is signed in.
     pub owner: &'a str,
-    /// Ids of this account's entries.
-    pub entry_ids: &'a HashSet<String>,
+    /// When each of this account's entries was recorded, by its id.
+    pub entries: &'a HashMap<String, String>,
     /// Ids of this account's entries that have an audio record.
     pub audio_ids: &'a HashSet<String>,
     /// Files in use right now: a recorder being prepared, prepared, or recording.
     pub busy: &'a HashSet<String>,
 }
 
-/// 64 kbps is eight bytes a millisecond. Only an estimate; the server measures the real length.
-fn estimate_ms(size: u64) -> i64 {
-    (size as f64 / 8.0).round() as i64
+/// The longest recording a server takes: it refuses one said to be much longer.
+const LONGEST_MS: i64 = 8 * 60 * 60 * 1000;
+
+/// How long a recording is, from its start to its file's last write. Only an estimate; the
+/// server measures the real length. The size says less, since the bit rate depends on the
+/// quality, the encoder and the sound: it is asked, as 64 kbps (eight bytes a millisecond),
+/// only when the times make no sense (a clock that was changed).
+fn estimate_ms(file: &CaptureFileInfo, started_at: &str) -> i64 {
+    let by_time = file
+        .modified_at
+        .zip(instant_ms(started_at))
+        .map(|(end, start)| end - start)
+        .filter(|ms| (1..=LONGEST_MS).contains(ms));
+    by_time.unwrap_or_else(|| ((file.size as f64 / 8.0).round() as i64).min(LONGEST_MS))
 }
 
 pub fn plan_recovery(input: &RecoveryInput) -> Vec<RecoveryStep> {
@@ -282,11 +295,11 @@ pub fn plan_recovery(input: &RecoveryInput) -> Vec<RecoveryStep> {
                     entry_id: file.entry_id.clone(),
                 });
             }
-        } else if input.entry_ids.contains(&file.entry_id) {
+        } else if let Some(recorded_at) = input.entries.get(&file.entry_id) {
             if !input.audio_ids.contains(&file.entry_id) {
                 steps.push(RecoveryStep::FinishAudio {
                     entry_id: file.entry_id.clone(),
-                    estimated_ms: estimate_ms(file.size),
+                    estimated_ms: estimate_ms(file, recorded_at),
                 });
             }
             if marker.is_some() {
@@ -300,7 +313,7 @@ pub fn plan_recovery(input: &RecoveryInput) -> Vec<RecoveryStep> {
             // on this computer has not uploaded yet.
             steps.push(RecoveryStep::Adopt {
                 marker: (*marker).clone(),
-                estimated_ms: estimate_ms(file.size),
+                estimated_ms: estimate_ms(file, &marker.started_at),
             });
         }
     }

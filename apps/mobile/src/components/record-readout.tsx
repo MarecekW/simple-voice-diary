@@ -7,7 +7,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { Lamp } from "~/components/deck-parts";
+import { Lamp, HifiBadge } from "~/components/deck-parts";
 import { Mono } from "~/components/ui/text";
 import { level } from "~/lib/recorder";
 import { usePalette } from "~/lib/theme";
@@ -61,6 +61,7 @@ export function RecordReadout({
     <>
       <View className="flex-row items-center justify-between">
         <Lamp color={lamp.color} word={lamp.word} />
+        <HifiBadge />
         <View
           className="flex-row"
           accessible

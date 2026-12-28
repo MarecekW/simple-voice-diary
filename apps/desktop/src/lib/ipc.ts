@@ -40,6 +40,7 @@ export const core = {
   microphones: () => invoke<Microphone[]>("microphones"),
   chooseMicrophone: (microphone: Microphone | null) =>
     invoke<undefined>("choose_microphone", { microphone }),
+  chooseHifi: (on: boolean) => invoke<undefined>("choose_hifi", { on }),
   chooseCache: (days: number | null) => invoke<undefined>("choose_cache", { days }),
   removeOlderCopies: () => invoke<undefined>("remove_older_copies"),
   prepareAudio: (entryId: string) => invoke<string | null>("prepare_audio", { entryId }),

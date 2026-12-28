@@ -34,7 +34,7 @@ const tone = (seconds: number, hz: number): string[] => [
   `sine=frequency=${hz}:duration=${seconds},volume=2`,
 ];
 
-/** Crash-safe capture format: ADTS AAC, mono, 48 kHz, 64 kbps. */
+/** Crash-safe capture format: ADTS AAC, mono, 48 kHz, 64 kbps (the voice quality). */
 export const adts = (seconds: number, hz = 440): Uint8Array =>
   generate("a.aac", [
     ...tone(seconds, hz),
@@ -49,6 +49,35 @@ export const adts = (seconds: number, hz = 440): Uint8Array =>
     "-f",
     "adts",
   ]);
+
+/** The same in the Hi-Fi quality: noise, which uses the 192 kbps it is allowed. */
+export const hifiAdts = (seconds: number): Uint8Array =>
+  generate("a.aac", [
+    "-f",
+    "lavfi",
+    "-i",
+    `anoisesrc=d=${seconds}:c=pink:r=48000:a=0.5`,
+    "-ac",
+    "1",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-f",
+    "adts",
+  ]);
+
+/** The encoded audio of a stored file, framed as ADTS again and not encoded again. */
+export function asAdts(stored: Uint8Array): Uint8Array {
+  const dir = mkdtempSync(join(tmpdir(), "svd-fixture-"));
+  try {
+    const file = join(dir, "stored.m4a");
+    writeFileSync(file, stored);
+    return generate("a.aac", ["-i", file, "-c:a", "copy", "-f", "adts"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 /** Something another client might send: stereo 44.1 kHz WAV. */
 export const wav = (seconds: number): Uint8Array =>

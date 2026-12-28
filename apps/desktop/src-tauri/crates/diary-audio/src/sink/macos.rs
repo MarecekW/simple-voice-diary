@@ -19,9 +19,14 @@ use objc2_core_audio_types::{
 use objc2_core_foundation::CFURL;
 
 use super::{AdtsSink, SinkError};
-use crate::FILE_RATE;
+use crate::{FILE_RATE, Quality};
 
-const BIT_RATE: u32 = 64_000;
+fn bit_rate(quality: Quality) -> u32 {
+    match quality {
+        Quality::Voice => 64_000,
+        Quality::HiFi => 192_000,
+    }
+}
 
 pub struct ExtAudioFileSink {
     file: ExtAudioFileRef,
@@ -39,7 +44,7 @@ fn check(status: i32, what: &str) -> Result<(), SinkError> {
 }
 
 impl ExtAudioFileSink {
-    pub fn create(path: &Path) -> Result<Self, SinkError> {
+    pub fn create(path: &Path, quality: Quality) -> Result<Self, SinkError> {
         let url = CFURL::from_file_path(path).ok_or_else(|| SinkError("bad path".into()))?;
         let mut aac = AudioStreamBasicDescription {
             mSampleRate: f64::from(FILE_RATE),
@@ -101,7 +106,7 @@ impl ExtAudioFileSink {
                 ),
                 "find the encoder",
             )?;
-            let mut rate = BIT_RATE;
+            let mut rate = bit_rate(quality);
             check(
                 AudioConverterSetProperty(
                     converter,

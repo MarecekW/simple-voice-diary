@@ -105,9 +105,9 @@ export class AudioController {
       );
     const length = Number(req.headers["content-length"] ?? 0);
     // The apps stop recording before the limit; only another client can claim more. A
-    // recording recovered after a crash has its length guessed from the file's size, which
-    // runs a few percent high: a tenth more is let through, and the media job measures the
-    // audio itself and refuses one that really is longer.
+    // recording recovered after a crash has its length estimated, which may run high: a
+    // tenth more is let through, and the media job measures the audio itself and refuses one
+    // that really is longer.
     if (durationMs > this.config.maxRecordingSeconds * 1000 * 1.1) {
       req.resume();
       throw new ApiError(

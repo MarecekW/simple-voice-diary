@@ -209,7 +209,7 @@ fn recovery_plans_follow_the_shared_cases() {
         #[serde(default)]
         markers: Vec<CaptureMarker>,
         #[serde(default)]
-        entry_ids: HashSet<String>,
+        entries: HashMap<String, String>,
         #[serde(default)]
         audio_ids: HashSet<String>,
         #[serde(default)]
@@ -228,7 +228,7 @@ fn recovery_plans_follow_the_shared_cases() {
             files: &case.files,
             markers: &case.markers,
             owner: &file.owner,
-            entry_ids: &case.entry_ids,
+            entries: &case.entries,
             audio_ids: &case.audio_ids,
             busy: &case.busy,
         });

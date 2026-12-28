@@ -1,6 +1,10 @@
 // What the deck's pieces share: the keys' sizes, the legend under a key, the display's lamp.
-import { Mono } from "~/components/ui/text";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from "react-native-reanimated";
+
+import { Mono } from "~/components/ui/text";
+import { useRecordQuality } from "~/lib/record-quality";
 
 export const KEY = { width: 52, height: 44 };
 export const REC = { width: 64, height: 44 };
@@ -20,6 +24,43 @@ export function Legend({ children }: { children: string }) {
     <Mono {...DISPLAY_TEXT} className="text-[9px] font-mono-medium uppercase text-muted">
       {children}
     </Mono>
+  );
+}
+
+/** The badge and the gap after it. */
+const BADGE = 40;
+const BADGE_ROOM = BADGE + 8;
+
+/**
+ * HI-FI, while the Hi-Fi quality is on: a plate with the letters cut out of it, as on the face
+ * of a stereo. It says what records now, or what will. Off, it takes no room.
+ */
+export function HifiBadge() {
+  const { t } = useTranslation();
+  const on = useRecordQuality() === "hifi";
+  const shown = useDerivedValue(() => withTiming(on ? 1 : 0, { duration: 200 }), [on]);
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    width: shown.get() * BADGE_ROOM,
+  }));
+  return (
+    <Animated.View
+      className="overflow-hidden"
+      style={style}
+      accessibilityElementsHidden={!on}
+      importantForAccessibility={on ? "auto" : "no-hide-descendants"}
+    >
+      <View className="h-4 items-center justify-center rounded-sm bg-ink" style={{ width: BADGE }}>
+        <Mono
+          {...DISPLAY_TEXT}
+          className="font-mono-medium text-[10px] uppercase text-card"
+          style={{ letterSpacing: 0.8, lineHeight: 14 }}
+          numberOfLines={1}
+        >
+          {t("deck.hifi")}
+        </Mono>
+      </View>
+    </Animated.View>
   );
 }
 

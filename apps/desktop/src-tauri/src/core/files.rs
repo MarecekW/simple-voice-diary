@@ -132,6 +132,13 @@ pub fn size(path: &Path) -> u64 {
     std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)
 }
 
+/// When a file was last written, in ms since the epoch.
+pub fn modified_ms(path: &Path) -> Option<i64> {
+    let at = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+    let since = at.duration_since(std::time::UNIX_EPOCH).ok()?;
+    i64::try_from(since.as_millis()).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -4,4 +4,8 @@ export type Recording = { entryId: string,
 /**
  * When it began, in milliseconds since 1970, for the running counter.
  */
-startedAtMs: number, };
+startedAtMs: number, 
+/**
+ * In the Hi-Fi quality. A recording keeps the one it began with.
+ */
+hifi: boolean, };

@@ -17,10 +17,10 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{DeviceId, ErrorKind, FromSample, SampleFormat, SizedSample, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 
-use crate::FILE_RATE;
 use crate::convert::ToFileRate;
 use crate::level::Meter;
-use crate::sink::{self, AdtsSink};
+use crate::sink::{self, AdtsSink, SinkError};
+use crate::{FILE_RATE, Quality};
 
 /// After this many restarts in a row the recording is closed and kept as it is.
 const MAX_RESTARTS: u32 = 5;
@@ -128,6 +128,7 @@ impl Recorder {
     pub fn start(
         &self,
         path: &Path,
+        quality: Quality,
         on_ended: impl FnOnce() + Send + 'static,
     ) -> Result<(), StartError> {
         if !crate::permission::granted() {
@@ -151,7 +152,13 @@ impl Recorder {
         let path = path.to_owned();
         let supervisor = std::thread::Builder::new()
             .name("recorder".into())
-            .spawn(move || supervise(chosen, &path, shared, events, control_rx, started, on_ended))
+            .spawn(move || {
+                // Opened on this thread, which the recorder owns: an encoder that needs its
+                // thread set up a certain way (COM on Windows) never depends on whoever
+                // called `start`.
+                let out = sink::open(&path, quality);
+                supervise(chosen, out, shared, events, control_rx, started, on_ended);
+            })
             .map_err(|e| StartError::Failed(e.to_string()))?;
         match started_rx.recv() {
             Ok(Ok(())) => {
@@ -315,16 +322,14 @@ where
 
 fn supervise(
     chosen: Option<String>,
-    path: &Path,
+    out: Result<Box<dyn AdtsSink>, SinkError>,
     shared: Arc<Shared>,
     events: Sender<Control>,
     control: Receiver<Control>,
     started: Sender<Result<(), StartError>>,
     on_ended: impl FnOnce(),
 ) {
-    // Opened on this thread, which the recorder owns: an encoder that needs its thread set up
-    // a certain way (COM on Windows) never depends on whoever called `start`.
-    let out = match sink::open(path) {
+    let out = match out {
         Ok(out) => out,
         Err(e) => {
             let _ = started.send(Err(StartError::Failed(e.0)));
@@ -500,7 +505,7 @@ mod tests {
     #[test]
     fn a_new_input_at_another_rate_continues_the_same_file() {
         let path = std::env::temp_dir().join(format!("recorder-{}.aac", std::process::id()));
-        let out = sink::open(&path).unwrap();
+        let out = sink::open(&path, Quality::Voice).unwrap();
         let shared = Shared::default();
         *lock(&shared.meter) = Some(Meter::new(FILE_RATE));
         let (to_writer, messages) = mpsc::channel();
@@ -568,7 +573,7 @@ mod tests {
         eprintln!("microphones: {:?}", microphones());
         let path = std::env::temp_dir().join("recorder-live.aac");
         let recorder = Recorder::new();
-        recorder.start(&path, || {}).unwrap();
+        recorder.start(&path, Quality::Voice, || {}).unwrap();
         std::thread::sleep(Duration::from_secs(2));
         eprintln!("level {}", recorder.level());
         let seconds = recorder.stop();

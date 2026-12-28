@@ -2,10 +2,11 @@
 //! records until let go; a recording under one second saves nothing; the marker is written before
 //! the microphone opens.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use diary_audio::Quality;
 use diary_sync::rules::{
     CaptureFileInfo, CaptureMarker, RecoveryInput, RecoveryStep, plan_recovery,
 };
@@ -13,11 +14,11 @@ use diary_sync::{LocalAction, NewEntry};
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::files::{Files, size};
+use super::files::{Files, modified_ms, size};
 use super::state::{Hint, Recording};
 use super::{Core, lock, util};
 
-/// One minute of audio at 64 kbps, with room to spare. Below this, recording is refused.
+/// A minute of audio in either quality, with room to spare. Below this, recording is refused.
 const MIN_FREE_BYTES: u64 = 2 * 1024 * 1024;
 /// A recording shorter than this is a slip, not an entry.
 const MIN_SECONDS: f64 = 1.0;
@@ -138,7 +139,9 @@ impl Core {
         }
         let path = self.files.capture(&marker.entry_id);
         let weak = Arc::downgrade(self);
-        let started = self.recorder.start(&path, move || {
+        let hifi = self.prefs().hifi;
+        let quality = if hifi { Quality::HiFi } else { Quality::Voice };
+        let started = self.recorder.start(&path, quality, move || {
             if let Some(core) = weak.upgrade() {
                 core.recording_ended_by_itself();
             }
@@ -164,6 +167,7 @@ impl Core {
             state.recording = Some(Recording {
                 entry_id: entry_id.clone(),
                 started_at_ms: util::now_ms(),
+                hifi,
             });
         });
         self.watch_capture(entry_id, &session.limits);
@@ -361,6 +365,7 @@ impl Core {
             .map(|(entry_id, path)| CaptureFileInfo {
                 entry_id,
                 size: size(&path),
+                modified_at: modified_ms(&path),
             })
             .collect();
         let markers = self.files.markers();
@@ -369,14 +374,18 @@ impl Core {
             .iter()
             .map(|(marker, _)| marker.entry_id.clone())
             .collect();
-        let entry_ids: HashSet<String> = local.entries.iter().map(|e| e.id.clone()).collect();
+        let entries: HashMap<String, String> = local
+            .entries
+            .iter()
+            .map(|e| (e.id.clone(), e.recorded_at.clone()))
+            .collect();
         let audio_ids: HashSet<String> = local.audio.iter().map(|a| a.entry_id.clone()).collect();
         let owner = session.database_key();
         let steps = plan_recovery(&RecoveryInput {
             files: &files,
             markers: &markers,
             owner: &owner,
-            entry_ids: &entry_ids,
+            entries: &entries,
             audio_ids: &audio_ids,
             busy: &busy,
         });
