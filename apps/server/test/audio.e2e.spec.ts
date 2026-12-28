@@ -167,6 +167,19 @@ describe("audio", () => {
     expect(ready.audioDurationMs).toBeLessThan(3200);
   });
 
+  it("keeps what a crash left inside a frame's header, which ffmpeg complains about", async () => {
+    // Each ADTS header says how long its frame is, in 13 bits.
+    const view = new DataView(FIVE.buffer, FIVE.byteOffset, FIVE.byteLength);
+    let frame = 0;
+    while (frame < FIVE.length * 0.6) frame += (view.getUint32(frame + 3) >>> 13) & 0x1fff;
+    await upload(id(1), FIVE.slice(0, frame + 3), { durationMs: 3000 });
+    await runJobs();
+    const ready = await entry(id(1));
+    expect(ready.audioStatus).toBe("ready");
+    expect(ready.audioDurationMs).toBeGreaterThan(2800);
+    expect(ready.audioDurationMs).toBeLessThan(3200);
+  });
+
   it("re-encodes other formats to the standard one", async () => {
     await upload(id(1), wav(2), { durationMs: 2000 });
     await runJobs();

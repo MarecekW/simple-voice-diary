@@ -82,20 +82,33 @@ fn encodes_adts_the_server_can_read(quality: Quality) {
     let fields = String::from_utf8_lossy(&probe.stdout).trim().to_owned();
     assert!(fields.starts_with("aac,48000,1"), "stream {fields}");
 
-    // Cut mid-frame, as a crash leaves it: everything before the cut decodes cleanly.
-    let cut = dir.join("cut.aac");
-    std::fs::write(&cut, &head[..head.len() * 2 / 3 + 5]).unwrap();
-    let (kept, errors) = decode(&cut);
-    assert!(
-        errors.is_empty(),
-        "a cut file decodes without errors: {errors}"
-    );
-    assert!(kept.len() as f32 / FILE_RATE as f32 > 1.8);
-    assert!(
-        (pitch(&kept) - 1000.0).abs() <= 2.0,
-        "a cut file plays at its own speed: pitch {}",
-        pitch(&kept)
-    );
+    // Cut inside a frame, or inside its header, as a crash leaves it: everything before the
+    // frame is kept.
+    let length_at = |frame: usize| {
+        (usize::from(head[frame + 3] & 3) << 11)
+            | (usize::from(head[frame + 4]) << 3)
+            | usize::from(head[frame + 5] >> 5)
+    };
+    let mut frame = 0;
+    while frame < head.len() * 2 / 3 {
+        frame += length_at(frame);
+    }
+    for into in [3, length_at(frame) / 2] {
+        let cut = dir.join("cut.aac");
+        std::fs::write(&cut, &head[..frame + into]).unwrap();
+        let (kept, errors) = decode(&cut);
+        // Part of a header is no frame, and ffmpeg says so; it keeps the rest all the same.
+        assert!(
+            errors.is_empty() || (into == 3 && errors.contains("Error during demuxing")),
+            "cut {into} bytes into a frame: {errors}"
+        );
+        assert!(kept.len() as f32 / FILE_RATE as f32 > 1.8);
+        assert!(
+            (pitch(&kept) - 1000.0).abs() <= 2.0,
+            "a cut file plays at its own speed: pitch {}",
+            pitch(&kept)
+        );
+    }
 
     std::fs::remove_dir_all(&dir).unwrap();
 }
