@@ -105,13 +105,18 @@ describe("the record key and the recorder", () => {
     expect(controller.getRecordSnapshot().liveSince).toBeUndefined();
   });
 
-  it("says so when the microphone came on too late, also right after a saved recording", async () => {
+  it.each([
+    ["saved", 0, 1500],
+    ["tooShort", 0, 200],
+    ["cancelled", -100, 1500],
+  ])("says so when the microphone came on too late, right after %s", async (before, dx, ms) => {
     controller.keyDown();
     await settle();
-    vi.advanceTimersByTime(1500);
+    vi.advanceTimersByTime(ms);
+    controller.keyMove(dx, 0);
     controller.keyUp(true);
     await settle();
-    expect(controller.getRecordSnapshot().hint).toBe("saved");
+    expect(controller.getRecordSnapshot().hint).toBe(before);
     let started: (value: string) => void = () => undefined;
     recorder.begin.mockImplementationOnce(
       () => new Promise<string>((resolve) => (started = resolve)),

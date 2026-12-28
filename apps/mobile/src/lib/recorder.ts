@@ -161,6 +161,9 @@ export function onRecordingEnded(listener: (saved: boolean) => void): () => void
   return () => endedListeners.delete(listener);
 }
 
+/** A recording that ended by itself and is still being saved: whether it became an entry. */
+let ending: Promise<boolean> | undefined;
+
 /** The limit the running recording was started with. */
 let longestMs = 0;
 /**
@@ -172,7 +175,7 @@ const lengthNow = (marker: Marker): number =>
   Math.min(Math.max(0, Date.now() - Date.parse(marker.startedAt)), longestMs);
 
 /** The recorder stopped by itself, or failed. Whatever it captured is kept: what is in the file decides whether there is an entry. */
-async function endedByItself(): Promise<void> {
+async function endedByItself(): Promise<boolean> {
   const marker = live;
   live = undefined;
   const durationMs = marker === undefined ? 0 : lengthNow(marker);
@@ -181,7 +184,7 @@ async function endedByItself(): Promise<void> {
   } catch {
     // it was already down
   }
-  if (marker === undefined) return; // we stopped it ourselves; `finish` is dealing with it
+  if (marker === undefined) return false; // we stopped it ourselves; `finish` is dealing with it
   let saved = false;
   try {
     saved = await saveCapture(marker, durationMs);
@@ -189,7 +192,9 @@ async function endedByItself(): Promise<void> {
     // The file and its marker stay; the next launch recovers the recording.
   }
   for (const listener of endedListeners) listener(saved);
+  ending = undefined;
   void prepare();
+  return saved;
 }
 
 /** Gets a recorder ready so that a press starts recording without delay. Safe to call often. Never throws. */
@@ -220,7 +225,7 @@ export function prepare(): Promise<void> {
           // recorder that has been stopped is the echo of that stop: it is no longer
           // `recorder`, and is not listened to.
           if (recorder !== made || live === undefined) return;
-          void endedByItself();
+          ending = endedByItself();
         });
       }
       const mine = recorder;
@@ -377,7 +382,7 @@ function watchCapture(made: AudioRecorder, since: number): void {
     // recorder, which may have stopped while the bookkeeping says otherwise.
     if (!made.isRecording || !status.isRecording || behind > CAPTURE_GAP_MS) {
       clearInterval(timer);
-      void endedByItself();
+      ending = endedByItself();
     }
   }, CAPTURE_WATCH_MS);
 }
@@ -410,7 +415,11 @@ export type Finished =
  */
 export async function finish(how: "save" | "discard"): Promise<Finished> {
   const marker = live;
-  if (marker === undefined) return "none";
+  if (marker === undefined) {
+    // It ended by itself just before: that is what became of it, once it is saved.
+    if (ending !== undefined) return (await ending) ? "saved" : "empty";
+    return "none";
+  }
   live = undefined;
   const durationMs = lengthNow(marker);
   try {

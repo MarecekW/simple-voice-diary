@@ -103,9 +103,10 @@ async function perform(effect: RecordEffect): Promise<void> {
     // it ends is decided by what the press becomes.
     interruptedPlayback = playsOn();
     if (interruptedPlayback) pausePlayback();
-    // What the last recording left on the display is over, so that a press which comes to
-    // nothing says so itself. A failure stays: this press may be over before it is seen.
-    if (snapshot.hint === "saved" || snapshot.hint === "endedSaved") set({ hint: "hint" });
+    // What the last press left on the display is over, so that one which comes to nothing
+    // says so itself. A failure stays: this press may be over before it is seen.
+    if (!["failed", "permissionDenied", "lowStorage"].includes(snapshot.hint))
+      set({ hint: "hint" });
     const result = await begin();
     if (result === "started") {
       if (snapshot.state.phase === "idle") {

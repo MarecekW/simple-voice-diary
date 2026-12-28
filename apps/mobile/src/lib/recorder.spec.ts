@@ -84,9 +84,11 @@ vi.mock("~/lib/engine/audio-files", () => ({
   sha256OfFile: async () => "hash",
   setDiaryAudioMode: async () => undefined,
 }));
+const LIMITS = { maxUploadMb: 200, maxRecordingSeconds: 28_800 };
+let limits = LIMITS;
 vi.mock("~/lib/session", () => ({
   databaseKey: () => "me",
-  getSession: () => ({ maxUploadMb: 200, maxRecordingSeconds: 28_800 }),
+  getSession: () => limits,
 }));
 
 let recorder: typeof RecorderModule;
@@ -98,6 +100,7 @@ beforeEach(async () => {
   held = undefined;
   stored.clear();
   act.mockClear();
+  limits = LIMITS;
   failing = 0;
   app.currentState = "active";
   phone.OS = "android";
@@ -230,5 +233,22 @@ describe("the length of a recording", () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(saved()).toBe(want);
     }
+  });
+
+  it("keeps to the limit it began with, when the server's limit changes meanwhile", async () => {
+    vi.setSystemTime(100_000_000);
+    await recorder.begin();
+    limits = { ...LIMITS, maxRecordingSeconds: 600 };
+    vi.setSystemTime(100_000_000 + 1_200_000);
+    await recorder.finish("save");
+    expect(saved()).toBe(1_200_000);
+  });
+
+  it("answers a stop that comes while one that ended by itself is still being saved", async () => {
+    await recorder.begin();
+    itself();
+    expect(await recorder.finish("save")).toBe("saved");
+    expect(act.mock.calls.filter(([a]) => a.action === "audioRecorded")).toHaveLength(1);
+    expect(await recorder.finish("save")).toBe("none");
   });
 });
