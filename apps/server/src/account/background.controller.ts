@@ -222,6 +222,8 @@ export class BackgroundController implements OnApplicationShutdown {
     const file = join(this.dir(auth.userId), `background-${query.size}.jpg`);
     if (!existsSync(file)) throw new ApiError(404, "not_found", "No background image is set.");
     res.sendFile(file, {
+      // The data folder may lie under one, such as ~/.diary.
+      dotfiles: "allow",
       headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-cache" },
     });
   }

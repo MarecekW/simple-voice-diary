@@ -126,7 +126,8 @@ export async function createTestApp(
   // file): only the first app a file creates decides its level and destination.
   options: { logStream?: DestinationStream } = {},
 ): Promise<TestApp> {
-  const dataDir = mkdtempSync(join(tmpdir(), "svd-e2e-"));
+  // A dot-folder, where people do keep data: a file under one must be served like any other.
+  const dataDir = mkdtempSync(join(tmpdir(), ".svd-e2e-"));
   const clock = new TestClock();
   const config = { ...loadConfig({}), dataDir, logLevel: "warn" as const, ...overrides };
   const disk = new TestDisk(config);

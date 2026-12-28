@@ -272,6 +272,8 @@ export class AudioController {
       });
     }
     res.sendFile(file, {
+      // The data folder may lie under one, such as ~/.diary.
+      dotfiles: "allow",
       headers: {
         "Content-Type": "audio/mp4",
         "Cache-Control": "private, max-age=31536000, immutable",
