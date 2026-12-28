@@ -82,7 +82,7 @@ scripts/         the check, the image check, license and drift checks, versionin
 
 **One error shape.** `ApiError(status, code, message, details?)` and one global filter. Framework errors get a default code by status; anything that is not an `HttpException` is logged and answered `500 internal` with no internals.
 
-**Authentication.** A global guard on every route; routes opt out with `@Public()`. Opaque device tokens (32 random bytes) stored as SHA-256. Passwords use Argon2id through `node:crypto` (OWASP's minimum parameters, PHC strings, constant-time comparison), with no dependency. Hashing happens before a transaction, never inside: better-sqlite3 transactions are synchronous.
+**Authentication.** A global guard on every route; routes opt out with `@Public()`. Opaque device tokens (32 random bytes) stored as SHA-256. Passwords use Argon2id through `node:crypto` (OWASP's minimum parameters, PHC strings, constant-time comparison), with no dependency. A device signed in with `readOnly` is refused every route that is not marked `@AllowReadOnly()` (`403 auth.read_only`), so a new route is closed to it until someone opens it; `test/read-only.e2e.spec.ts` tries every operation in the contract. Hashing happens before a transaction, never inside: better-sqlite3 transactions are synchronous.
 
 **Transactions.** Every write that checks before it writes, or writes more than one row, is one `IMMEDIATE` transaction, which takes the write lock up front. That closes check-then-write races (first registration, last admin, concurrent uploads) and avoids `SQLITE_BUSY` against the `diary` CLI. Reads that must be consistent (pull, export) run in one read transaction.
 
@@ -126,6 +126,7 @@ REST under `/api/v1`; the reference is the OpenAPI document the server serves at
 | `auth.required`                               | 401    | Signed out (revoked, disabled, password reset). Keep local data; ask to sign in.          |
 | `auth.invalid_credentials`                    | 401    | Wrong username or password (or a disabled account: the answer and its timing are equal).  |
 | `auth.password_change_required`               | 403    | Only `me`, `change-password` and `logout` work until the password is changed.             |
+| `auth.read_only`                              | 403    | This device signed in to read only. A temporary password is changed in an app first.      |
 | `auth.wrong_password`                         | 403    | The current password given to `change-password` is wrong.                                 |
 | `auth.forbidden`                              | 403    | Admin only.                                                                               |
 | `not_found`                                   | 404    | No such thing, or it belongs to someone else.                                             |

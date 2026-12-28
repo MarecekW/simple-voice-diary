@@ -16,7 +16,7 @@ import {
 } from "@nestjs/swagger";
 import { type Request, type Response } from "express";
 import { z } from "zod";
-import { Auth, type AuthContext } from "../auth/auth.context.js";
+import { AllowReadOnly, Auth, type AuthContext } from "../auth/auth.context.js";
 import { Authed } from "../auth/auth.decorators.js";
 import { ApiError, ApiErrors } from "../common/api-error.js";
 import { Clock } from "../common/clock.js";
@@ -243,6 +243,7 @@ export class AudioController {
   }
 
   @Get(":id/audio")
+  @AllowReadOnly()
   @ApiOperation({
     operationId: "downloadEntryAudio",
     summary: "The stored .m4a. Supports HTTP Range.",

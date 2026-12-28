@@ -43,6 +43,8 @@ export const devices = sqliteTable(
     clientVersion: text("client_version").notNull(),
     /** SHA-256 of the device token. The token itself is never stored. */
     tokenHash: text("token_hash").notNull().unique(),
+    /** Chosen at sign-in and never changed: this device may only read. */
+    readOnly: integer("read_only", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
     lastSeenAt: text("last_seen_at").notNull(),
     revokedAt: text("revoked_at"),

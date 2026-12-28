@@ -14,7 +14,11 @@ import { type AuthContext } from "./auth.context.js";
 import { type Me, type Session } from "./auth.schemas.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "./password.js";
 
-type DeviceInfo = { deviceName: string; platform: Me["device"]["platform"] };
+type DeviceInfo = {
+  deviceName: string;
+  platform: Me["device"]["platform"];
+  readOnly?: boolean | undefined;
+};
 
 const setupDone = (): ApiError =>
   new ApiError(
@@ -103,6 +107,7 @@ export class AuthService {
         deviceId: session.deviceId,
         platform: input.platform,
         clientVersion,
+        readOnly: input.readOnly ?? false,
       },
       "Signed in",
     );
@@ -128,6 +133,7 @@ export class AuthService {
       platform: info.platform,
       clientVersion,
       tokenHash: sha256(token),
+      readOnly: info.readOnly ?? false,
       createdAt: now,
       lastSeenAt: now,
     });
@@ -135,9 +141,14 @@ export class AuthService {
   }
 
   /** Resolves a token to its user and device, or undefined if it is not valid any more. */
-  authenticate(
-    token: string,
-  ): { context: AuthContext; mustChangePassword: boolean; lastSeenAt: string } | undefined {
+  authenticate(token: string):
+    | {
+        context: AuthContext;
+        mustChangePassword: boolean;
+        readOnly: boolean;
+        lastSeenAt: string;
+      }
+    | undefined {
     const device = this.devices.byTokenHash(sha256(token));
     if (device === undefined || device.revokedAt !== null) return undefined;
     const user = this.users.byId(device.userId);
@@ -145,6 +156,7 @@ export class AuthService {
     return {
       context: { userId: user.id, deviceId: device.id, role: user.role },
       mustChangePassword: user.mustChangePassword,
+      readOnly: device.readOnly,
       lastSeenAt: device.lastSeenAt,
     };
   }

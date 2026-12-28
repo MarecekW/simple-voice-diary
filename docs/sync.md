@@ -8,7 +8,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 
 **users:** `id, username (unique, lower-case), display_name, password_hash (Argon2id), must_change_password, role (admin|member), settings (json: timezone, playback_gap_ms, transition_sounds, loudness_matching, theme, background_version), created_at, updated_at, disabled_at`.
 
-**devices:** `id, user_id, name, platform (android|ios|macos|windows|linux), client_version, token_hash, created_at, last_seen_at, revoked_at`.
+**devices:** `id, user_id, name, platform (android|ios|macos|windows|linux), client_version, token_hash, read_only, created_at, last_seen_at, revoked_at`.
 
 **entries:**
 

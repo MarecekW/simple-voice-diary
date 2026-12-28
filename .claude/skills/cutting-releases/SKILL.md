@@ -36,7 +36,7 @@ Raised only when asked, to the new version:
 
 **iOS is sideloaded:** each release carries an unsigned `.ipa` that iOS users sign with their own Apple ID (Sideloadly, AltStore; README). A `--set-min` leaves them unable to sync until they install the new one: say so in the release notes.
 
-Neither stops recording: an app that may not sync keeps everything on the device, and must sync it after it is updated, from any older version (`CLAUDE.md`, "Nothing recorded is lost to an update"). Raise a minimum only when it is needed; an additive server change needs neither. The script refuses a version below a minimum that is not being set with it.
+Neither stops recording: an app that may not sync keeps everything on the device, and must sync it after it is updated, from any older version (`CLAUDE.md`, "Nothing recorded is lost to an update"). Raise a minimum only when it is needed; an additive server change needs neither. A `--set-min` shuts out every client that sends an older `X-Client-Version`, companions with a read-only sign-in included. The script refuses a version below a minimum that is not being set with it.
 
 ## What CI does
 

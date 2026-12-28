@@ -499,6 +499,10 @@
             ],
             "type": "string"
           },
+          "readOnly": {
+            "description": "Sign in to read only: the token can pull changes, download audio and sign out. Everything else answers 403 auth.read_only.",
+            "type": "boolean"
+          },
           "username": {
             "pattern": "^[a-z0-9][a-z0-9._-]{2,31}$",
             "type": "string"

@@ -72,6 +72,7 @@ JSON lines on stdout (`nestjs-pino`), the level as a word. Read them with `docke
 
 - HTTPS comes from the reverse proxy or `tailscale serve`.
 - Argon2id passwords. Sign-in endpoints are limited to 10 attempts a minute per client address and username, and 60 per address; an unknown user, a wrong password and a disabled account get the same answer in the same time. Disabled users and revoked devices are refused on every request. No cookies, so no CSRF surface.
+- A read-only sign-in (for a plugin in another app) can fetch entries and recordings and sign itself out; the server refuses it everything else.
 - Registration is open only while the server has no users.
 - Strict per-user scoping in one repository layer; e2e tests assert that user A cannot read, write, sync or download anything of user B's (`404`).
 - **JSON bodies only**, up to 512 kB (the largest entry a client can send); a form post is `400 request.invalid`. Audio and images are read as streams by their own routes.

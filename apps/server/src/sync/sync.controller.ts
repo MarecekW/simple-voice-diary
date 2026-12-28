@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { parseSettings, SettingsSchema } from "../account/settings.js";
-import { Auth, type AuthContext } from "../auth/auth.context.js";
+import { AllowReadOnly, Auth, type AuthContext } from "../auth/auth.context.js";
 import { Authed } from "../auth/auth.decorators.js";
 import { ApiError, ApiErrors } from "../common/api-error.js";
 import { DB, readMeta, type Db } from "../db/database.js";
@@ -82,6 +82,7 @@ export class SyncController {
   ) {}
 
   @Get("changes")
+  @AllowReadOnly()
   @ApiOperation({
     operationId: "pullChanges",
     summary:

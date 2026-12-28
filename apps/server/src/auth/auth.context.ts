@@ -12,6 +12,7 @@ export type AuthedRequest = { auth?: AuthContext };
 export const PUBLIC = "auth:public";
 export const ADMIN_ONLY = "auth:admin";
 export const ALLOW_PASSWORD_CHANGE_PENDING = "auth:allow-pending";
+export const ALLOW_READ_ONLY = "auth:allow-read-only";
 
 /** No token needed (setup, login, health). */
 export const Public = (): MethodDecorator & ClassDecorator => SetMetadata(PUBLIC, true);
@@ -20,6 +21,8 @@ export const AdminOnly = (): MethodDecorator & ClassDecorator => SetMetadata(ADM
 /** Still usable while the user must change their password. */
 export const AllowPasswordChangePending = (): MethodDecorator =>
   SetMetadata(ALLOW_PASSWORD_CHANGE_PENDING, true);
+/** Open to a device signed in with `readOnly`. Every other route refuses it, a new one too. */
+export const AllowReadOnly = (): MethodDecorator => SetMetadata(ALLOW_READ_ONLY, true);
 
 /** Injects the caller. Every controller method that touches user data takes this. */
 export const Auth = createParamDecorator((_data: unknown, ctx: ExecutionContext): AuthContext => {

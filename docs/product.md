@@ -43,6 +43,8 @@ A self-hosted voice journal. You record short voice notes during the day; each i
 
 **Authentication** is by device token only: `POST /auth/login` returns a long-lived opaque token (only its SHA-256 is stored), sent as `Authorization: Bearer`. No cookies, no browser sessions. Devices are listed with name, platform, version and last-seen time, and can be revoked. A revoked or reset token answers `401`; the app shows "signed out", keeps everything unsynced and sends it after the next sign-in as the same user. Changing your own password signs every other device out; the device that made the change stays signed in.
 
+**A read-only sign-in** (`readOnly` at sign-in) is for a companion that only shows and plays the diary, such as a plugin in another app. Its token can fetch the changes, download recordings and sign itself out; everything else is refused. It is listed under Devices like any other, and can be signed out there.
+
 **Per-user settings** are synced: display name, time zone, the pause between entries, transition sounds, loudness matching, theme.
 
 **Storage** is about 0.5 MB per minute of audio, so 1–2 GB a year for heavy use.

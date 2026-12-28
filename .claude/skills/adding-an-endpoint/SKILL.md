@@ -10,7 +10,7 @@ Look at a neighbour first: `apps/server/src/entries/tags.controller.ts` is a sma
 ## Server
 
 1. **Schemas in zod.** Bodies are `z.strictObject(...)` with `.meta({ id: "SomethingDto" })`, so the contract names them. Integers are `z.int()` (a bare number becomes a floating-point type in a generated client). Limits come from `common/limits.ts`. Reuse what `entries.schemas.ts` and the neighbours already define.
-2. **Who may call it.** `@Authed()` (`auth/auth.decorators.ts`, documents 400, 401, 403, 426), `@Public()` or `@AdminOnly()` (`auth/auth.context.ts`), on the class or the method.
+2. **Who may call it.** `@Authed()` (`auth/auth.decorators.ts`, documents 400, 401, 403, 426), `@Public()` or `@AdminOnly()` (`auth/auth.context.ts`), on the class or the method. A device signed in with `readOnly` is refused unless the method is marked `@AllowReadOnly()`: open a route to it only if it changes nothing.
 3. **The contract.** `@ApiOperation({ operationId: "verbNoun" })`, `@ApiOkResponse({ standardSchema: ... })`, and `@ApiErrors(...)` for every other status the method can answer. The e2e harness fails a test that gets an undocumented status. Errors are `throw new ApiError(status, "area.code", "English for logs")` (`common/api-error.ts`); clients switch on `code`, never on `message`.
 4. **Scoping.** Every query takes the user's id, in the repository, never ad hoc. Something that belongs to another user is `404 not_found`, never `403`.
 5. **Writes.** One `this.db.transaction(fn, { behavior: "immediate" })` per request. Hash a password before it, never inside.
@@ -21,6 +21,7 @@ Look at a neighbour first: `apps/server/src/entries/tags.controller.ts` is a sma
 
 - An e2e test in `apps/server/test/<area>.e2e.spec.ts` with the harness (`createTestApp`, `setupAdmin`, `addMember`, `t.call`). Time moves with `t.clock.advance(ms)`; jobs run with `t.app.get(JobRunner).drain()`.
 - **A case in `apps/server/test/scoping.e2e.spec.ts`**: its `MATRIX` must name every `operationId` in the contract, and the case proves user B cannot reach user A's data (`expect404`).
+- `apps/server/test/read-only.e2e.spec.ts` tries every operation with a read-only sign-in: a route opened to it, or a public one, goes in the lists at its top.
 - Run one file: `npm run test:unit -w server -- scoping` (needs `ffmpeg` and `ffprobe` on PATH).
 
 ## The contract and the clients
