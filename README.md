@@ -70,7 +70,11 @@ On the Mac, recording is one click away in the menu bar, without opening the win
 
 ## 🔮 Obsidian plugin
 
-The [**Simple Voice Diary Integration**](https://github.com/MarecekW/simple-voice-diary-obsidian) plugin shows and plays your voice notes in Obsidian: each daily note its own day, or any voice note where you want it. It signs in to your server with an access that can only read.
+The [**Simple Voice Diary Integration**](https://community.obsidian.md/plugins/simple-voice-diary-integration) plugin shows and plays your voice notes in Obsidian: each daily note its own day, or any voice note where you want it. It signs in to your server with an access that can only read. Install it from Obsidian's community plugins. The source is in [its own repository](https://github.com/MarecekW/simple-voice-diary-obsidian).
+
+<a href="https://community.obsidian.md/plugins/simple-voice-diary-integration">
+  <img alt="Add to Obsidian" src="https://img.shields.io/badge/Add_to_Obsidian-7c3aed?style=for-the-badge&logo=obsidian&logoColor=white" />
+</a>
 
 <br/>
 
@@ -104,7 +108,7 @@ Images are tagged `latest`, each version (`0.1.0`) and `edge` (the newest build 
 | ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TRUST_PROXY`          | `0`       | How many proxies stand in front: `1` behind one (Traefik, `tailscale serve`), `2` with Cloudflare in front of that. Never `true`: anyone could then pretend to be any address |
 | `PORT`                 | `8080`    | The port inside the container                                                                                                                                                 |
-| `HOST`                 | `0.0.0.0` | The address it listens on. Leave it in Docker; `127.0.0.1` keeps a server run without it to its own machine                                                                   |
+| `HOST`                 | `0.0.0.0` | The address it listens on. Leave it in Docker. `127.0.0.1` keeps a server run without it to its own machine                                                                   |
 | `DATA_DIR`             | `/data`   | Where the database, audio and backups are kept                                                                                                                                |
 | `MAX_UPLOAD_MB`        | `200`     | The largest recording accepted in one upload                                                                                                                                  |
 | `TRASH_RETENTION_DAYS` | `30`      | How long deleted entries can be restored                                                                                                                                      |
