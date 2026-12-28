@@ -4,7 +4,7 @@ import { compareVersions } from "@repo/core";
 
 /**
  * The oldest server this app works with. Raised by
- * `node scripts/version.mjs bump --needs-server` when the app relies on something new there.
+ * `npm run version:bump -- <kind> --needs-server` when the app relies on something new there.
  */
 export const MIN_SERVER_VERSION = "0.1.7";
 

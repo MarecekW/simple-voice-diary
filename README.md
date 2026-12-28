@@ -186,7 +186,7 @@ sh scripts/check-desktop-linux.sh  # the desktop app on Linux, in Docker (encode
 - `.npmrc` sets `min-release-age=7`: a package version published in the last week will not install.
 - Packages with install scripts must be allowed first (`npm approve-scripts <package>`). The list is in the root `package.json`.
 - To keep the Mac's microphone permission across rebuilds of the desktop app, build it signed: `APPLE_SIGNING_IDENTITY="Apple Development" npm run app:debug -w desktop`.
-- **Releasing:** bump the version on a branch (`node scripts/version.mjs bump [patch|minor|major]`). Merging its pull request into `main` is the release. CI tags `v<version>`, attaches the APK, the iOS `.ipa` and the desktop app's packages to a GitHub release and tags the image. Every push to `main` also publishes the image as `edge` and builds the desktop app for the three systems.
+- **Releasing:** bump the version on a branch (`npm run version:bump -- patch`, `minor` or `major`). Merging its pull request into `main` is the release. CI tags `v<version>`, attaches the APK, the iOS `.ipa` and the desktop app's packages to a GitHub release and tags the image. Every push to `main` also publishes the image as `edge` and builds the desktop app for the three systems.
 - After changing a server route or DTO: `npm run openapi:generate`. After changing `packages/tokens/tokens.json`: `npm run tokens:generate`.
 
 The layout of the repository is in [`docs/architecture.md`](docs/architecture.md#repository). Contributors (and their agents) start with [`CLAUDE.md`](CLAUDE.md).

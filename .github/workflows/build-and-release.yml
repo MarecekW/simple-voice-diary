@@ -7,7 +7,7 @@ name: Build & release
 # published with them and the desktop app's packages, and this commit's image is promoted to
 # <version>, <major>.<minor> and latest.
 #
-# A VERSION BUMP IS THE RELEASE (`node scripts/version.mjs bump`). A push that changes no
+# A VERSION BUMP IS THE RELEASE (`npm run version:bump`). A push that changes no
 # version builds the image and the desktop app and stops. The test is "does the tag exist",
 # not "did the version change in this commit", so a re-run is harmless and a bump split over
 # commits still releases.
