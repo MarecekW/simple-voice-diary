@@ -164,11 +164,24 @@ fn a_recording_never_closed_keeps_what_was_written(quality: Quality) {
         out.write(piece).expect("it encodes");
     }
     std::mem::forget(out);
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    let (samples, errors) = decode(&path);
+    // An encoder may still be working in the background.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let seconds = |samples: &[f32]| samples.len() as f32 / FILE_RATE as f32;
+    let (samples, errors) = loop {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let (samples, errors) = decode(&path);
+        if seconds(&samples) > 3.9 || std::time::Instant::now() > deadline {
+            break (samples, errors);
+        }
+    };
     assert!(errors.is_empty(), "decodes without errors: {errors}");
-    let seconds = samples.len() as f32 / FILE_RATE as f32;
-    assert!(seconds > 3.9, "kept {seconds} s of 5");
+    let kept = seconds(&samples);
+    assert!(kept > 3.9 && kept < 5.2, "kept {kept} s of 5");
+    assert!(
+        (pitch(&samples) - 1000.0).abs() <= 2.0,
+        "an unclosed file plays at its own speed: pitch {}",
+        pitch(&samples)
+    );
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
