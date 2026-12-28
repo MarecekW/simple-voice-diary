@@ -23,7 +23,7 @@ npm run version:bump -- set 1.0.0
 node scripts/version.mjs check              # every place agrees (part of npm run check)
 ```
 
-It writes the version into `apps/server/package.json`, `apps/mobile/package.json`, both entries in `package-lock.json`, `apps/server/src/version.ts`, `apps/mobile/app.config.ts` (which derives the phone's build number, `major·10000 + minor·100 + patch`; minor and patch stay under 100), and the desktop app's places listed above. Then it regenerates what carries the version (`spec/api/contract-shapes.json`, `spec/api/openapi.json` and the TypeScript client) and lists the database migrations and API changes since the last release tag: what the choice of the minimums rests on. Commit all of it together.
+It writes the version into `apps/server/package.json`, `apps/mobile/package.json`, its three entries in `package-lock.json`, `apps/server/src/version.ts`, `apps/mobile/app.config.ts` (which derives the phone's build number, `major·10000 + minor·100 + patch`; minor and patch stay under 100), and the desktop app's places listed above. Then it regenerates what carries the version (`spec/api/contract-shapes.json`, `spec/api/openapi.json` and the TypeScript client) and lists what helps to choose the minimums: the server's migrations, the API changes and the changed sync files since the last release tag. It cannot see a server that answers differently in the same shape, such as a new error code. Commit all of it together.
 
 The flags go after `--`; npm 12 refuses one before it, and the script does when npm 11 took it for itself.
 
@@ -63,7 +63,7 @@ The release notes are the commit subjects, so keep them readable (Conventional C
 ## Checklist
 
 1. Decide the bump (patch, minor, major) and whether either minimum must move (above).
-2. `npm run version:bump -- <patch|minor|major> [--set-min] [--needs-server]`, and read its list of migrations and API changes: if a minimum must move after all, run it again as `set <the same version>` with the flag.
+2. `npm run version:bump -- <patch|minor|major> [--set-min] [--needs-server]`, and read its list of changes: if a minimum must move after all, run it again as `set <the same version>` with the flag.
 3. Check the upgrade path: can an app of any older version, holding days of unsent recordings, update straight to this one and sync them? (New local migrations appended, never edited; the outbox an older app queued still accepted.) If not, the release needs a stepping stone: say "update to X first" at the top of the PR and the release notes, and raise `--set-min` / `--needs-server` so the apps say so too.
 4. Update what the release makes untrue: `docs/sync.md` "Versions" if the compatibility rules changed, the README and `docs/self-hosting.md` if installing or settings changed.
 5. Stage everything (the drift check compares with what is staged), `npm run check`, then commit, e.g. `chore(release): 0.1.2`, on the feature branch.

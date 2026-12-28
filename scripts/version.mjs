@@ -138,18 +138,24 @@ function set(version, flags) {
     if (compare(value, version) > 0)
       throw new Error(`the ${what} is ${value}, above ${version}; set it with the version`);
   }
+  if (tags().includes(`v${version}`))
+    throw new Error(`v${version} is released already: merging it would release nothing`);
+  const places = [...PLACES, ...raised.flatMap((m) => m.places)];
+  // All are read before any is written: half a bump would count twice when it is run again.
+  const olds = places.map((place) => {
+    const old = place.read(text(place.file));
+    if (old === undefined) throw new Error(`${place.label ?? place.file}: version not found`);
+    return old;
+  });
   console.log(`${current()} → ${version} (build ${buildNumber(version)})\n`);
-  for (const place of [...PLACES, ...raised.flatMap((m) => m.places)]) {
-    const before = text(place.file);
-    const old = place.read(before);
-    if (old === undefined) throw new Error(`${place.file}: version not found`);
-    writeFileSync(resolve(ROOT, place.file), place.write(before, version));
-    console.log(`  ✓ ${place.label ?? place.file} (${old} → ${version})`);
+  for (const [i, place] of places.entries()) {
+    writeFileSync(resolve(ROOT, place.file), place.write(text(place.file), version));
+    console.log(`  ✓ ${place.label ?? place.file} (${olds[i]} → ${version})`);
   }
   const wrong = check();
   if (wrong.length > 0) throw new Error(`not all places changed:\n  ${wrong.join("\n  ")}`);
   regenerate();
-  sinceLastRelease(raised);
+  sinceLastRelease();
   console.log(`\nCommit all of it together. Merging it into main releases v${version}.`);
 }
 
@@ -171,7 +177,7 @@ function regenerate() {
       });
     } catch (error) {
       throw new Error(
-        `${what} could not be generated. Fix this and run the same version again with "set":\n${error.stdout ?? ""}${error.stderr ?? error.message}`,
+        `${what} could not be generated. Fix this and run "set ${current()}" with the same flags:\n${error.stdout ?? ""}${error.stderr ?? error.message}`,
       );
     }
     console.log(`  ✓ ${what} (generated)`);
@@ -186,31 +192,51 @@ const git = (...args) =>
     stdio: "pipe",
   }).trim();
 
-/** What the choice of the minimums rests on. It is shown, never decided here. */
-function sinceLastRelease(raised) {
-  let tag;
-  try {
-    tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*");
-  } catch {
-    console.log("\nNo release tag here to compare with (git fetch --tags).");
-  }
-  if (tag !== undefined) {
-    const migrations = git("diff", "--name-only", tag, "--", "apps/server/drizzle/*.sql");
+/** The release tags, the newest first: the order CI's release notes go by. */
+const tags = () => lines(git("tag", "--list", "v*", "--sort=-v:refname"));
+const lines = (output) => output.split("\n").filter(Boolean);
+
+/** Files that differ from the tag, new ones that git does not know yet included. */
+const changedSince = (tag, ...paths) => [
+  ...lines(git("diff", "--name-only", tag, "--", ...paths)),
+  ...lines(git("ls-files", "--others", "--exclude-standard", "--", ...paths)),
+];
+
+/** Helps to choose the minimums; it cannot see everything that decides them, and says so. */
+function sinceLastRelease() {
+  const [tag] = tags();
+  if (tag === undefined)
+    console.log("\nNo release tag here to compare with. Get them with: git fetch --tags");
+  else {
     const lists = {
-      "Database migrations": migrations.split("\n").filter(Boolean),
+      "Server database migrations": changedSince(tag, "apps/server/drizzle/*.sql"),
       "API changes": apiChanges(JSON.parse(git("show", `${tag}:${API}`)), JSON.parse(text(API))),
+      "Sync, and the apps' own databases": changedSince(
+        tag,
+        "spec/sync",
+        "spec/rules",
+        "packages/core/src/sync",
+        "apps/desktop/src-tauri/crates/diary-sync/src",
+        "apps/server/src/sync",
+      ),
     };
     console.log(`\nSince ${tag}:`);
-    for (const [what, lines] of Object.entries(lists)) {
-      console.log(`  ${what}: ${lines.length === 0 ? "none" : ""}`.trimEnd());
-      for (const line of lines) console.log(`    ${line}`);
+    for (const [what, found] of Object.entries(lists)) {
+      console.log(`  ${what}: ${found.length === 0 ? "none" : ""}`.trimEnd());
+      for (const line of found) console.log(`    ${line}`);
     }
+    console.log("  Not listed: a server that answers differently in the same shape.");
   }
   console.log("\nMinimums:");
-  for (const [flag, minimum] of Object.entries(MINIMUMS)) {
-    const value = minimum.places[0].read(text(minimum.places[0].file));
-    const note = raised.includes(minimum) ? "raised" : `not raised; ${flag} raises it`;
-    console.log(`  ${minimum.what}: ${value} (${note})`);
+  for (const [flag, { what, places }] of Object.entries(MINIMUMS)) {
+    const [{ file, read }] = places;
+    const value = read(text(file));
+    const before = tag === undefined ? undefined : read(git("show", `${tag}:${file}`));
+    const note =
+      before === undefined || before === value
+        ? `${value}, not raised; ${flag} raises it`
+        : `${before} → ${value}`;
+    console.log(`  ${what}: ${note}`);
   }
 }
 
