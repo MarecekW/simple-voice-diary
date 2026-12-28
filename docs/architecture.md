@@ -104,7 +104,7 @@ Settings are stored as JSON on the user row: a new setting needs a default, not 
 
 ## The API
 
-REST under `/api/v1`; the reference is the OpenAPI document the server serves at `/api/docs` and commits as `spec/api/openapi.json`. Every authenticated request carries `Authorization: Bearer <token>` and `X-Client-Version`. Clients read entries and tags only through sync, so there are no list endpoints for them.
+REST under `/api/v1`; the reference is the OpenAPI document committed as `spec/api/openapi.json` (the server does not serve it). Every authenticated request carries `Authorization: Bearer <token>` and `X-Client-Version`. Clients read entries and tags only through sync, so there are no list endpoints for them.
 
 **Contract shapes.** Some shapes generate badly, so the contract keeps to ones every generator reads alike, and `spec/api/contract-shapes.json` with tests on both clients shows when a generator or `@nestjs/swagger` upgrade changes one. `test/openapi-rules.spec.ts` checks the rules on the committed document.
 

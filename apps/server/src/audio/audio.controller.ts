@@ -33,6 +33,10 @@ type EntryResult = z.infer<typeof EntryResultSchema>;
 const gone = (): ApiError => new ApiError(409, "entry.deleted", "This entry is deleted for good.");
 const notFound = (): ApiError => new ApiError(404, "not_found", "No such entry.");
 
+/** How much of an upload is written between two looks at the disk. */
+const LOOK_BYTES = 8 * 1024 * 1024;
+const diskFull = (): ApiError => new ApiError(507, "storage.full", "The server's disk is full.");
+
 @ApiTags("audio")
 @Controller("entries")
 @Authed()
@@ -124,7 +128,7 @@ export class AudioController {
     // client keeps the recording and sends it again later.
     if (!this.disk.hasRoomFor(length)) {
       req.resume();
-      throw new ApiError(507, "storage.full", "The server's disk is full.");
+      throw diskFull();
     }
 
     // Decide what we can before reading a possibly large body. When we answer without
@@ -151,12 +155,23 @@ export class AudioController {
     const part = join(this.storage.uploadsDir(), `${id}.${randomUUID()}.part`);
     const hash = createHash("sha256");
     let bytes = 0;
+    let nextLook = 0;
+    const hasRoom = (): boolean => this.disk.hasRoomFor(0);
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         bytes += chunk.length;
         if (bytes > maxBytes) {
           done(tooLarge());
           return;
+        }
+        // Looked at on the way too: the length may not have been given, and other uploads may
+        // be filling the disk at the same time.
+        if (bytes > nextLook) {
+          nextLook = bytes + LOOK_BYTES;
+          if (!hasRoom()) {
+            done(diskFull());
+            return;
+          }
         }
         hash.update(chunk);
         done(null, chunk);
@@ -168,7 +183,7 @@ export class AudioController {
       rmSync(part, { force: true });
       if (error instanceof ApiError) throw error;
       if ((error as NodeJS.ErrnoException).code === "ENOSPC") {
-        throw new ApiError(507, "storage.full", "The server's disk is full.");
+        throw diskFull();
       }
       // The client went away mid-upload. Nothing was recorded and nobody is listening for
       // the answer; this is routine on a phone, not a server error.
@@ -276,7 +291,11 @@ export class AudioController {
       dotfiles: "allow",
       headers: {
         "Content-Type": "audio/mp4",
-        "Cache-Control": "private, max-age=31536000, immutable",
+        // An app that only reads is not ours to clean: what its browser kept would outlive its
+        // sign-out.
+        "Cache-Control": auth.readOnly
+          ? "private, no-store"
+          : "private, max-age=31536000, immutable",
       },
     });
   }

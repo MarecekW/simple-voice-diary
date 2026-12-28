@@ -5,6 +5,8 @@ export type AuthContext = {
   userId: string;
   deviceId: string;
   role: "admin" | "member";
+  /** Whether this device signed in to read only. */
+  readOnly: boolean;
 };
 
 export type AuthedRequest = { auth?: AuthContext };

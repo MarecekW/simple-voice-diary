@@ -181,3 +181,12 @@ describe("a sign-in that does not ask to be read-only", () => {
     expect(res.status).toBe(200);
   });
 });
+
+it("tells a read-only device to keep no recording, and any other that it may", async () => {
+  const cacheOf = async (token: string) =>
+    (
+      await t.call("GET", `/api/v1/entries/${ADMINS}/audio`, { token, contract: false })
+    ).headers.get("cache-control");
+  expect(await cacheOf(await readOnly("admin"))).toBe("private, no-store");
+  expect(await cacheOf(admin.token)).toContain("immutable");
+});

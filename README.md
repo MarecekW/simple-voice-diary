@@ -100,14 +100,15 @@ Images are tagged `latest`, each version (`0.1.0`) and `edge` (the newest build 
 
 ### Settings
 
-| Variable               | Default | What it does                                                                                                                                                                  |
-| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TRUST_PROXY`          | `0`     | How many proxies stand in front: `1` behind one (Traefik, `tailscale serve`), `2` with Cloudflare in front of that. Never `true`: anyone could then pretend to be any address |
-| `PORT`                 | `8080`  | The port inside the container                                                                                                                                                 |
-| `DATA_DIR`             | `/data` | Where the database, audio and backups are kept                                                                                                                                |
-| `MAX_UPLOAD_MB`        | `200`   | The largest recording accepted in one upload                                                                                                                                  |
-| `TRASH_RETENTION_DAYS` | `30`    | How long deleted entries can be restored                                                                                                                                      |
-| `LOG_LEVEL`            | `log`   | `error`, `warn`, `log` (`info`), `debug` or `verbose` (`trace`)                                                                                                               |
+| Variable               | Default   | What it does                                                                                                                                                                  |
+| ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TRUST_PROXY`          | `0`       | How many proxies stand in front: `1` behind one (Traefik, `tailscale serve`), `2` with Cloudflare in front of that. Never `true`: anyone could then pretend to be any address |
+| `PORT`                 | `8080`    | The port inside the container                                                                                                                                                 |
+| `HOST`                 | `0.0.0.0` | The address it listens on. Leave it in Docker; `127.0.0.1` keeps a server run without it to its own machine                                                                   |
+| `DATA_DIR`             | `/data`   | Where the database, audio and backups are kept                                                                                                                                |
+| `MAX_UPLOAD_MB`        | `200`     | The largest recording accepted in one upload                                                                                                                                  |
+| `TRASH_RETENTION_DAYS` | `30`      | How long deleted entries can be restored                                                                                                                                      |
+| `LOG_LEVEL`            | `log`     | `error`, `warn`, `log` (`info`), `debug` or `verbose` (`trace`)                                                                                                               |
 
 A recording can be at most 8 hours long. The apps stop and save a recording just under the upload limit or five minutes before 8 hours, whichever comes first (at the default 200 MB, the size comes first, after about 6½ hours, or 2¼ in Hi-Fi quality).
 

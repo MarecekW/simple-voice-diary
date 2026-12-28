@@ -5,6 +5,7 @@ describe("loadConfig", () => {
   it("applies the documented defaults", () => {
     expect(loadConfig({})).toEqual({
       port: 8080,
+      host: "0.0.0.0",
       dataDir: "/data",
       trustProxy: false,
       trashRetentionDays: 30,

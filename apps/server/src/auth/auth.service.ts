@@ -27,6 +27,10 @@ const setupDone = (): ApiError =>
     "This server already has an account. Ask its admin to create yours.",
   );
 
+/** One answer for unknown user, wrong password and disabled account. */
+const invalidCredentials = (): ApiError =>
+  new ApiError(401, "auth.invalid_credentials", "Wrong username or password.");
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger("Auth");
@@ -81,7 +85,7 @@ export class AuthService {
     );
     return {
       token: session.token,
-      me: this.me({ userId, deviceId: session.deviceId, role: "admin" }),
+      me: this.me({ userId, deviceId: session.deviceId }),
     };
   }
 
@@ -96,10 +100,24 @@ export class AuthService {
       // The reason is for the operator only (the username is not logged).
       const reason = user === undefined ? "unknown_user" : !ok ? "wrong_password" : "disabled";
       this.logger.warn({ event: "auth.login_failed", reason, userId: user?.id }, "Sign-in refused");
-      // One answer for unknown user, wrong password and disabled account.
-      throw new ApiError(401, "auth.invalid_credentials", "Wrong username or password.");
+      throw invalidCredentials();
     }
-    const session = this.createDevice(this.db, user.id, input, clientVersion);
+    const session = this.db.transaction(
+      (tx) => {
+        // Changed or disabled while the password was being verified: that signed out every
+        // device there was, and this one would be left.
+        const now = this.users.byId(user.id, tx);
+        if (now?.passwordHash !== user.passwordHash || now.disabledAt !== null) {
+          this.logger.warn(
+            { event: "auth.login_failed", reason: "changed_meanwhile", userId: user.id },
+            "Sign-in refused",
+          );
+          throw invalidCredentials();
+        }
+        return this.createDevice(tx, user.id, input, clientVersion);
+      },
+      { behavior: "immediate" },
+    );
     this.logger.log(
       {
         event: "auth.login",
@@ -113,7 +131,7 @@ export class AuthService {
     );
     return {
       token: session.token,
-      me: this.me({ userId: user.id, deviceId: session.deviceId, role: user.role }),
+      me: this.me({ userId: user.id, deviceId: session.deviceId }),
     };
   }
 
@@ -145,7 +163,6 @@ export class AuthService {
     | {
         context: AuthContext;
         mustChangePassword: boolean;
-        readOnly: boolean;
         lastSeenAt: string;
       }
     | undefined {
@@ -154,9 +171,13 @@ export class AuthService {
     const user = this.users.byId(device.userId);
     if (user === undefined || user.disabledAt !== null) return undefined;
     return {
-      context: { userId: user.id, deviceId: device.id, role: user.role },
+      context: {
+        userId: user.id,
+        deviceId: device.id,
+        role: user.role,
+        readOnly: device.readOnly,
+      },
       mustChangePassword: user.mustChangePassword,
-      readOnly: device.readOnly,
       lastSeenAt: device.lastSeenAt,
     };
   }
@@ -179,17 +200,22 @@ export class AuthService {
     newPassword: string,
   ): Promise<void> {
     const user = this.requireUser(auth.userId);
-    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    const refused = (): ApiError => {
       this.logger.warn(
         { event: "auth.password_change_refused", userId: auth.userId },
         "Password change refused: wrong current password",
       );
-      throw new ApiError(403, "auth.wrong_password", "The current password is wrong.");
+      return new ApiError(403, "auth.wrong_password", "The current password is wrong.");
+    };
+    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+      throw refused();
     }
     const passwordHash = await hashPassword(newPassword);
     const now = this.clock.iso();
     this.db.transaction(
       (tx) => {
+        // Another change was first: the password given is the old one by now.
+        if (this.users.byId(user.id, tx)?.passwordHash !== user.passwordHash) throw refused();
         this.users.update(tx, user.id, { passwordHash, mustChangePassword: false, updatedAt: now });
         // Whoever knew the old password (a lost phone, a shared laptop) is signed out.
         // This device stays signed in.
@@ -203,7 +229,7 @@ export class AuthService {
     );
   }
 
-  me(auth: AuthContext): Me {
+  me(auth: Pick<AuthContext, "userId" | "deviceId">): Me {
     const user = this.requireUser(auth.userId);
     const device = this.devices.activeById(auth.userId, auth.deviceId);
     if (device === undefined)

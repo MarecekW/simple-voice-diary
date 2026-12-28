@@ -81,7 +81,7 @@ The server's tables, the sync protocol, the rules both client engines follow and
 - Audio for an entry in the trash is still accepted: never lose a recording.
 - The accepted upload is renamed to a content-addressed file (`<entryId>/upload-<sha>.aac`) before it is recorded, so concurrent uploads with different content can never leave the wrong file. Then `audio_status = processing`, a `media` job is queued, a change is logged, and the answer is `{ entry }`.
 - Before converting, the media job waits for room for the larger of twice the upload and what a re-encode of its probed length would make. Before recording its result it checks that the entry still exists, is not purged and has the same upload, or discards its output. A failed job is retried twice; then `audio_status = failed`, and uploading again is allowed. A conversion interrupted by a restart is not a failure.
-- A client learns that audio is ready only through a pull (`entry.upsert` with `audioStatus: "ready"`). `GET /entries/:id/audio` before that answers `409 audio.not_ready`; after, it serves the `.m4a` with range requests and `Cache-Control: private, max-age=31536000, immutable`.
+- A client learns that audio is ready only through a pull (`entry.upsert` with `audioStatus: "ready"`). `GET /entries/:id/audio` before that answers `409 audio.not_ready`; after, it serves the `.m4a` with range requests and `Cache-Control: private, max-age=31536000, immutable` (`private, no-store` for a device signed in to read only).
 
 ## Pull
 

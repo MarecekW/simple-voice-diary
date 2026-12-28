@@ -41,7 +41,13 @@ const { version } = JSON.parse(readFileSync(join(root, "apps/desktop/package.jso
 mkdirSync(join(folder, "data"), { recursive: true });
 
 const server = spawn("node", [join(root, "apps/server/dist/main.js")], {
-  env: { ...process.env, PORT: String(port), DATA_DIR: join(folder, "data"), LOG_LEVEL: "warn" },
+  env: {
+    ...process.env,
+    PORT: String(port),
+    HOST: "127.0.0.1",
+    DATA_DIR: join(folder, "data"),
+    LOG_LEVEL: "warn",
+  },
   stdio: "inherit",
 });
 process.on("SIGINT", () => server.kill());

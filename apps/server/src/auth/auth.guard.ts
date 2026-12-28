@@ -64,7 +64,7 @@ export class AuthGuard implements CanActivate {
     }
 
     if (
-      session.readOnly &&
+      session.context.readOnly &&
       this.reflector.getAllAndOverride<boolean | undefined>(ALLOW_READ_ONLY, targets) !== true
     ) {
       throw new ApiError(403, "auth.read_only", "This device is signed in to read only.");
