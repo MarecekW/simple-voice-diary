@@ -375,7 +375,7 @@ jobs:
           IOS_COMPILE_CACHE: /Users/runner/ios-compile-cache
         run: |
           npm run build:ios -w mobile
-          du -sh "$IOS_COMPILE_CACHE"
+          du -sh "$IOS_COMPILE_CACHE" || true
 
       - uses: actions/upload-artifact@v6
         with:
