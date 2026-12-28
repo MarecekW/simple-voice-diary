@@ -3,7 +3,7 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 import tokens from "../../packages/tokens/tokens.json";
 
 /** The project's one version; written by scripts/version.mjs, never by hand. */
-const VERSION = "0.1.8";
+const VERSION = "0.1.9";
 /** Higher for every later version, so an update installs over the one before (the same rule as `buildNumber` in scripts/version.mjs). */
 const VERSION_CODE = VERSION.split(".")
   .map(Number)
