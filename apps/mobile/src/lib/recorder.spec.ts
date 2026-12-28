@@ -177,7 +177,7 @@ describe("the quality of a recording", () => {
     expect(recording().prepared?.bitRate).toBe(VOICE.bitRate);
   });
 
-  it("records both from the ordinary microphone, so that they are equally loud", async () => {
+  it("asks for the ordinary microphone in both", async () => {
     await recorder.prepare();
     expect(made[0]?.prepared?.android.audioSource).toBe("mic");
     quality.setRecordQuality("hifi");

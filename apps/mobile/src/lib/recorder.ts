@@ -55,7 +55,7 @@ const optionsFor = (quality: RecordQuality): RecordingOptions => ({
     audioEncoder: "aac",
     maxFileSize: limitSeconds(quality) * bytesPerSecond(quality),
     // The ordinary microphone in both qualities: the unprocessed one skips the phone's gain
-    // too, and records about 20 dB quieter, near its own hiss.
+    // along with its noise reduction, and on a real phone recorded 20 dB quieter.
     audioSource: "mic",
   },
 });
